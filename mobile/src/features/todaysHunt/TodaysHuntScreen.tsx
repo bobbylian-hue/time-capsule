@@ -14,6 +14,8 @@ import { C, radii, sans, serif, shadows, spacing } from "../../theme";
 import { useReducedMotion } from "../../useReducedMotion";
 import { useExplorerText } from "../explorer/strings";
 import { DodgeFightScreen } from "../game/DodgeFightScreen";
+import { DUNGEON_LIVES, DUNGEON_STAGES, dungeonStage, FIGHT_DUNGEON } from "../game/dungeon";
+import type { Enemy } from "../game/dodgeFightRules";
 import { questImageSource, questImageUri } from "../hunt/questImage";
 import { Btn, Chip } from "../journey/JourneyControls";
 import type { LiveMapHandle, LivePin } from "../journey/live/types";
@@ -59,7 +61,9 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
   const [note, setNote] = useState("");
   const [fast, setFast] = useState(false);
   const [friends, setFriends] = useState<HuntFriend[] | null>(null);
-  const [catching, setCatching] = useState<{ n: number; caught: number; results: boolean[] }>({ n: 0, caught: 0, results: [] });
+  // F2: with the dungeon on, `run` holds the 3 stages' line-ups and `lives` carries over between them.
+  const [catching, setCatching] = useState<{ n: number; caught: number; results: boolean[]; lives?: number; run?: Enemy[][] }>({ n: 0, caught: 0, results: [] });
+  const stageLives = useRef(DUNGEON_LIVES);
   const [score, setScore] = useState(0);
   const [flying, setFlying] = useState<number | null>(null);
   const speed = useRef(1);
@@ -196,6 +200,14 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
   // Catch from home: one free throw screen per capsule, then the count goes to the server.
   const catchCount = quest?.catch_count ?? 3;
   const caughtOne = (caught: boolean) => {
+    if (catching.run) {
+      // The dungeon: losing ends the run and leaves the quest open; winning all 3 stages restores every capsule.
+      if (!caught) { setCatching({ n: 0, caught: 0, results: [] }); setPhase("card"); return; }
+      const next = { ...catching, n: catching.n + 1, caught: catching.caught + 1, results: [...catching.results, true], lives: stageLives.current };
+      setCatching(next);
+      if (next.n >= DUNGEON_STAGES) void endCatch(catchCount);
+      return;
+    }
     const now = { n: catching.n + 1, caught: catching.caught + (caught ? 1 : 0), results: [...catching.results, caught] };
     setCatching(now);
     if (now.n >= catchCount) void endCatch(now.caught);
@@ -232,6 +244,13 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
       lat: quest.location_lat, lng: quest.location_lng, expires_at: new Date(Date.now() + 3_600_000).toISOString(), attempts_left: 3,
     };
     const props = { capsule, state: gameState ?? FALLBACK_STATE, onState, onClose: caughtOne };
+    if (catching.run) {
+      const quit = () => { setCatching({ n: 0, caught: 0, results: [] }); setPhase("card"); };
+      return <DodgeFightScreen key={catching.n} {...props} avatar={profile?.avatar}
+        home={{ onQuit: quit, onBack: quit, index: catching.n, total: DUNGEON_STAGES, results: catching.results,
+          stage: { enemies: catching.run[catching.n], lives: catching.lives ?? DUNGEON_LIVES, maxLives: DUNGEON_LIVES },
+          onLives: (lives) => { stageLives.current = lives; } }} />;
+    }
     const onQuit = () => void endCatch(catching.caught);
     return <DodgeFightScreen key={catching.n} {...props} avatar={profile?.avatar}
       home={{ onQuit, onBack: () => setPhase("card"), index: catching.n, total: catchCount, results: catching.results }} />;
@@ -276,7 +295,13 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
       <SafeAreaView edges={["bottom"]} pointerEvents="box-none" style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.md }}>
         {phase === "card" && quest && <Animated.View style={[card, cardStyle]}>
           <QuestCard quest={quest} zh={zh} result={result} picked={picked} marks={marks} text={text} busy={busy} catchCount={catchCount}
-            caught={catching.caught} onText={setText} onChoose={choose} onGuess={guess} onCatch={() => { setCatching({ n: 0, caught: 0, results: [] }); setPhase("catch"); }} />
+            caught={catching.caught} onText={setText} onChoose={choose} onGuess={guess} onCatch={() => {
+              const vessels = HOME_CATCH_VESSELS[city.id] ?? HOME_CATCH_VESSELS.taipei;
+              setCatching(FIGHT_DUNGEON
+                ? { n: 0, caught: 0, results: [], lives: DUNGEON_LIVES, run: Array.from({ length: DUNGEON_STAGES }, (_, i) => dungeonStage(i, vessels, Math.random)) }
+                : { n: 0, caught: 0, results: [] });
+              setPhase("catch");
+            }} />
           {result && <View style={{ gap: 8 }}>
             <Text style={{ fontFamily: serif, fontSize: 17, color: result.ok ? C.plum : C.ink }}>{result.ok ? t.right : t.wrong} · +{result.points}</Text>
             {!(result.ok && quest.type === "question") && !!answerText(quest, result) && <Text style={{ fontFamily: sans, fontSize: 14, color: C.ink }}>{t.answerWas(answerText(quest, result))}</Text>}

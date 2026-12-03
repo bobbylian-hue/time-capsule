@@ -11,8 +11,8 @@ import { C, sans, serif, shadows } from "../../theme";
 import { useReducedMotion } from "../../useReducedMotion";
 import { VESSELS } from "../shop/strings";
 import { gameArt } from "../../art/manifest";
-import { BOSS_SIZE, BOSS_Y, DodgeFight, dragLane, enemyX, enemyY, FIGHT_TROOPS, fightHealth, GROUND, initialFrame, isFlick, LIVES, type DodgeInput, type FightFrame } from "./dodgeFightRules";
-import { FightAttack, FightBoss, HeldBall, HitEdge, HurtText, JumpSpikes, PlayerThrow } from "./DodgeEffects";
+import { BOSS_SIZE, BOSS_Y, DodgeFight, dragLane, enemyX, enemyY, FIGHT_TROOPS, fightHealth, GROUND, initialFrame, isFlick, type DodgeInput, type FightFrame, type FightSetup } from "./dodgeFightRules";
+import { FightAttack, FightBoss, HeldBall, HitEdge, HurtText, JumpSpikes, PlayerThrow, PoisonPool } from "./DodgeEffects";
 import { DodgePlayer } from "./DodgePlayer";
 import { fightRigFor } from "./fightRigs";
 import fightStrings from "./dodgeStrings";
@@ -25,7 +25,9 @@ import type { SharedValue } from "react-native-reanimated";
 type Props = FightScreenProps & DodgeTarget & {
   avatar?: unknown;
   /** Today's Hunt: one fight per capsule. `results` holds the capsules already fought (true = restored). */
-  home?: { onQuit: () => void; onBack: () => void; index?: number; total?: number; results?: readonly boolean[] };
+  home?: { onQuit: () => void; onBack: () => void; index?: number; total?: number; results?: readonly boolean[];
+    /** F2 dungeon: this stage's line-up and the lives carried in. `onLives` hears the lives left when the stage ends. */
+    stage?: FightSetup; onLives?: (lives: number) => void };
 };
 const web = Platform.OS === "web";
 const keyInputs: Record<string, DodgeInput> = {
@@ -63,7 +65,9 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
   const engine = useRef<DodgeFight | null>(null);
   // F1: Journey troop fights bring Wax Crabs and lane targeting. Landmark and Today's Hunt fights are unchanged for now.
   const troops = FIGHT_TROOPS && mode === "corrupted";
-  if (!engine.current) engine.current = new DodgeFight(mode, capsule.rarity, stock, Math.random, undefined, troops);
+  // A dungeon stage brings its own line-up; each fight gets fresh copies so a restart starts clean.
+  const setup = (): FightSetup | undefined => home?.stage && { ...home.stage, enemies: home.stage.enemies.map((e) => ({ ...e, skills: [...e.skills] })) };
+  if (!engine.current) engine.current = new DodgeFight(mode, capsule.rarity, stock, Math.random, undefined, troops, setup());
   const fight = engine.current;
   const session = useRef<DodgeSession | null>(null);
   const live = useRef(true);
@@ -149,7 +153,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
       }
       const next = new DodgeFight(mode, capsule.rarity, stock, Math.random, session.current ? {
         ...session.current, seconds: Math.max(0, (session.current.expiresAt - Date.now()) / 1000),
-      } : undefined, troops);
+      } : undefined, troops, setup());
       next.chooseBall(fight.selected);
       engine.current = next;
       setSubmission("idle");
@@ -227,6 +231,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
     if (noticeDone.current) return;
     noticeDone.current = true;
     setPhase("finished");
+    home?.onLives?.(active.lives);
     finishTime.value = withTiming(1, { duration: 1000 });
     const usedBalls = active.used.wax + active.used.gold > 0;
     const submit = active.end === "won" || active.end === "lost" || (active.end === "empty" && usedBalls);
@@ -271,7 +276,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
       if (blocked.current) { last = undefined; frameId = requestAnimationFrame(frame); return; }
       const active = engine.current!;
       if (active.end) return;
-      const { hp, lives, flight, attack, shots, secondsLeft } = active;
+      const { hp, lives, flight, attack, shots, secondsLeft, version } = active;
       const expiry = session.current?.expiresAt;
       const remaining = expiry === undefined ? Infinity : (expiry - Date.now()) / 1000;
       active.syncTimer(remaining);
@@ -282,7 +287,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
       if (active.flight && active.flight !== flight) void haptics.fightThrow();
       if (active.hp < hp) void haptics.fightHit();
       if (active.lives < lives) void haptics.fightHurt();
-      if (active.hp !== hp || active.lives !== lives || active.flight !== flight || active.attack !== attack || active.shots !== shots || active.secondsLeft !== secondsLeft) redraw();
+      if (active.hp !== hp || active.lives !== lives || active.flight !== flight || active.attack !== attack || active.shots !== shots || active.version !== version || active.secondsLeft !== secondsLeft) redraw();
       if (active.end) { finish.current(active); return; }
       frameId = requestAnimationFrame(frame);
     };
@@ -361,7 +366,8 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
   const seconds = fight.secondsLeft;
   const clock = seconds === null ? "" : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   const scene = { ...arena, motion, reduced };
-  const name = VESSELS[capsule.vessel as keyof typeof VESSELS]?.name[language];
+  const eliteVessel = home?.stage ? fight.enemies.find((e) => e.tier > 0)?.vessel : undefined;
+  const name = VESSELS[(eliteVessel ?? capsule.vessel) as keyof typeof VESSELS]?.name[language];
   const title = s(landmark ? "challenge" : "corruptedCapsule");
   const boss = name ? `${title} · ${name}` : title;
   const expiredText = landmark ? x.remoteExpired : s("expired");
@@ -386,18 +392,20 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
             {fight.enemies.map((enemy, i) => ({ enemy, i })).sort((a, b) => (a.enemy.row === "far" ? 0 : 1) - (b.enemy.row === "far" ? 0 : 1)).map(({ enemy, i }) => {
               const leader = enemy.kind === "leader";
               const share = enemy.hp / enemy.max;
-              return <FightBoss key={i} {...scene} vessel={capsule.vessel} troop={leader ? undefined : gameArt.troops.waxCrab}
+              return <FightBoss key={i} {...scene} vessel={enemy.vessel ?? capsule.vessel} troop={leader ? undefined : gameArt.troops.waxCrab}
+                tier={enemy.tier} skills={enemy.skills} shield={enemy.shield} healAt={enemy.healAt} shieldHitAt={enemy.shieldHitAt}
                 at={enemy.wide ? undefined : { x: enemyX(enemy), y: enemyY(enemy), size: enemy.size }} struck={fight.struck === i} diedAt={enemy.diedAt}
                 health={leader && submission !== "idle" ? Math.max(.16, share) : share}
                 warning={leader ? fight.attack : fight.shots.find((shot) => shot.from === i) ?? null} damage={fight.damage}
                 praise={fight.damage > 0 ? { text: x.praise[fight.hitWord], index: fight.hitWord } : null} burst={leader ? burst : undefined} finishTime={finishTime} />;
             })}
+            {fight.pools.map((pool) => <PoisonPool key={`${pool.lane}-${pool.warnAt}`} {...scene} pool={pool} />)}
             <DodgePlayer {...scene} figure={portrait} />
             <JumpSpikes {...scene} hitAt={fight.attack?.kind === "wave" ? fight.attack.at + fight.attack.warning + fight.attack.travel : null} />
             {fight.enemies.map((enemy, i) => (enemy.hp > 0 || (enemy.kind === "leader" && fight.hp === 0)) &&
               <HealthBar key={i} {...scene} label={x.hp(enemy.hp)} value={enemy.hp} max={enemy.max}
                 at={{ x: enemyX(enemy), y: enemyY(enemy), size: enemy.wide ? BOSS_SIZE : enemy.size, classic: enemy.wide }} />)}
-            <HealthBar {...scene} label={x.lives(fight.lives)} value={fight.lives} max={LIVES} at="player" />
+            <HealthBar {...scene} label={x.lives(fight.lives)} value={fight.lives} max={fight.maxLives} at="player" />
             {fight.attack && <FightAttack {...scene} attack={fight.attack}
               label={fight.attack.kind === "wave" ? x.wave : fight.attack.kind === "triple" ? x.triple : x.shot}
               warn={fight.attack.kind === "wave" ? x.waveWarn : fight.attack.kind === "triple" ? x.tripleWarn : x.shotWarn} />}
@@ -410,7 +418,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
           </View>
           <View pointerEvents="box-none" style={styles.hud}>
             <View style={styles.hudRow}>
-              <Text numberOfLines={1} style={styles.bossName}>{boss}</Text>
+              {(!home?.stage || eliteVessel) && <Text numberOfLines={1} style={styles.bossName}>{boss}</Text>}
               {!!clock && <View style={styles.clock}><Text style={styles.clockText}>{clock}</Text></View>}
               <View style={styles.hudActions}>
                 {phase === "playing" && <Pressable accessibilityRole="button" accessibilityLabel={x.help} style={styles.pill}
@@ -468,7 +476,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
         </View>}
         {phase === "finished" && (fight.end !== "won" || submission !== "idle") && <View style={styles.overlay}>
           <View style={styles.card}>
-            <Text accessibilityRole="header" style={styles.title}>{submitting ? x.saving : errorText ?? (home ? x.missedNext : ending)}</Text>
+            <Text accessibilityRole="header" style={styles.title}>{submitting ? x.saving : errorText ?? (home?.stage ? x.runOver : home ? x.missedNext : ending)}</Text>
             {submission === "idle" && (fight.end === "lost" || (fight.end === "empty" && fight.used.wax + fight.used.gold > 0))
               && mode === "corrupted" && attempts > 0 && <Text style={styles.detail}>{x.triesLeft(attempts)}</Text>}
             {needsRetry && <Action label={x.retryFinish} onPress={() => { if (session.current) void submitFinish(fight, session.current); }} />}

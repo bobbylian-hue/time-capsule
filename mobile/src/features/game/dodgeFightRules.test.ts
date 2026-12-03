@@ -363,7 +363,7 @@ describe("troops and lanes (F1)", () => {
     expect(fight.enemies).toHaveLength(3);
     calm(fight, 3);
     // The capsule's turn is queued while a shot is still in the air; then the capsule falls before the air clears.
-    (fight as unknown as { leaderTurn: boolean }).leaderTurn = true;
+    (fight as unknown as { turn: string }).turn = "full";
     fight.attack = { at: fight.frame.now, warning: .2, travel: .2, kind: "shot", lanes: [0], from: 1 };
     fight.enemies[0].hp = 0;
     fight.enemies[0].diedAt = fight.frame.now;
