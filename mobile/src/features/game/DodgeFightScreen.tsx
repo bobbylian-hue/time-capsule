@@ -10,7 +10,8 @@ import { dodgeFights, game, GameError, type DodgeSession, type DodgeTarget } fro
 import { C, sans, serif, shadows } from "../../theme";
 import { useReducedMotion } from "../../useReducedMotion";
 import { VESSELS } from "../shop/strings";
-import { BOSS_Y, DodgeFight, dragLane, fightHealth, GROUND, initialFrame, isFlick, LIVES, type DodgeInput, type FightFrame } from "./dodgeFightRules";
+import { gameArt } from "../../art/manifest";
+import { BOSS_SIZE, BOSS_Y, DodgeFight, dragLane, enemyX, enemyY, FIGHT_TROOPS, fightHealth, GROUND, initialFrame, isFlick, LIVES, type DodgeInput, type FightFrame } from "./dodgeFightRules";
 import { FightAttack, FightBoss, HeldBall, HitEdge, HurtText, JumpSpikes, PlayerThrow } from "./DodgeEffects";
 import { DodgePlayer } from "./DodgePlayer";
 import { fightRigFor } from "./fightRigs";
@@ -60,7 +61,9 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
   const [result, setResult] = useState<Restored | null>(null);
   const [, render] = useState(0);
   const engine = useRef<DodgeFight | null>(null);
-  if (!engine.current) engine.current = new DodgeFight(mode, capsule.rarity, stock);
+  // F1: Journey troop fights bring Wax Crabs and lane targeting. Landmark and Today's Hunt fights are unchanged for now.
+  const troops = FIGHT_TROOPS && mode === "corrupted";
+  if (!engine.current) engine.current = new DodgeFight(mode, capsule.rarity, stock, Math.random, undefined, troops);
   const fight = engine.current;
   const session = useRef<DodgeSession | null>(null);
   const live = useRef(true);
@@ -146,7 +149,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
       }
       const next = new DodgeFight(mode, capsule.rarity, stock, Math.random, session.current ? {
         ...session.current, seconds: Math.max(0, (session.current.expiresAt - Date.now()) / 1000),
-      } : undefined);
+      } : undefined, troops);
       next.chooseBall(fight.selected);
       engine.current = next;
       setSubmission("idle");
@@ -268,7 +271,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
       if (blocked.current) { last = undefined; frameId = requestAnimationFrame(frame); return; }
       const active = engine.current!;
       if (active.end) return;
-      const { hp, lives, flight, attack, secondsLeft } = active;
+      const { hp, lives, flight, attack, shots, secondsLeft } = active;
       const expiry = session.current?.expiresAt;
       const remaining = expiry === undefined ? Infinity : (expiry - Date.now()) / 1000;
       active.syncTimer(remaining);
@@ -279,7 +282,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
       if (active.flight && active.flight !== flight) void haptics.fightThrow();
       if (active.hp < hp) void haptics.fightHit();
       if (active.lives < lives) void haptics.fightHurt();
-      if (active.hp !== hp || active.lives !== lives || active.flight !== flight || active.attack !== attack || active.secondsLeft !== secondsLeft) redraw();
+      if (active.hp !== hp || active.lives !== lives || active.flight !== flight || active.attack !== attack || active.shots !== shots || active.secondsLeft !== secondsLeft) redraw();
       if (active.end) { finish.current(active); return; }
       frameId = requestAnimationFrame(frame);
     };
@@ -380,15 +383,25 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
         <View pointerEvents="none" style={styles.dim} />
         {arena.width > 0 && <>
           <View style={[StyleSheet.absoluteFill, web ? ({ touchAction: "none" } as object) : null]} {...pan.panHandlers}>
-            <FightBoss {...scene} vessel={capsule.vessel} health={submission !== "idle" ? Math.max(.16, health) : health} warning={fight.attack} damage={fight.damage}
-              praise={fight.damage > 0 ? { text: x.praise[fight.hitWord], index: fight.hitWord } : null} burst={burst} finishTime={finishTime} />
+            {fight.enemies.map((enemy, i) => ({ enemy, i })).sort((a, b) => (a.enemy.row === "far" ? 0 : 1) - (b.enemy.row === "far" ? 0 : 1)).map(({ enemy, i }) => {
+              const leader = enemy.kind === "leader";
+              const share = enemy.hp / enemy.max;
+              return <FightBoss key={i} {...scene} vessel={capsule.vessel} troop={leader ? undefined : gameArt.troops.waxCrab}
+                at={enemy.wide ? undefined : { x: enemyX(enemy), y: enemyY(enemy), size: enemy.size }} struck={fight.struck === i} diedAt={enemy.diedAt}
+                health={leader && submission !== "idle" ? Math.max(.16, share) : share}
+                warning={leader ? fight.attack : fight.shots.find((shot) => shot.from === i) ?? null} damage={fight.damage}
+                praise={fight.damage > 0 ? { text: x.praise[fight.hitWord], index: fight.hitWord } : null} burst={leader ? burst : undefined} finishTime={finishTime} />;
+            })}
             <DodgePlayer {...scene} figure={portrait} />
             <JumpSpikes {...scene} hitAt={fight.attack?.kind === "wave" ? fight.attack.at + fight.attack.warning + fight.attack.travel : null} />
-            <HealthBar {...scene} label={x.hp(fight.hp)} value={fight.hp} max={fight.maxHp} at="boss" />
+            {fight.enemies.map((enemy, i) => (enemy.hp > 0 || (enemy.kind === "leader" && fight.hp === 0)) &&
+              <HealthBar key={i} {...scene} label={x.hp(enemy.hp)} value={enemy.hp} max={enemy.max}
+                at={{ x: enemyX(enemy), y: enemyY(enemy), size: enemy.wide ? BOSS_SIZE : enemy.size, classic: enemy.wide }} />)}
             <HealthBar {...scene} label={x.lives(fight.lives)} value={fight.lives} max={LIVES} at="player" />
             {fight.attack && <FightAttack {...scene} attack={fight.attack}
               label={fight.attack.kind === "wave" ? x.wave : fight.attack.kind === "triple" ? x.triple : x.shot}
               warn={fight.attack.kind === "wave" ? x.waveWarn : fight.attack.kind === "triple" ? x.tripleWarn : x.shotWarn} />}
+            {fight.shots.map((shot) => <FightAttack key={`${shot.from}-${shot.at}`} {...scene} attack={shot} label={x.shot} warn={x.shotWarn} />)}
             <HurtText {...scene} finishTime={finishTime} text={x.hurt} />
             <Animated.Text pointerEvents="none" style={[styles.ready, { top: arena.height * .5 }, ready]}>{x.ready}</Animated.Text>
             {playing && fight.ball && <HeldBall {...scene} ball={fight.ball} figure={portrait} />}
@@ -473,7 +486,8 @@ const tint = (f: number) => `hsl(${Math.round(4 + 124 * Math.max(0, Math.min(1, 
 
 /** The small health bars: the capsule's under the capsule, the player's under the figure's feet. Only the number left shows. */
 function HealthBar({ width, height, motion, reduced, label, value, max, at }: {
-  width: number; height: number; motion: SharedValue<FightFrame>; reduced: boolean; label: string; value: number; max: number; at: "boss" | "player";
+  width: number; height: number; motion: SharedValue<FightFrame>; reduced: boolean; label: string; value: number; max: number;
+  at: "player" | { x: number; y: number; size: number; classic?: boolean };
 }) {
   const f = max > 0 ? value / max : 0;
   const fill = useSharedValue(f);
@@ -484,13 +498,17 @@ function HealthBar({ width, height, motion, reduced, label, value, max, at }: {
   }, [f, fill, lag, reduced]);
   const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
   const lagStyle = useAnimatedStyle(() => ({ width: `${lag.value * 100}%` }));
-  const boss = at === "boss";
-  const barWidth = width * (boss ? .34 : .24);
+  // An enemy's bar sits under it and scales with its size; DF3's capsule (size .36 at x .5) keeps its exact spot.
+  const enemy = at === "player" ? null : at;
+  const boss = !!enemy;
+  const scale = enemy ? enemy.size / BOSS_SIZE : 1;
+  const barWidth = width * (enemy ? .34 * scale : .24);
   const follow = useAnimatedStyle(() => ({
-    transform: [{ translateX: boss ? width * .535 - barWidth / 2 : motion.value.x * width - barWidth / 2 }],
+    transform: [{ translateX: enemy ? width * (enemy.x + .035 * scale) - barWidth / 2 : motion.value.x * width - barWidth / 2 }],
   }));
   return <Animated.View pointerEvents="none" accessible accessibilityLabel={label}
-    style={[styles.hpRow, { width: barWidth, top: height * (boss ? BOSS_Y + .135 : GROUND + .03) }, follow]}>
+    style={[styles.hpRow, { width: barWidth, top: enemy?.classic ? height * (BOSS_Y + .135)
+      : enemy ? height * enemy.y + width * enemy.size * .45 : height * (GROUND + .03) }, follow]}>
     <View style={[styles.hpTrack, { borderColor: boss ? C.brass : C.paper, height: boss ? 9 : 8 }]}>
       <Animated.View style={[styles.hpFill, { backgroundColor: "#F3E2BB" }, lagStyle]} />
       <Animated.View style={[styles.hpFill, { backgroundColor: tint(f) }, fillStyle]} />

@@ -7,7 +7,7 @@ import { crackOverlays } from "../../art/crackOverlays";
 import type { VesselKind } from "../../components/Vessel";
 import type { BallKind } from "../../services/game";
 import { C, sans, serif } from "../../theme";
-import { BOSS_Y, FLIGHT, GROUND, LANES, type Attack, type FightFrame, type Flight } from "./dodgeFightRules";
+import { BOSS_SIZE, BOSS_Y, FLIGHT, GROUND, LANES, type Attack, type FightFrame, type Flight } from "./dodgeFightRules";
 import { fightHandPoint, RELEASE_ANGLE, RIG_CANVAS, RIG_FEET, RIG_WIDTH, throwPose, type FightRig } from "./fightRigs";
 import { RestoreLightBurst } from "./RestoreResult";
 
@@ -47,16 +47,30 @@ function Glow({ warning = false }: { warning?: boolean }) {
 
 const PRAISE_COLORS = [C.wax, C.blue, "#9A7430"];
 
-export function FightBoss({ width, height, motion, reduced, vessel, health, warning, damage, praise, burst, finishTime }: Scene & {
-  vessel: string; health: number; warning: Attack | null; damage: number; praise: { text: string; index: number } | null;
-  burst: RNAnimated.Value; finishTime: SharedValue<number>;
+/** One enemy on the field: the capsule (a named vessel) or a troop such as the Wax Crab. `at` places it (stage fractions);
+ * the capsule of a fight without troops keeps DF3's spot and size. Only the enemy the last ball hit shakes and shows the
+ * damage and praise. A troop that falls fades away; the capsule stays, clean, until the fight ends. */
+const CLASSIC = { x: .5, y: BOSS_Y, size: BOSS_SIZE };
+export function FightBoss({ width, height, motion, reduced, vessel, troop, at = CLASSIC, struck = true, diedAt = null,
+  health, warning, damage, praise, burst, finishTime }: Scene & {
+  vessel: string; troop?: { body: number; crack: number }; at?: { x: number; y: number; size: number }; struck?: boolean; diedAt?: number | null;
+  health: number; warning: Attack | null; damage: number; praise: { text: string; index: number } | null;
+  burst?: RNAnimated.Value; finishTime: SharedValue<number>;
 }) {
-  const size = width * .36;
-  const source = vesselParts[vessel as VesselKind]?.assembled;
-  const cracks = crackOverlays[vessel];
+  const size = width * at.size;
+  const source = troop?.body ?? vesselParts[vessel as VesselKind]?.assembled;
+  const cracks = troop ? troop.crack : crackOverlays[vessel];
+  const left = width * at.x - size / 2;
+  // DF3's lone capsule keeps its exact spots; placed enemies measure from their own art, so the shadow sits at the feet.
+  const classic = at === CLASSIC;
+  const shadowTop = classic ? height * (BOSS_Y + .1025) : height * at.y + size * .34;
+  const textTop = classic ? height * (BOSS_Y + .13) : height * at.y + size * .5 + 12;
+  const fade = useAnimatedStyle(() => ({
+    opacity: diedAt === null || !troop ? 1 : Math.max(0, 1 - (motion.value.now + finishTime.value - diedAt) / .45),
+  }));
   const pose = useAnimatedStyle(() => {
     const { now, hitAt } = motion.value;
-    const hit = now - hitAt;
+    const hit = struck ? now - hitAt : 1;
     const shakes = hit < .25 ? Math.sin(hit * 120) * (1 - hit / .25) * width * .015 : 0;
     const preparing = warning && now < warning.at + warning.warning;
     return { transform: [
@@ -88,12 +102,13 @@ export function FightBoss({ width, height, motion, reduced, vessel, health, warn
   });
   const darken = Platform.OS === "web"
     ? ({ filter: "saturate(.55) brightness(.8)" } as object) : { tintColor: C.ink, opacity: .3 };
-  return <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-    <View style={{ position: "absolute", left: "35%", width: "30%", height: "4.5%", top: `${(BOSS_Y + .1025) * 100}%` }}>
+  const shadowWidth = size * .83;
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, fade]}>
+    <View style={{ position: "absolute", left: width * at.x - shadowWidth / 2, width: shadowWidth, height: height * .045, top: shadowTop }}>
       <FightShadow kind="boss" />
     </View>
-    <View style={{ position: "absolute", top: height * BOSS_Y - size / 2, width: "100%", height: size, alignItems: "center" }}>
-      {!reduced && <RestoreLightBurst size={size} burst={burst} />}
+    <View style={{ position: "absolute", top: height * at.y - size / 2, left, width: size, height: size, alignItems: "center" }}>
+      {!reduced && burst && <RestoreLightBurst size={size} burst={burst} />}
       <Animated.View style={[{ width: size, height: size }, pose]}>
         <Animated.View style={[{ position: "absolute", top: "-10%", left: "-10%", width: "120%", height: "120%" }, glow]}><Glow warning /></Animated.View>
         {source && <Image source={source} style={styles.layer} resizeMode="contain" />}
@@ -104,9 +119,10 @@ export function FightBoss({ width, height, motion, reduced, vessel, health, warn
         {!reduced && <Animated.Image source={gameArt.hitDust} style={[styles.layer, dust]} resizeMode="contain" />}
       </Animated.View>
     </View>
-    {damage > 0 && <Animated.Text style={[styles.damage, { top: height * (BOSS_Y - .02) }, floating]}>−{damage}</Animated.Text>}
-    {praise && <Animated.Text allowFontScaling={false} style={[styles.praise, { top: height * (BOSS_Y + .13), color: PRAISE_COLORS[praise.index % 3] }, word]}>{praise.text}</Animated.Text>}
-  </View>;
+    {struck && damage > 0 && <Animated.Text style={[styles.damage, { top: height * (at.y - .02), left: left - width * .5 + size / 2 }, floating]}>−{damage}</Animated.Text>}
+    {struck && praise && <Animated.Text allowFontScaling={false} style={[styles.praise, { top: textTop,
+      left: left - width * .5 + size / 2, color: PRAISE_COLORS[praise.index % 3] }, word]}>{praise.text}</Animated.Text>}
+  </Animated.View>;
 }
 
 type BallScene = Scene & { figure: FightRig };
@@ -153,10 +169,11 @@ function InFlight({ width, height, motion, reduced, figure, flight, delay = 0 }:
     const k = Math.max(0, Math.min(1, age / FLIGHT));
     const [startX, startY] = rigAt(width, height, flight.x, 0, point);
     return {
-      opacity: age < 0 ? 0 : delay === 0 ? 1 : .36 - delay * 1.6,
+      // A ball with no one in its lane flies on and fades out as it lands.
+      opacity: (age < 0 ? 0 : delay === 0 ? 1 : .36 - delay * 1.6) * (flight.target === null ? Math.min(1, (1 - k) / .25) : 1),
       transform: [
-        { translateX: lerp(startX, width * .5, k) - size / 2 },
-        { translateY: lerp(startY, height * BOSS_Y, k) - Math.sin(Math.PI * k) * height * .16 - size / 2 },
+        { translateX: lerp(startX, width * flight.tx, k) - size / 2 },
+        { translateY: lerp(startY, height * flight.ty, k) - Math.sin(Math.PI * k) * height * .16 - size / 2 },
         { scale: lerp(1, .42, k ** .8) },
         { rotate: `${reduced ? 0 : k * 720}deg` },
       ],
@@ -188,8 +205,8 @@ function AimedShot({ width, height, motion, reduced, attack, lane, warn }: Scene
     return {
       opacity: k > 0 ? 1 : 0,
       transform: [
-        { translateX: width * lerp(.5, x, k) - orbBox / 2 },
-        { translateY: lerp(height * BOSS_Y, height * GROUND - width * .14, k) - Math.sin(k * Math.PI) * height * .06 - orbBox / 2 },
+        { translateX: width * lerp(attack.fromX ?? .5, x, k) - orbBox / 2 },
+        { translateY: lerp(height * (attack.fromY ?? BOSS_Y), height * GROUND - width * .14, k) - Math.sin(k * Math.PI) * height * .06 - orbBox / 2 },
         { scale: lerp(.6, 1.9, k * k) },
       ],
     };
