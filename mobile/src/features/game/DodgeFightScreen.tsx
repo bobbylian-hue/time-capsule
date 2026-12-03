@@ -502,7 +502,8 @@ function HealthBar({ width, height, motion, reduced, label, value, max, at }: {
   const enemy = at === "player" ? null : at;
   const boss = !!enemy;
   const scale = enemy ? enemy.size / BOSS_SIZE : 1;
-  const barWidth = width * (enemy ? .34 * scale : .24);
+  // Placed enemies (troop fights, dungeons) get a short bar, about half their width; DF3's lone capsule keeps its bar.
+  const barWidth = width * (enemy ? (enemy.classic ? .34 * scale : enemy.size * .55) : .24);
   const follow = useAnimatedStyle(() => ({
     transform: [{ translateX: enemy ? width * (enemy.x + .035 * scale) - barWidth / 2 : motion.value.x * width - barWidth / 2 }],
   }));
