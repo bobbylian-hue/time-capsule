@@ -38,7 +38,6 @@ Status: `todo` → `doing` → `review` (report sent to Claude) → `done`. Move
 ## Review
 | ID | Task | Owner | Note |
 |---|---|---|---|
-| ADM-WALK backend | Owner controls for remote test walking and private hunt organizers | Codex | Held in `20261203083935`. Hosted rollback and local real-JWT checks passed. Claude reviews against screens #222. Release after Roy approves, with both switches off before the migration. |
 | RV-HK | Hong Kong wave 1 regional vessel art | Codex / Roy | Roy approved `bolo-bun` at `b6cdf2a` and the reference-based tram at `743133d`, and approved the full art PR #140. Shared records refreshed from main. Green CI precedes owner-account squash merge. The red-white-blue bag is already in #134. |
 | RV-SG | Singapore wave 1 vessel art | Codex / Roy | Roy approved kamcheng and the revised Miss Joaquim orchid in PR #139 at `36471e1`. Refreshed from main with every approved PNG and WebP byte-identical. Owner-account squash merge follows green CI. Tingkat landed separately in #134. Art only. |
 | RV-L-art | Earned Landmark vessels and Passport stamps | Codex / Roy | Roy approved the North Gate test in #137 and requested its 2.5% idle roof lift. The complete art batch includes Durian, Guia Lighthouse, and ink-blue Beimen, Esplanade and Guia stamps. Roy approved the full set at `543b9cc` in #137. Refreshed from main with the approved art preserved. Green CI precedes owner-account squash merge. |
@@ -111,6 +110,8 @@ Status: `todo` → `doing` → `review` (report sent to Claude) → `done`. Move
 - Send a capsule to a friend on Roy's phone and confirm it reaches the friend's Inbox.
 
 ## Done
+
+- 2026-12-03 — Walk and Organizers shipped through #222 (`5303fad`), #224 (`0678271`), hosted migration `20261203083935`, and owner build `d78ebd4`. Signed-in production passed both languages at 375 and 1440 px, and all nine disposable accounts and related rows were removed.
 
 - 2026-12-03 — Expo SDK 58 dependency alignment shipped in PR #225 as `e233277`. CI `47071471627` passed, and the production alias served Vercel deployment `dpl_5TdMp8TWbunhhKJhfD6AonJuRahJ`.
 
