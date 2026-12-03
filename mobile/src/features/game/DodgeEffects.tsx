@@ -7,7 +7,7 @@ import { crackOverlays } from "../../art/crackOverlays";
 import type { VesselKind } from "../../components/Vessel";
 import type { BallKind } from "../../services/game";
 import { C, sans, serif } from "../../theme";
-import { BOSS_SIZE, BOSS_Y, FLIGHT, GROUND, HEAL, LANES, type Attack, type FightFrame, type Flight, type Pool, type Skill, type Tier } from "./dodgeFightRules";
+import { BOSS_SIZE, BOSS_Y, FLIGHT, GROUND, LANES, type Attack, type FightFrame, type Flight, type Pool, type Skill, type Tier } from "./dodgeFightRules";
 import { fightHandPoint, RELEASE_ANGLE, RIG_CANVAS, RIG_FEET, RIG_WIDTH, throwPose, type FightRig } from "./fightRigs";
 import { RestoreLightBurst } from "./RestoreResult";
 
@@ -85,10 +85,10 @@ function ShieldBubble({ id }: { id: string }) {
  * damage and praise. A troop that falls fades away; the capsule stays, clean, until the fight ends. */
 const CLASSIC = { x: .5, y: BOSS_Y, size: BOSS_SIZE };
 export function FightBoss({ width, height, motion, reduced, vessel, troop, at = CLASSIC, struck = true, diedAt = null,
-  tier = 0, skills = [], shield = 0, healAt = -10, shieldHitAt = -10, health, warning, damage, praise, burst, finishTime }: Scene & {
+  tier = 0, skills = [], shield = 0, shieldHitAt = -10, health, warning, damage, praise, burst, finishTime }: Scene & {
   vessel: string; troop?: { body: number; crack: number }; at?: { x: number; y: number; size: number }; struck?: boolean; diedAt?: number | null;
-  /** Elites (F2): tier colour, skills that show on the vessel, the shield left, and when the last heal or shield hit happened. */
-  tier?: Tier; skills?: readonly Skill[]; shield?: number; healAt?: number; shieldHitAt?: number;
+  /** Elites (F2): tier colour, skills that show on the vessel, the shield left, and when the shield last took a hit. */
+  tier?: Tier; skills?: readonly Skill[]; shield?: number; shieldHitAt?: number;
   health: number; warning: Attack | null; damage: number; praise: { text: string; index: number } | null;
   burst?: RNAnimated.Value; finishTime: SharedValue<number>;
 }) {
@@ -157,11 +157,6 @@ export function FightBoss({ width, height, motion, reduced, vessel, troop, at = 
     const k = reduced ? 0 : (motion.value.now * 2.4) % 1;
     return { opacity: .75 - .35 * k, transform: [{ translateX: -k * size * .06 }] };
   });
-  const healing = useAnimatedStyle(() => {
-    const t = (motion.value.now - healAt) / HEAL.pulse;
-    const pulse = t < 0 || t > 1 ? 0 : t < .35 ? t / .35 : 1 - (t - .35) / .65;
-    return { opacity: reduced ? (t >= 0 && t <= 1 ? .6 : 0) : pulse * .7 };
-  });
   const bubble = useAnimatedStyle(() => {
     const t = motion.value.now - shieldHitAt;
     const flash = t >= 0 && t < .3 ? 1 - t / .3 : 0;
@@ -183,7 +178,6 @@ export function FightBoss({ width, height, motion, reduced, vessel, troop, at = 
         </Animated.View>}
         {source && <Animated.View style={[StyleSheet.absoluteFill, outline]}><Image source={source} style={styles.layer} resizeMode="contain" /></Animated.View>}
         {colors && source && <Image source={source} style={[styles.layer, { tintColor: colors.tint, opacity: .4 }]} resizeMode="contain" />}
-        {colors && source && <Animated.Image source={source} style={[styles.layer, { tintColor: "#51DB91" }, healing]} resizeMode="contain" />}
         <View style={[StyleSheet.absoluteFill, { opacity: health }]}>
           {source && <Image source={source} style={[styles.layer, darken]} resizeMode="contain" />}
           {cracks && <Image source={cracks} style={styles.layer} resizeMode="contain" />}

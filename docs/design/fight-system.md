@@ -65,7 +65,7 @@ City Hunt and private hunt catch quests count Journey catches, so they get troop
 
 - **An elite is a named vessel with a colour overlay and a glow, and no ring.** The overlay is a 40% tint on the vessel's silhouette, and the glow breathes from 4 px to 9 px over 3 s each way. Reduce Motion uses a still 6 px glow.
 - **Two tiers, coloured like rarity:** blue elites have 1 skill and 14 HP. Yellow elites have 2 different skills and 21 HP.
-- **Skills** show only in the fight itself, never as icons beside the health bar:
+- **Skills** show only in the fight itself, never as icons beside the health bar. There are four. Heal was taken out because it made elites almost impossible to break (Roy, 2026-12-04):
 
 | Skill | What the player sees | Numbers |
 |---|---|---|
@@ -73,7 +73,6 @@ City Hunt and private hunt catch quests count Journey catches, so they get troop
 | Shield | A glass bubble around the elite that cracks and pops | Soaks 4 damage. The hit that breaks it spends all its damage on the bubble |
 | Summon | Up to 2 crabs drop into free spots | Once, at 2.45 s. The field never goes above 3 enemies |
 | Haste | Faster warnings and shots, with three short white speed lines trailing the vessel (Roy turned down the red copy, 2026-12-04) | Warning and flight ×0.72, gap after the warning ×0.65 |
-| Heal | A green pulse; the health bar climbs back | Up to +2 HP every 3.8 s, never above max. The pulse lasts 0.62 s |
 
 ## Gates (dungeon and raid)
 
@@ -149,12 +148,12 @@ Balls are still spent one per throw on Journey and Landmarks. Balls created by a
 - The health bar moves under each enemy (it already sits under the capsule). Elites and the boss keep the same style.
 - Today's Hunt runs one dungeon run instead of three separate full-health fights.
 
-**New:** the Wax Crab and other troops, elite tint and glow, the five skills and their effects, gates, the card deal and the card picker, the homing curve, and the raid's mid-fight card pause.
+**New:** the Wax Crab and other troops, elite tint and glow, the four skills and their effects, gates, the card deal and the card picker, the homing curve, and the raid's mid-fight card pause.
 
 ## Art Codex still needs to draw
 
 - **More generic troops** after the Wax Crab (2–3 for variety), each with a crack layer, in the crab's style. Merge PR #228 first.
-- **Skill effects:** the poison pool, the shield bubble (whole and cracking), the heal pulse and the haste speed lines. The demo draws these in CSS; they can stay code-drawn if Roy prefers.
+- **Skill effects:** the poison pool, the shield bubble (whole and cracking) and the haste speed lines. The demo draws these in CSS; they can stay code-drawn if Roy prefers.
 - **Five card icons** for the badges (Homing, Frequent Hit, Hard Hit, Restore, Shield), and the card frame (navy face, brass frame) if it isn't code-drawn.
 - **Gate glass:** the two glass panes in their frames, if they aren't code-drawn.
 - All of this follows `design/art/STYLE.md`.
@@ -174,7 +173,7 @@ One switch each, released in order and each playable on its own.
 | # | Release | Switch | Claude builds | Codex builds |
 |---|---|---|---|---|
 | F1 | **Troops and lanes** on Journey troop fights | `FIGHT_TROOPS` | The enemy list, rows, lane targeting and misses, group shooting, crab spawning and health split, cracks per enemy | Merge the Wax Crab art (#228). Confirm `corrupted_fight_finish` needs no change. No migration |
-| F2 | **Dungeon with elites** in Today's Hunt (3 stages, health carried over, blue and yellow elites, the five skills) | `FIGHT_DUNGEON` | The stage runner, elite look, skill effects and the reworked Today's Hunt fight | Skill effect art if not code-drawn. No backend if rewards stay the same |
+| F2 | **Dungeon with elites** in Today's Hunt (3 stages, health carried over, blue and yellow elites, the four skills) | `FIGHT_DUNGEON` | The stage runner, elite look, skill effects and the reworked Today's Hunt fight | Skill effect art if not code-drawn. No backend if rewards stay the same |
 | F3 | **Gates and cards** in the dungeon | `FIGHT_CARDS` | Gates, ball splitting and bounce-back, the card deal and picker, card levels, homing | Card icons and gate glass art |
 | F4 | **Raid** on Landmarks: boss skills, gates, two card picks | `FIGHT_RAID` | The raid version of the fight and the mid-fight card pause | A held migration relaxing the Landmark win check and storing picks; release in the usual order (app with the switch off, then migration, then switch on) |
 | F5 | **Elite Corrupted Capsules on Journey** (later, not designed in detail yet) | `FIGHT_MAP_ELITES` | The elite look and skills on Journey fights, the map pin glow | Spawn tiers in the wave (random, with blue and yellow sometimes close together in busy areas), elite health in `corrupted_fight_start` and the finish check |
