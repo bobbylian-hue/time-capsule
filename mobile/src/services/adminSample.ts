@@ -376,6 +376,7 @@ export const sample = {
     const m = members.find((x) => x.id === user);
     if (!m || m.role !== "admin") throw new Error("forbidden");
     members = members.map((x) => x.id === user ? { ...x, test_walk: on } : x);
+    log({ action: "member.test_walk", target_type: "member", target_id: user, target_label: m.name, before: { test_walk: !on }, after: { test_walk: on }, note: null });
   },
   removeMember: async (user: string) => {
     const m = members.find((x) => x.id === user);
@@ -639,8 +640,17 @@ export const sample = {
     return activity[0]?.id ?? null;
   },
   undo: async (actionId: number, note: string | null) => {
-    canEdit();
     const row = activity.find((r) => r.id === actionId) ?? fail("not_found");
+    if (["member.test_walk", "organizer.add", "organizer.remove"].includes(row.action)) {
+      if (viewAs !== "owner") fail("forbidden");
+      if (activity.some((r) => r.id > actionId && r.target_id === row.target_id && r.target_type === row.target_type)) fail("stale");
+      if (row.action === "member.test_walk") members = members.map((m) => m.id === row.target_id ? { ...m, test_walk: !!(row.before as any)?.test_walk } : m);
+      else if (row.action === "organizer.add") organizers = organizers.filter((o) => o.id !== row.target_id);
+      else organizers = [...organizers, { ...PEOPLE[1], id: row.target_id, name: row.target_label, email: `${row.target_label}@example.com`, hunts: 0, added_by: "Roy", added_at: new Date().toISOString() }];
+      log({ action: "undo", target_type: row.target_type, target_id: row.target_id, target_label: row.target_label, before: row.after, after: row.before, note });
+      return pause(undefined);
+    }
+    canEdit();
     if (!/^(waypost|spot|spawn|config|landmark)\./.test(row.action)) fail("not_undoable");
     if (activity.some((r) => r.id > actionId && r.target_id === row.target_id && r.target_type === row.target_type)) fail("stale");
     const before = row.before as any;

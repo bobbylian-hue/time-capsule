@@ -1,10 +1,11 @@
 // The action log (docs/design/admin.md): every admin change, who made it and when, with before and after.
 // Owners and admins can undo the newest change to a Waypost, spawn spot, vessel or wave setting.
+// Owners can also undo permission changes: remote walking and organizers.
 import React, { useMemo, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
 import { useLanguage } from "../../i18n";
-import { ADMIN_EDIT, admin, adminEdit, can, undoable, type ActivityRow } from "../../services/admin";
+import { ADMIN_EDIT, admin, adminEdit, can, ownerUndoable, undoable, type ActivityRow } from "../../services/admin";
 import { C, radii, sans, spacing } from "../../theme";
 import { useAdmin } from "./AdminShell";
 import { useAdminText } from "./strings";
@@ -14,6 +15,7 @@ export default function ActivityScreen() {
   const a = useAdminText();
   const { role, refresh } = useAdmin();
   const mayUndo = ADMIN_EDIT && can(role, "edit");
+  const canUndo = (action: string) => ownerUndoable(action) ? can(role, "members") : mayUndo && undoable(action);
   const list = useLoad(() => admin.activity(), [role]);
   const [who, setWho] = useState<string | null>(null);
   const people = useMemo(() => [...new Map((list.data ?? []).map((r) => [r.actor.id, r.actor])).values()], [list.data]);
@@ -26,7 +28,7 @@ export default function ActivityScreen() {
     {list.error ? <Failed onRetry={list.reload} />
       : !list.data ? <Loading />
       : !rows.length ? <Empty text={a.noActivity} />
-      : <Card style={{ padding: 0, gap: 0 }}>{rows.map((r, i) => <Row key={r.id} row={r} first={i === 0} onUndone={mayUndo && undoable(r.action) ? () => { list.reload(); refresh(); } : undefined} />)}</Card>}
+      : <Card style={{ padding: 0, gap: 0 }}>{rows.map((r, i) => <Row key={r.id} row={r} first={i === 0} onUndone={canUndo(r.action) ? () => { list.reload(); refresh(); } : undefined} />)}</Card>}
   </Page>;
 }
 
