@@ -328,7 +328,7 @@ describe("troops and lanes (F1)", () => {
 
   it("lets crabs take turns with the capsule and never puts more than 2 lanes under fire", () => {
     const fight = troopFight("rare", [.9, .3, .7, .1, .5, .2, .8, .4, .6]);
-    let crabShots = 0, leaderAttacks = 0, last = null as unknown;
+    let crabShots = 0, leaderAttacks = 0, triples = 0, last = null as unknown;
     for (let t = 0; t < 60; t += .01) {
       fight.lives = 3;
       fight.input(t % 3 < 1.5 ? "left" : "right");
@@ -337,10 +337,24 @@ describe("troops and lanes (F1)", () => {
       const lanes = new Set([...(fight.attack?.kind === "shot" || fight.attack?.kind === "double" ? fight.attack.lanes : []), ...fight.shots.flatMap((shot) => shot.lanes)]);
       expect(lanes.size).toBeLessThanOrEqual(2);
       if (fight.shots.length && fight.attack) expect(["shot"]).toContain(fight.attack.kind);
+      // The capsule's triple is its own approved "brace" moment: never stacked on crab shots.
+      if (fight.attack?.kind === "triple") { triples++; expect(fight.shots).toHaveLength(0); }
       if (fight.attack && fight.attack !== last) { leaderAttacks++; last = fight.attack; }
       crabShots = Math.max(crabShots, fight.shots.length);
     }
     expect(leaderAttacks).toBeGreaterThan(0);
     expect(crabShots).toBeGreaterThan(0);
+  });
+
+  it("never fires a crab shot during the capsule's triple", () => {
+    const fight = troopFight("rare", [.9, .1]);
+    fight.forcedAttacks = ["triple", "triple"];
+    let sawTriple = false;
+    for (let t = 0; t < 12; t += .01) {
+      fight.lives = 3;
+      fight.advance(.01);
+      if (fight.attack?.kind === "triple") { sawTriple = true; expect(fight.shots).toHaveLength(0); }
+    }
+    expect(sawTriple).toBe(true);
   });
 });
