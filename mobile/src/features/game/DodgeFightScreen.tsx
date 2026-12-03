@@ -195,13 +195,17 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
   const celebrate = (out: Restored) => {
     void haptics.success();
     burst.setValue(0);
-    RNAnimated.timing(burst, { toValue: 1, duration: reduced ? 420 : 1150, easing: Easing.linear, useNativeDriver: !web }).start(({ finished }) => {
-      if (!finished || !live.current) return;
+    const duration = reduced ? 420 : 1150;
+    RNAnimated.timing(burst, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: !web }).start();
+    // Move on by the clock, not the animation's callback: a dungeon stage of only crabs has no capsule to carry the light
+    // burst, and on phones a native animation on a value no view uses may never report that it finished.
+    setTimeout(() => {
+      if (!live.current) return;
       const hand = home?.onPick ? dealCards(home.stage?.cards ?? {}, Math.random) : [];
       if (hand.length) setOffers(hand);
       else if (home) onClose(true);
       else setResult(out);
-    });
+    }, duration);
   };
 
   const submitFinish = async (active: DodgeFight, current: DodgeSession) => {
