@@ -6,7 +6,7 @@ import { onSampleUndo, sampleLog } from "./adminSample";
 import { distanceMeters } from "./data";
 
 /** Turn on once Codex's R3 functions are live. */
-export const MAP_BUILDER_R3_BACKEND = false;
+export const MAP_BUILDER_R3_BACKEND = true;
 /** Whether R3 shows: with the live functions, or on the development sample. */
 export const MAP_BUILDER_R3 = MAP_BUILDER_R3_BACKEND || ADMIN_SAMPLE;
 
