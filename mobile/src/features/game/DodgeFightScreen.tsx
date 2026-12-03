@@ -11,8 +11,9 @@ import { C, sans, serif, shadows } from "../../theme";
 import { useReducedMotion } from "../../useReducedMotion";
 import { VESSELS } from "../shop/strings";
 import { gameArt } from "../../art/manifest";
-import { BOSS_SIZE, BOSS_Y, DodgeFight, dragLane, enemyX, enemyY, FIGHT_TROOPS, fightHealth, GROUND, initialFrame, isFlick, type DodgeInput, type FightFrame, type FightSetup } from "./dodgeFightRules";
-import { FightAttack, FightBoss, HeldBall, HitEdge, HurtText, JumpSpikes, PlayerThrow, PoisonPool } from "./DodgeEffects";
+import { BOSS_SIZE, BOSS_Y, cardLevel, dealCards, DodgeFight, dragLane, enemyX, enemyY, FIGHT_TROOPS, fightHealth, GROUND, initialFrame, isFlick, type CardId, type DodgeInput, type FightFrame, type FightSetup } from "./dodgeFightRules";
+import { FightAttack, FightBoss, FightGate, HeldBall, HitEdge, HurtText, JumpSpikes, PlayerGuard, PlayerThrow, PoisonPool } from "./DodgeEffects";
+import { CardChips, CardDeal } from "./SkillCards";
 import { DodgePlayer } from "./DodgePlayer";
 import { fightRigFor } from "./fightRigs";
 import fightStrings from "./dodgeStrings";
@@ -27,7 +28,9 @@ type Props = FightScreenProps & DodgeTarget & {
   /** Today's Hunt: one fight per capsule. `results` holds the capsules already fought (true = restored). */
   home?: { onQuit: () => void; onBack: () => void; index?: number; total?: number; results?: readonly boolean[];
     /** F2 dungeon: this stage's line-up and the lives carried in. `onLives` hears the lives left when the stage ends. */
-    stage?: FightSetup; onLives?: (lives: number) => void };
+    stage?: FightSetup; onLives?: (lives: number) => void;
+    /** F3: after a win, deal three cards and report the one picked before moving on. */
+    onPick?: (card: CardId) => void };
 };
 const web = Platform.OS === "web";
 const keyInputs: Record<string, DodgeInput> = {
@@ -61,12 +64,14 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
   const [error, setError] = useState<ReturnType<typeof errorKey> | null>(null);
   const [submission, setSubmission] = useState<"idle" | "saving" | "retry" | "refused">("idle");
   const [result, setResult] = useState<Restored | null>(null);
+  const [offers, setOffers] = useState<CardId[] | null>(null);
   const [, render] = useState(0);
   const engine = useRef<DodgeFight | null>(null);
   // F1: Journey troop fights bring Wax Crabs and lane targeting. Landmark and Today's Hunt fights are unchanged for now.
   const troops = FIGHT_TROOPS && mode === "corrupted";
   // A dungeon stage brings its own line-up; each fight gets fresh copies so a restart starts clean.
   const setup = (): FightSetup | undefined => home?.stage && { ...home.stage, enemies: home.stage.enemies.map((e) => ({ ...e, skills: [...e.skills] })) };
+  const pickCard = (card: CardId) => { home?.onPick?.(card); onClose(true); };
   if (!engine.current) engine.current = new DodgeFight(mode, capsule.rarity, stock, Math.random, undefined, troops, setup());
   const fight = engine.current;
   const session = useRef<DodgeSession | null>(null);
@@ -190,11 +195,17 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
   const celebrate = (out: Restored) => {
     void haptics.success();
     burst.setValue(0);
-    RNAnimated.timing(burst, { toValue: 1, duration: reduced ? 420 : 1150, easing: Easing.linear, useNativeDriver: !web }).start(({ finished }) => {
-      if (!finished || !live.current) return;
-      if (home) onClose(true);
+    const duration = reduced ? 420 : 1150;
+    RNAnimated.timing(burst, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: !web }).start();
+    // Move on by the clock, not the animation's callback: a dungeon stage of only crabs has no capsule to carry the light
+    // burst, and on phones a native animation on a value no view uses may never report that it finished.
+    setTimeout(() => {
+      if (!live.current) return;
+      const hand = home?.onPick ? dealCards(home.stage?.cards ?? {}, Math.random) : [];
+      if (hand.length) setOffers(hand);
+      else if (home) onClose(true);
       else setResult(out);
-    });
+    }, duration);
   };
 
   const submitFinish = async (active: DodgeFight, current: DodgeSession) => {
@@ -276,7 +287,8 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
       if (blocked.current) { last = undefined; frameId = requestAnimationFrame(frame); return; }
       const active = engine.current!;
       if (active.end) return;
-      const { hp, lives, flight, attack, shots, secondsLeft, version } = active;
+      const { hp, lives, flights, attack, shots, secondsLeft, version } = active;
+      const { throwAt } = active.frame;
       const expiry = session.current?.expiresAt;
       const remaining = expiry === undefined ? Infinity : (expiry - Date.now()) / 1000;
       active.syncTimer(remaining);
@@ -284,10 +296,10 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
       else active.advance(last === undefined ? 0 : (now - last) / 1000);
       last = now;
       motion.value = { ...active.frame };
-      if (active.flight && active.flight !== flight) void haptics.fightThrow();
+      if (active.frame.throwAt !== throwAt) void haptics.fightThrow();
       if (active.hp < hp) void haptics.fightHit();
       if (active.lives < lives) void haptics.fightHurt();
-      if (active.hp !== hp || active.lives !== lives || active.flight !== flight || active.attack !== attack || active.shots !== shots || active.version !== version || active.secondsLeft !== secondsLeft) redraw();
+      if (active.hp !== hp || active.lives !== lives || active.flights !== flights || active.attack !== attack || active.shots !== shots || active.version !== version || active.secondsLeft !== secondsLeft) redraw();
       if (active.end) { finish.current(active); return; }
       frameId = requestAnimationFrame(frame);
     };
@@ -400,8 +412,10 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
                 praise={fight.damage > 0 ? { text: x.praise[fight.hitWord], index: fight.hitWord } : null} burst={leader ? burst : undefined} finishTime={finishTime} />;
             })}
             {fight.pools.map((pool) => <PoisonPool key={`${pool.lane}-${pool.warnAt}`} {...scene} pool={pool} />)}
+            {fight.gate && <FightGate key={fight.gate.start} {...scene} {...fight.gate} />}
             <DodgePlayer {...scene} figure={portrait} />
-            <JumpSpikes {...scene} hitAt={fight.attack?.kind === "wave" ? fight.attack.at + fight.attack.warning + fight.attack.travel : null} />
+            {cardLevel(fight.cards, "shield") > 0 && <PlayerGuard {...scene} guard={fight.guard} />}
+            {!offers && <JumpSpikes {...scene} hitAt={fight.attack?.kind === "wave" ? fight.attack.at + fight.attack.warning + fight.attack.travel : null} />}
             {fight.enemies.map((enemy, i) => (enemy.hp > 0 || (enemy.kind === "leader" && fight.hp === 0)) &&
               <HealthBar key={i} {...scene} label={x.hp(enemy.hp)} value={enemy.hp} max={enemy.max}
                 at={{ x: enemyX(enemy), y: enemyY(enemy), size: enemy.wide ? BOSS_SIZE : enemy.size, classic: enemy.wide }} />)}
@@ -413,7 +427,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
             <HurtText {...scene} finishTime={finishTime} text={x.hurt} />
             <Animated.Text pointerEvents="none" style={[styles.ready, { top: arena.height * .5 }, ready]}>{x.ready}</Animated.Text>
             {playing && fight.ball && <HeldBall {...scene} ball={fight.ball} figure={portrait} />}
-            {fight.flight && <PlayerThrow {...scene} flight={fight.flight} figure={portrait} />}
+            {fight.flights.map((flight) => <PlayerThrow key={flight.id} {...scene} flight={flight} figure={portrait} />)}
             <HitEdge motion={motion} finishTime={finishTime} />
           </View>
           <View pointerEvents="box-none" style={styles.hud}>
@@ -434,6 +448,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
                 </Pressable>}
               </View>
             </View>
+            {home?.stage?.cards && <CardChips cards={home.stage.cards} />}
             {home?.total && <HuntSteps x={x} total={home.total} index={home.index ?? 0} results={home.results ?? []}
               current={fight.end === "won" ? true : fight.end ? false : null} />}
           </View>
@@ -483,6 +498,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
             {!home && <Action label={s("close")} disabled={submitting} onPress={() => onClose(false)} />}
           </View>
         </View>}
+        {offers && <CardDeal offers={offers} cards={home?.stage?.cards ?? {}} reduced={reduced} onPick={pickCard} />}
         {result && <RestoreResultCard result={result} bottom={0} onCollect={() => onClose(true)} />}
       </View>
     </View>}
