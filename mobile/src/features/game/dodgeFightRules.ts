@@ -19,7 +19,7 @@ export const LANDMARK_SECONDS = 150;
 
 /** F1 troops and lanes (docs/design/fight-system.md): Journey troop fights get Wax Crabs, and a ball hits only the first
  * enemy in your lane. On in development; Codex turns it on for production. */
-export const FIGHT_TROOPS = typeof __DEV__ !== "undefined" && __DEV__;
+export const FIGHT_TROOPS = true;
 /** Where enemies stand (fractions of the stage height): the near back row and the far back row. */
 export const ROW_Y = { near: .48, far: BOSS_Y } as const;
 /** Enemy widths as fractions of the stage width. A lone enemy or leader is bigger than formation troops. */
