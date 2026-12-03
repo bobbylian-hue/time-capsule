@@ -37,13 +37,15 @@ import type { LandmarkSettings } from "../../services/admin";
 import { monumentTop, monumentsFor, paintMonuments, placedMonument } from "../journey/live/monuments";
 import type { BuildingTap } from "./LandmarkFields";
 import { useLandmarkText } from "./landmarkStrings";
+import { MAP_BUILDER_R3 } from "../../services/cityHuntAdmin";
+import { CityHuntMap } from "./CityHuntMap";
 
 type Layer = "wayposts" | "wave" | "hunts" | "spots";
 /** Pins reach full size a couple of zooms in from the whole city, and stay readable (never vanish) out at city scale. */
 const CITY_REACH = 400;
 
 export default function CityMapScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, hunt } = useLocalSearchParams<{ id: string; hunt?: string }>();
   const data = useLoad(() => admin.cityMap(id), [id]);
   const waveEnd = data.data?.wave[0]?.expires_at;
   useEffect(() => {
@@ -53,6 +55,8 @@ export default function CityMapScreen() {
   }, [waveEnd, data.reload]);
   if (data.error) return <Failed onRetry={data.reload} />;
   if (!data.data) return <Loading />;
+  // R3: ?hunt=<id> (or "new") opens the city map in hunt mode.
+  if (MAP_BUILDER_R3 && hunt) return <CityHuntMap key={`${id}:${hunt}`} map={data.data} huntId={hunt} />;
   return <CityMapView key={id} map={data.data} onChanged={data.reload} />;
 }
 

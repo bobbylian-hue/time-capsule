@@ -29,6 +29,8 @@ export type Hunt = {
   best_s?: number | null; today_s?: number | null; finished_today?: boolean;
   /** Signed-out development preview, counted on this device only. */
   preview?: boolean;
+  /** Map builder R3: not public yet; only admin members see and play it. */
+  staff_only?: boolean;
 };
 export type HuntFinish = { hunt: Hunt; xp_gained: number; gold_gained: number };
 
