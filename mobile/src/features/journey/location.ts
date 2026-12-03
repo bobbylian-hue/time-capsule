@@ -5,8 +5,9 @@ import { distanceMeters } from "../../services/data";
 
 export type Fix = { lat: number; lng: number; accuracy: number; at: number };
 export type LocationStatus = "checking" | "explain" | "granted" | "denied" | "unavailable";
-type State = { status: LocationStatus; fix: Fix | null; fake: boolean; error: string | null };
-let state: State = { status: "checking", fix: null, fake: false, error: null };
+/** walk: this account may walk the map without being there (the owner, and admins the owner allows). */
+type State = { status: LocationStatus; fix: Fix | null; fake: boolean; walk: boolean; error: string | null };
+let state: State = { status: "checking", fix: null, fake: false, walk: false, error: null };
 const listeners = new Set<() => void>();
 let subscription: { remove(): void } | null = null;
 let starting: Promise<void> | null = null;
@@ -35,6 +36,9 @@ let testLocationEnabled = false;
 export const isTestLocationUser = (userId: string | null) => userId === TAIPEI_TEST_USER_ID;
 const publish = (next: Partial<State>) => {
   state = { ...state, ...next };
+  // Someone who may walk the map but has no real location (a desktop with location blocked) starts at Civic Square.
+  if (state.walk && !state.fake && (state.status === "denied" || state.status === "unavailable"))
+    state = { ...state, fake: true, status: "granted", fix: { ...TAIPEI_TEST_FIX, accuracy: 10, at: Date.now() } };
   listeners.forEach((listener) => listener());
 };
 const receive = (position: { coords: { latitude: number; longitude: number; accuracy: number | null }; timestamp: number }) => {
@@ -189,12 +193,25 @@ export function setFakeLocation(fix: Pick<Fix, "lat" | "lng"> | null) {
 export function setTestLocationForUser(userId: string | null) {
   const wasEnabled = testLocationEnabled;
   testLocationEnabled = isTestLocationUser(userId);
+  state = { ...state, walk: testLocationEnabled };
   if (testLocationEnabled && !wasEnabled) setFakeLocation(TAIPEI_TEST_FIX);
   else if (!testLocationEnabled && wasEnabled) {
     stop();
     publish({ fake: false, fix: null, status: "checking" });
     void checkLocation();
   }
+}
+/**
+ * The server says whether this account may walk the map (TEST_WALK_BACKEND). Unlike the old test account, real GPS
+ * stays on until they tap somewhere to walk; it falls back to Civic Square only when there's no real location.
+ */
+export function setTestWalk(on: boolean) {
+  if (on === testLocationEnabled && on === state.walk) return;
+  const wasFake = state.fake;
+  testLocationEnabled = on;
+  if (on) { publish({ walk: true }); return; }
+  publish({ walk: false });
+  if (wasFake) { stop(); publish({ fake: false, fix: null, status: "checking" }); void checkLocation(); }
 }
 export function useForegroundLocation(enabled = true) {
   const [snapshot, setSnapshot] = useState(state);

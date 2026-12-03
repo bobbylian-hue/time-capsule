@@ -123,6 +123,7 @@ const strings = {
     addedBy: (name: string, when: string) => `${name} 在 ${when} 加入`,
     addedFirst: (when: string) => `${when} 加入`,
     removeMember: "移除",
+    testWalk: "可遠端走動",
     confirmRemove: (name: string) => `把 ${name} 從成員中移除？`,
     error: {
       not_found: "找不到這個電郵的帳號",
@@ -383,6 +384,7 @@ const strings = {
     addedBy: (name: string, when: string) => `Added by ${name} on ${when}`,
     addedFirst: (when: string) => `Added on ${when}`,
     removeMember: "Remove",
+    testWalk: "Can walk the map remotely",
     confirmRemove: (name: string) => `Remove ${name} from the members?`,
     error: {
       not_found: "No account uses that email",

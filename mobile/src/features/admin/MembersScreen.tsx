@@ -5,11 +5,11 @@ import { Platform, Pressable, Text, TextInput, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
 import { useLanguage } from "../../i18n";
 import { useAuth } from "../../services/auth";
-import { ROLES, admin, can, type AdminRole, type Member } from "../../services/admin";
+import { ROLES, TEST_WALK_BACKEND, ADMIN_SAMPLE, admin, can, type AdminRole, type Member } from "../../services/admin";
 import { C, radii, sans, serif, spacing } from "../../theme";
 import { useAdmin } from "./AdminShell";
 import { useAdminText } from "./strings";
-import { AButton, Card, Failed, Loading, Page, Pill, shortDate, useLoad, useWide } from "./ui";
+import { AButton, Card, Check, Failed, Loading, Page, Pill, shortDate, useLoad, useWide } from "./ui";
 
 export default function MembersScreen() {
   const a = useAdminText();
@@ -102,6 +102,9 @@ function Row({ member, first, onChanged }: { member: Member; first: boolean; onC
         <AButton small tone="ghost" title={a.removeMember} onPress={remove} />
       </View>
     </View>
+    {/* The owner lets an admin walk the map without being there, to test places remotely. Owners always can. */}
+    {(TEST_WALK_BACKEND || ADMIN_SAMPLE) && member.role === "admin" &&
+      <Check on={!!member.test_walk} label={a.testWalk} onChange={(on) => run(() => admin.setTestWalk(member.id, on))} />}
     {!!error && <Text accessibilityRole="alert" style={{ fontFamily: sans, fontSize: 13, color: C.wax }}>{error}</Text>}
   </View>;
 }

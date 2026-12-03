@@ -46,7 +46,7 @@ import { JourneyViewport } from "./JourneyViewport";
 import { LiveMap } from "./live/LiveMap";
 import { mapHtml } from "./live/mapHtml";
 import { assetUri, type LiveMapHandle, type LivePin } from "./live/types";
-import { isTestLocationUser, setFakeLocation, useForegroundLocation } from "./location";
+import { setFakeLocation, useForegroundLocation } from "./location";
 import { LocationGate } from "./LocationGate";
 import { filterCounts, shows, showsPin, type MapFilter } from "./mapFilter";
 import { MapFilterSheet } from "./MapFilterSheet";
@@ -232,14 +232,14 @@ export default function JourneyScreen() {
       setGameState(state); setNearby(around); nearbyRef.current = around; setPassportStamps(stamps.places); setHuntStamps(stamps.hunts); setLandmarkStamps(stamps.landmarks);
       setPrivateHuntStamps(stamps.privateHunts);
     } catch { /* the map still works without the game */ }
-    const previewAllowed = __DEV__ || isTestLocationUser(userId);
+    const previewAllowed = __DEV__ || location.walk;
     try {
       setHuntList(await hunts.list({ userId, at, known: nearbyRef.current.wayposts, previewAllowed }));
     } catch (e) { if (__DEV__) console.warn("City Hunt list failed", e); }
     try {
       setPrivateList(await privateHunts.mine({ userId, at, previewAllowed }));
     } catch (e) { if (__DEV__) console.warn("private hunt list failed", e); }
-  }, [cell, userId]);
+  }, [cell, userId, location.walk]);
   useEffect(() => onHuntChange(() => { void loadGame(); }), [loadGame]);
   useEffect(() => onPrivateHuntChange(() => { void loadGame(); }), [loadGame]);
   useFocusEffect(useCallback(() => {
@@ -592,9 +592,9 @@ export default function JourneyScreen() {
       ? <LiveMap ref={map} html={html} state={mapState} onSelect={(id) => { if (!exploring) onPin(id); }}
         // Another city is for looking only: nothing on the map answers a tap while exploring.
         onTap={(lat, lng) => { if (exploring) return; if (filterOpen) setFilterOpen(false); else if (keeperOpen) setKeeperOpen(false); else if (guideOpen) setGuideOpen(null); else if (gameCard) setGameCard(null); else if (selectedId) setSelectedId(null);
-          // Inside the pickup circle your figure walks there (only the picture moves); outside, only the test account can jump.
+          // Inside the pickup circle your figure walks there (only the picture moves); outside, only someone allowed to walk the map can jump.
           else if (you && distanceMeters(you.lat, you.lng, lat, lng) <= PUBLIC_CAPSULE_PICKUP_RADIUS_M) { setWalkTo(null); map.current?.walk(lat, lng); }
-          else if (__DEV__ || isTestLocationUser(userId)) setWalkTo({ lat, lng }); }} />
+          else if (__DEV__ || location.walk) setWalkTo({ lat, lng }); }} />
       : <LocationGate status={status} onAllow={() => void location.request()} onSettings={() => void location.openSettings()}
           explore={CITY_EXPLORER ? { title: x.backToHunt, onPress: toHunt } : undefined} />}
     </View>
@@ -610,7 +610,9 @@ export default function JourneyScreen() {
     <SafeAreaView edges={["bottom", "left", "right"]} pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 20, display: throwing || exploring ? "none" : "flex" }}>
       <View pointerEvents="box-none" style={{ width: "100%", alignSelf: "center", paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: spacing.sm }}>
         <View pointerEvents="box-none" style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" }}>
-          {walkTo ? <Pill onPress={() => { setFakeLocation(walkTo); setWalkTo(null); void haptics.tick(); }} label={s("devWalk")} /> : <View />}
+          {walkTo ? <Pill onPress={() => { setFakeLocation(walkTo); setWalkTo(null); void haptics.tick(); }} label={s("devWalk")} />
+            : location.fake && (__DEV__ || location.walk) ? <Pill onPress={() => { setFakeLocation(null); void haptics.tick(); }} label={s("realLocation")} />
+            : <View />}
           {you && <View style={{ gap: spacing.sm }}>
             <Chip onPress={() => { setSelectedId(null); setWalkTo(null); map.current?.recenter(); void haptics.tick(); }} label={s("recenter")} translucent><ArtIcon name="locate" size={24} color={C.blue} /></Chip>
             {/* Filled blue while the map hides something, so a filtered map never looks like an empty one. */}

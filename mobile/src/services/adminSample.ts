@@ -252,8 +252,9 @@ function reached(c: SpawnChange, list: SpawnRule[]) {
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
 
 let members: Member[] = [
-  { ...ROY, email: "roy@example.com", role: "owner", added_by: null, added_at: "2026-11-15T09:00:00Z" },
-  { ...MEI, email: "mei@example.com", role: "moderator", added_by: "Roy", added_at: "2026-11-15T09:30:00Z" },
+  { ...ROY, email: "roy@example.com", role: "owner", added_by: null, added_at: "2026-11-15T09:00:00Z", test_walk: true },
+  { ...KAI, email: "kai@example.com", role: "admin", added_by: "Roy", added_at: "2026-11-15T09:20:00Z", test_walk: false },
+  { ...MEI, email: "mei@example.com", role: "moderator", added_by: "Roy", added_at: "2026-11-15T09:30:00Z", test_walk: false },
 ];
 let queue: QueueItem[] = [
   { kind: "public_capsule_report", id: "cap-1", title: "給路過的人", preview: "這座公園以前有一棵很大的樹，我們在下面說好十年後再來。如果你看到這封信，替我看看它還在不在。",
@@ -365,6 +366,12 @@ export const sample = {
     members = members.map((x) => x.id === user ? { ...x, role } : x);
     log({ action: "member.role", target_type: "member", target_id: user, target_label: m.name, before: { role: m.role }, after: { role }, note: null });
     await pause(null);
+  },
+  setTestWalk: async (user: string, on: boolean) => {
+    await pause(null);
+    const m = members.find((x) => x.id === user);
+    if (!m || m.role !== "admin") throw new Error("forbidden");
+    members = members.map((x) => x.id === user ? { ...x, test_walk: on } : x);
   },
   removeMember: async (user: string) => {
     const m = members.find((x) => x.id === user);

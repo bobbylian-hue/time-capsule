@@ -14,7 +14,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { isAuthSessionMissingError, type Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { invites, profiles, Profile } from "./data";
-import { setTestLocationForUser } from "../features/journey/location";
+import { setTestLocationForUser, setTestWalk } from "../features/journey/location";
 WebBrowser.maybeCompleteAuthSession();
 export const redirectUri = () =>
   AuthSession.makeRedirectUri({ scheme: "timecapsule", path: "auth/callback" });
@@ -144,7 +144,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
   useEffect(() => {
-    setTestLocationForUser(session?.user.id ?? null);
+    const user = session?.user.id ?? null;
+    let alive = true;
+    // Loaded on demand so the sign-in code doesn't pull in the admin.
+    void import("./admin").then(({ TEST_WALK_BACKEND, myTestWalk }) => {
+      if (!alive) return;
+      if (!TEST_WALK_BACKEND) { setTestLocationForUser(user); return; }
+      if (!user) setTestWalk(false);
+      else void myTestWalk().then((on) => { if (alive) setTestWalk(on); });
+    });
+    return () => { alive = false; };
   }, [session?.user.id]);
   useEffect(() => {
     let alive = true;

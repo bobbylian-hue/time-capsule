@@ -12,6 +12,9 @@ export const ADMIN_EDIT_BACKEND = true;
 /** Whether the edit controls show: with the live edit functions, or on the development sample. */
 export const ADMIN_EDIT = ADMIN_EDIT_BACKEND || ADMIN_SAMPLE;
 
+/** Walking the map without being there, for the owner and the admins the owner allows. Turn on once my_test_walk is live. */
+export const TEST_WALK_BACKEND = false;
+
 export type AdminRole = "owner" | "admin" | "moderator" | "viewer";
 export const ROLES: AdminRole[] = ["owner", "admin", "moderator", "viewer"];
 
@@ -134,7 +137,8 @@ export type QueueItem = {
   note?: string | null;
 };
 
-export type Member = Person & { email: string; role: AdminRole; added_by: string | null; added_at: string };
+/** test_walk: may walk the map without being there. Always true for owners; the owner can allow it for admins. */
+export type Member = Person & { email: string; role: AdminRole; added_by: string | null; added_at: string; test_walk?: boolean };
 export type ActivityRow = {
   id: number; actor: Person; action: string;
   target_type: string; target_id: string; target_label: string;
@@ -169,6 +173,12 @@ export async function rpc<T>(name: string, args?: Record<string, unknown>): Prom
   return data as T;
 }
 
+/** Whether the signed-in account may walk the map without being there. False when the server can't say. */
+export async function myTestWalk(): Promise<boolean> {
+  if (ADMIN_SAMPLE) return sample.me().then((me) => me?.role === "owner");
+  try { return (await rpc<boolean>("my_test_walk")) === true; } catch { return false; }
+}
+
 /** The signed-in person's role, or null when they aren't a member. */
 export async function adminMe(): Promise<{ role: AdminRole } | null> {
   if (ADMIN_SAMPLE) return sample.me();
@@ -188,6 +198,8 @@ export const admin = {
     ADMIN_SAMPLE ? sample.addMember(email, role) : rpc("admin_member_add", { p_email: email, p_role: role }),
   setRole: (user: string, role: AdminRole): Promise<void> =>
     ADMIN_SAMPLE ? sample.setRole(user, role) : rpc("admin_member_set_role", { p_user: user, p_role: role }),
+  setTestWalk: (user: string, on: boolean): Promise<void> =>
+    ADMIN_SAMPLE ? sample.setTestWalk(user, on) : rpc("admin_member_set_test_walk", { p_user: user, p_on: on }),
   removeMember: (user: string): Promise<void> => ADMIN_SAMPLE ? sample.removeMember(user) : rpc("admin_member_remove", { p_user: user }),
   activity: (before?: number): Promise<ActivityRow[]> =>
     ADMIN_SAMPLE ? sample.activity(before) : rpc("admin_activity", { p_limit: 50, p_before: before ?? null }),
