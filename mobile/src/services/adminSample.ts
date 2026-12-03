@@ -2,7 +2,7 @@
 // Counts and vessel sets follow what is live; pin positions are scattered around each city and are not
 // real Wayposts. Changes made here last until the page reloads.
 import type {
-  ActivityRow, AdminRole, CityMap, Habitat, LandmarkSettings, MapSpot, MapWaypost, PlaceStatus, Member, Person, QueueItem, QueueKind, Rarity, Region, Scene, SpawnChange, SpawnPlace,
+  ActivityRow, AdminRole, CityMap, Habitat, LandmarkSettings, MapSpot, MapWaypost, PlaceStatus, Member, Organizer, Person, QueueItem, QueueKind, Rarity, Region, Scene, SpawnChange, SpawnPlace,
   SpawnPreview, SpawnRule, Spawning, WaveCapsule, WaveConfig, WaypostCheck,
 } from "./admin";
 import { STARTER_VESSELS } from "./vesselAccess";
@@ -256,6 +256,10 @@ let members: Member[] = [
   { ...KAI, email: "kai@example.com", role: "admin", added_by: "Roy", added_at: "2026-11-15T09:20:00Z", test_walk: false },
   { ...MEI, email: "mei@example.com", role: "moderator", added_by: "Roy", added_at: "2026-11-15T09:30:00Z", test_walk: false },
 ];
+let organizers: Organizer[] = [
+  { ...ROY, email: "roy@example.com", hunts: 2, added_by: null, added_at: null },
+  { ...PEOPLE[4], email: "joyce@taipa-events.mo", hunts: 1, added_by: "Roy", added_at: "2026-11-20T03:00:00Z" },
+];
 let queue: QueueItem[] = [
   { kind: "public_capsule_report", id: "cap-1", title: "給路過的人", preview: "這座公園以前有一棵很大的樹，我們在下面說好十年後再來。如果你看到這封信，替我看看它還在不在。",
     owner: PEOPLE[3], reports: 2, reasons: ["spam", "other"], reporters: [PEOPLE[0], PEOPLE[1]], hidden: true, first_at: hoursAgo(5), status: "open" },
@@ -379,6 +383,23 @@ export const sample = {
     if (m.role === "owner" && members.filter((x) => x.role === "owner").length === 1) throw new Error("last_owner");
     members = members.filter((x) => x.id !== user);
     log({ action: "member.remove", target_type: "member", target_id: user, target_label: m.name, before: { role: m.role }, after: null, note: null });
+    await pause(null);
+  },
+  organizers: () => pause(organizers),
+  addOrganizer: async (email: string) => {
+    const clean = email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean)) throw new Error("not_found");
+    if (organizers.some((o) => o.email === clean)) throw new Error("already_organizer");
+    const person: Organizer = { ...PEOPLE[1], id: `sample-org-${clean}`, name: clean.split("@")[0], email: clean, hunts: 0, added_by: "Roy", added_at: new Date().toISOString() };
+    organizers = [...organizers, person];
+    log({ action: "organizer.add", target_type: "organizer", target_id: person.id, target_label: person.name, before: null, after: { organizer: true }, note: null });
+    await pause(null);
+  },
+  removeOrganizer: async (user: string) => {
+    const o = organizers.find((x) => x.id === user);
+    if (!o) throw new Error("not_found");
+    organizers = organizers.filter((x) => x.id !== user);
+    log({ action: "organizer.remove", target_type: "organizer", target_id: user, target_label: o.name, before: { organizer: true }, after: { organizer: false }, note: null });
     await pause(null);
   },
   activity: (before?: number) => pause(activity.filter((a) => before == null || a.id < before)),
