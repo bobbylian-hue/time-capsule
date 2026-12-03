@@ -1,8 +1,10 @@
 // F2 (docs/design/fight-system.md, "Dungeon"): Today's Hunt's catch quest is a 3-stage run with lives carried over.
-import { crab, elite, SKILLS, type Enemy, type Row, type Skill } from "./dodgeFightRules";
+import { cardLevel, crab, elite, SKILLS, type Cards, type Enemy, type Row, type Skill } from "./dodgeFightRules";
 
 /** Today's Hunt uses the three-stage dungeon in production. */
 export const FIGHT_DUNGEON = true;
+/** F3 gates and cards in the dungeon: its own switch, since the dungeon is live. On in development; Codex turns it on for production. */
+export const FIGHT_CARDS = typeof __DEV__ !== "undefined" && __DEV__;
 export const DUNGEON_STAGES = 3;
 export const DUNGEON_LIVES = 6;
 export const BLUE_HP = 14;
@@ -36,3 +38,9 @@ export function dungeonStage(stage: number, vessels: readonly string[], random: 
   }
   return [elite(vessel(2), 2, pick(SKILLS, 2, random) as Skill[], YELLOW_HP)];
 }
+
+/** F3: gates run from stage 2, so stage 1 is only troops. A card pick follows every stage but the last. */
+export const stageHasGates = (stage: number) => FIGHT_CARDS && stage >= 1;
+export const pickAfter = (stage: number) => FIGHT_CARDS && stage < DUNGEON_STAGES - 1;
+/** Restore gives lives back at the start of each later stage, never above the run's maximum. */
+export const livesIntoStage = (lives: number, cards: Cards) => Math.min(DUNGEON_LIVES, lives + cardLevel(cards, "restore"));

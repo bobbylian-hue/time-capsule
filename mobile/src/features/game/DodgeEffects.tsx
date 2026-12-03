@@ -1,13 +1,13 @@
 import React from "react";
 import { Animated as RNAnimated, Image, Platform, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
-import Svg, { Circle, Defs, Ellipse, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, Ellipse, Path, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
 import { gameArt, vesselParts } from "../../art/manifest";
 import { crackOverlays } from "../../art/crackOverlays";
 import type { VesselKind } from "../../components/Vessel";
 import type { BallKind } from "../../services/game";
 import { C, sans, serif } from "../../theme";
-import { BOSS_SIZE, BOSS_Y, FLIGHT, GROUND, LANES, type Attack, type FightFrame, type Flight, type Pool, type Skill, type Tier } from "./dodgeFightRules";
+import { BOSS_SIZE, BOSS_Y, FLIGHT, GATE_FADE, GATE_HALF, GATE_K, GATE_Y, gatePath, GROUND, LANES, type Attack, type FightFrame, type Flight, type Gate, type Pool, type Skill, type Tier } from "./dodgeFightRules";
 import { fightHandPoint, RELEASE_ANGLE, RIG_CANVAS, RIG_FEET, RIG_WIDTH, throwPose, type FightRig } from "./fightRigs";
 import { RestoreLightBurst } from "./RestoreResult";
 
@@ -237,12 +237,24 @@ function InFlight({ width, height, motion, reduced, figure, flight, delay = 0 }:
     const age = motion.value.now - flight.at - delay;
     const k = Math.max(0, Math.min(1, age / FLIGHT));
     const [startX, startY] = rigAt(width, height, flight.x, 0, point);
+    let x: number, y: number;
+    const split = flight.split;
+    if (split) {
+      // A copy from a gate flies on from the glass to its own target, bowing out sideways so the copies fan apart.
+      const u = Math.max(0, Math.min(1, (k - GATE_K) / (1 - GATE_K)));
+      x = lerp(split.x * width, flight.tx * width, 1 - (1 - u) * (1 - u)) + split.bow * Math.sin(Math.PI * u) * width;
+      y = lerp(split.y * height, flight.ty * height, u) - Math.sin(Math.PI * u) * height * .07;
+    } else {
+      // A homing ball leaves straight and bends late.
+      x = lerp(startX, width * flight.tx, flight.homed ? k * k : k);
+      y = lerp(startY, height * flight.ty, k) - Math.sin(Math.PI * k) * height * .16;
+    }
     return {
       // A ball with no one in its lane flies on and fades out as it lands.
-      opacity: (age < 0 ? 0 : delay === 0 ? 1 : .36 - delay * 1.6) * (flight.target === null ? Math.min(1, (1 - k) / .25) : 1),
+      opacity: (age < 0 || (split && k < GATE_K) ? 0 : delay === 0 ? 1 : .36 - delay * 1.6) * (flight.target === null ? Math.min(1, (1 - k) / .25) : 1),
       transform: [
-        { translateX: lerp(startX, width * flight.tx, k) - size / 2 },
-        { translateY: lerp(startY, height * flight.ty, k) - Math.sin(Math.PI * k) * height * .16 - size / 2 },
+        { translateX: x - size / 2 },
+        { translateY: y - size / 2 },
         { scale: lerp(1, .42, k ** .8) },
         { rotate: `${reduced ? 0 : k * 720}deg` },
       ],
@@ -290,7 +302,11 @@ function AimedShot({ width, height, motion, reduced, attack, lane, warn }: Scene
       {warn && <View style={styles.warnRow}><Text allowFontScaling={false} numberOfLines={1} style={[styles.warning, { backgroundColor: C.wax }]}>{warn}</Text></View>}
     </Animated.View>
     <Animated.View style={[{ position: "absolute", width: orbBox, height: orbBox }, orb]}>
-      <ShotOrb size={orbSize} />
+      {attack.bounce
+        // A ball the −1 glass bounced back: your own ball, dulled, coming down at you.
+        ? <Image source={gameArt.ball[attack.bounce]} resizeMode="contain" style={[{ position: "absolute", left: orbBox / 4, top: orbBox / 4, width: orbBox / 2, height: orbBox / 2 },
+          Platform.OS === "web" ? ({ filter: "grayscale(1) brightness(.8)" } as object) : { opacity: .85 }]} />
+        : <ShotOrb size={orbSize} />}
     </Animated.View>
   </>;
 }
@@ -392,6 +408,85 @@ export function PoisonPool({ width, height, motion, reduced, pool }: Scene & { p
   </Animated.View>;
 }
 
+const GATE_LOOK = {
+  bonus: { frame: ["#F6E3AA", "#C9A15A", "#8E6A2C"], glass: ["rgba(214,236,255,.62)", "rgba(120,170,215,.5)", "rgba(70,120,175,.58)"],
+    text: "#FFF8E6", shade: "#1C3D60", glow: "rgba(233,201,106,.55)" },
+  minus: { frame: ["#9A7484", "#5A2A3F", "#2A1020"], glass: ["rgba(150,90,115,.62)", "rgba(90,42,63,.66)", "rgba(55,23,38,.72)"],
+    text: "#F3E6EA", shade: "#2A1020", glow: "rgba(22,38,63,.35)" },
+} as const;
+export const GATE_LABEL = { x2: "×2", x3: "×3", minus: "−1" } as const;
+
+/** A gate: a pane of glass in a frame bouncing like Pong across the front row. Bonus gates are clear blue glass in brass,
+ * the −1 gate smoky plum glass in a dark frame. It squashes against each wall, and pops (or shatters) when a ball goes through. */
+export function FightGate({ width, height, motion, reduced, kind, start, usedAt }: Scene & Gate) {
+  // Plain values, not the engine's gate object: a phone's animation thread keeps its own copy of what it reads.
+  const gate: Gate = { kind, start, usedAt };
+  const w = width * GATE_HALF * 2, h = w / 1.5;
+  const look = GATE_LOOK[gate.kind === "minus" ? "minus" : "bonus"];
+  const id = `gate-${Math.round(gate.start * 1000)}`;
+  const style = useAnimatedStyle(() => {
+    const now = motion.value.now;
+    const { x, since } = gatePath(gate, now);
+    const q = reduced || since > .16 ? 0 : 1 - since / .16;
+    const used = gate.usedAt === null ? -1 : (now - gate.usedAt) / GATE_FADE;
+    const pop = used < 0 || reduced ? 1 : gate.kind === "minus" ? 1 + .25 * used : used < .4 ? 1 + .16 * used / .4 : 1.16 - .16 * (used - .4) / .6;
+    const squashY = used >= 0 && gate.kind === "minus" && !reduced ? 1 - .3 * used : 1 + .1 * q;
+    // Fade in as it slides in from the left, fade out as it leaves on the right, or fade once used up.
+    const edge = Math.max(0, Math.min(1, (x + GATE_HALF) / (1.6 * GATE_HALF), (1 + GATE_HALF - x) / (1.6 * GATE_HALF)));
+    return {
+      opacity: used >= 0 ? Math.max(0, 1 - used) : edge,
+      transform: [{ translateX: x * width - w / 2 }, { scaleX: (1 - .16 * q) * pop }, { scaleY: squashY * (used >= 0 && gate.kind !== "minus" ? pop : 1) }],
+    };
+  });
+  const value = useAnimatedStyle(() => {
+    const t = gate.usedAt === null ? -1 : (motion.value.now - gate.usedAt) / .6;
+    return { opacity: t < 0 || t > 1 ? 0 : 1 - t * t, transform: [{ translateY: reduced ? 0 : -t * height * .06 }] };
+  });
+  return <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: height * GATE_Y - h / 2, width: w, height: h }, style]}>
+    <View style={{ position: "absolute", top: -6, left: -6, right: -6, bottom: -6, borderRadius: 16, backgroundColor: look.glow, opacity: .6 }} />
+    <Svg width={w} height={h}>
+      <Defs>
+        <RadialGradient id={`${id}-f`} cx="25%" cy="10%" r="120%">
+          <Stop offset="0" stopColor={look.frame[0]} /><Stop offset=".42" stopColor={look.frame[1]} /><Stop offset="1" stopColor={look.frame[2]} />
+        </RadialGradient>
+        <RadialGradient id={`${id}-g`} cx="40%" cy="0%" r="130%">
+          <Stop offset="0" stopColor={look.glass[0]} /><Stop offset=".6" stopColor={look.glass[1]} /><Stop offset="1" stopColor={look.glass[2]} />
+        </RadialGradient>
+      </Defs>
+      <Rect x={0} y={0} width={w} height={h} rx={12} fill={`url(#${id}-f)`} />
+      <Rect x={5} y={5} width={w - 10} height={h - 10} rx={7} fill={`url(#${id}-g)`} />
+      <Path d={`M${w * .2} ${h - 6} L${w * .38} 6 L${w * .46} 6 L${w * .28} ${h - 6} Z`} fill="rgba(255,255,255,.4)" />
+      <Path d={`M${w * .6} ${h - 6} L${w * .72} 6 L${w * .76} 6 L${w * .64} ${h - 6} Z`} fill="rgba(255,255,255,.22)" />
+      <Rect x={5.5} y={5.5} width={w - 11} height={h - 11} rx={7} fill="none" stroke="rgba(255,255,255,.5)" strokeWidth={1} />
+    </Svg>
+    <Text allowFontScaling={false} style={[styles.gate, { fontSize: Math.min(31, Math.max(21, width * .074)), lineHeight: h, color: look.text, textShadowColor: look.shade }]}>
+      {GATE_LABEL[gate.kind]}</Text>
+    <Animated.Text allowFontScaling={false} style={[styles.gateValue, { top: -h * .7, color: gate.kind === "minus" ? C.plum : gate.kind === "x3" ? "#B8862F" : C.blue }, value]}>
+      {GATE_LABEL[gate.kind]}</Animated.Text>
+  </Animated.View>;
+}
+
+/** The Shield card: a bubble round the player while it still has hits to block, flashing when it blocks one. */
+export function PlayerGuard({ width, height, motion, reduced, guard }: Scene & { guard: number }) {
+  const size = width * .44;
+  const style = useAnimatedStyle(() => {
+    const { now, guardAt, x, jump } = motion.value;
+    const t = now - guardAt;
+    const flash = t >= 0 && t < .45 ? 1 - t / .45 : 0;
+    return {
+      opacity: guard > 0 ? .55 + .45 * flash : flash,
+      transform: [
+        { translateX: x * width - size / 2 },
+        { translateY: height * (GROUND - jump * .17) - size * .92 },
+        { scale: reduced ? 1 : 1 + .12 * flash },
+      ],
+    };
+  });
+  return <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, width: size, height: size }, style]}>
+    <ShieldBubble id="player-guard" />
+  </Animated.View>;
+}
+
 export function FightAttack(props: Scene & { attack: Attack; label: string; warn: string }) {
   const { label, warn, ...scene } = props;
   return <View pointerEvents="none" accessible accessibilityLiveRegion="assertive" accessibilityLabel={label} style={StyleSheet.absoluteFill}>
@@ -433,6 +528,10 @@ const styles = StyleSheet.create({
   praise: { position: "absolute", width: "100%", textAlign: "center", fontFamily: serif, fontSize: 28, fontWeight: "700",
     textShadowColor: "rgba(255,255,255,.95)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 },
   streak: { position: "absolute", borderRadius: 3, backgroundColor: "rgba(255,255,255,.85)" },
+  gate: { position: "absolute", left: 0, right: 0, top: 0, textAlign: "center", fontFamily: serif, fontWeight: "700",
+    textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 4 },
+  gateValue: { position: "absolute", left: -20, right: -20, textAlign: "center", fontFamily: serif, fontSize: 24, fontWeight: "700",
+    textShadowColor: "rgba(255,255,255,.95)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
   hurt: { position: "absolute", left: 0, top: 0, textAlign: "center", fontFamily: serif, fontSize: 22, fontWeight: "700", color: C.wax,
     textShadowColor: "rgba(255,255,255,.95)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 },
 });

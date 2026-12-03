@@ -154,6 +154,8 @@ export function availableBall(ball: BallKind, stock: BallStock): BallKind | null
 
 export type Attack = {
   at: number;
+  /** A ball a −1 gate bounced back down: it lands where the gate was, and a jump also clears it. */
+  bounce?: BallKind;
   warning: number;
   travel: number;
   kind: AttackKind;
@@ -164,21 +166,100 @@ export type Attack = {
   /** Which enemy fired it: an index into `enemies`. */
   from?: number;
 };
-/** A ball in the air. `target` is the enemy it will hit (null: a miss), and tx/ty where it lands. */
-export type Flight = { at: number; x: number; ball: BallKind; target: number | null; tx: number; ty: number };
+/** A ball in the air. `target` is the enemy it will hit (null: a miss), and tx/ty where it lands. A homing ball (`homed`)
+ * leaves straight and bends late. A ball a ×2 or ×3 gate made (`split`) flies on from the glass, bowing out sideways. */
+export type Flight = {
+  id: number; at: number; x: number; lane: number; ball: BallKind; target: number | null; tx: number; ty: number;
+  damage: number; homed: boolean; split?: { x: number; y: number; bow: number }; gated?: boolean;
+};
+
+/** F3 skill cards (docs/design/fight-system.md, "Skill cards"): picked between dungeon stages, kept for one run. */
+export type CardId = "homing" | "frequent" | "hard" | "restore" | "shield";
+export const CARDS: readonly CardId[] = ["homing", "frequent", "hard", "restore", "shield"];
+export type Cards = Partial<Record<CardId, number>>;
+export const CARD_MAX = 3;
+/** Seconds between throws by Frequent Hit level. */
+export const THROW_GAP = [FIRE, .76, .63, .52] as const;
+export const cardLevel = (cards: Cards | undefined, id: CardId) => Math.min(CARD_MAX, cards?.[id] ?? 0);
+
+/** Three different cards to choose from; a card at Lv3 has left the pool. */
+export function dealCards(cards: Cards, random: () => number, count = 3): CardId[] {
+  const pool = CARDS.filter((id) => cardLevel(cards, id) < CARD_MAX);
+  const out: CardId[] = [];
+  while (out.length < count && pool.length) out.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
+  return out;
+}
+
+/** F3 gates: a glass pane bouncing like Pong across the front row. ×2 and ×3 split the ball; −1 bounces it back down. */
+export type GateKind = "x3" | "x2" | "minus";
+export const GATES: Record<GateKind, { odds: number; speed: number; split: number }> = {
+  x3: { odds: .18, speed: .62, split: 3 }, x2: { odds: .48, speed: .5, split: 2 }, minus: { odds: .34, speed: .34, split: 0 },
+};
+export const GATE_HALF = .11;
+export const GATE_BOUNCES = 4;
+/** The gate row's height on the stage, and how far into its flight a ball crosses it. */
+export const GATE_Y = .625;
+export const GATE_K = .1;
+export const GATE_FADE = .32;
+/** A bounced-back ball takes this long to land, so there is time to step aside or jump. */
+export const BOUNCE_TIME = .75;
+export type Gate = { kind: GateKind; start: number; usedAt: number | null };
+export function gateKind(roll: number): GateKind {
+  return roll < GATES.x3.odds ? "x3" : roll < GATES.x3.odds + GATES.x2.odds ? "x2" : "minus";
+}
+
+/** The Pong path: in from off the left edge, a hard bounce off each side 4 times at a steady speed, then out on the right.
+ * Returns where the gate's centre is and the seconds since the last bounce (for the squash). */
+export function gatePath(gate: Gate, t: number) {
+  "worklet";
+  const speed = GATES[gate.kind].speed;
+  const L = GATE_HALF, R = 1 - GATE_HALF, span = R - L, d = Math.max(0, t - gate.start) * speed, first = R + GATE_HALF;
+  if (d <= first) return { x: -GATE_HALF + d, since: 9 };
+  const e = d - first, n = Math.floor(e / span), since = (e - Math.min(n, GATE_BOUNCES - 1) * span) / speed;
+  if (n >= GATE_BOUNCES - 1) {
+    const f = e - (GATE_BOUNCES - 1) * span;
+    return { x: (GATE_BOUNCES - 1) % 2 ? L + f : R - f, since };
+  }
+  return { x: n % 2 ? L + (e - n * span) : R - (e - n * span), since };
+}
+export const gateGone = (gate: Gate, t: number) => {
+  if (gate.usedAt !== null) return t >= gate.usedAt + GATE_FADE;
+  const { x } = gatePath(gate, t);
+  return t > gate.start + 1 && (x > 1 + GATE_HALF || x < -GATE_HALF - .01);
+};
+
+/** Where a ball goes. Without Homing: the first enemy in your lane, or a miss. Homing only steers balls that would miss:
+ * Lv1 reaches the next lane, Lv2 any lane (nearest lane, then the front row). Lv3 sends every ball to an elite while one is up. */
+export function aimFor(enemies: readonly Enemy[], lane: number, homing: number): { target: number | null; homed: boolean } {
+  const alive = enemies.map((enemy, i) => ({ enemy, i })).filter(({ enemy }) => enemy.hp > 0);
+  const far = (e: Enemy) => e.wide ? 0 : Math.abs(e.lane - lane);
+  if (homing >= 3) {
+    const top = alive.filter(({ enemy }) => enemy.tier > 0)
+      .sort((a, b) => b.enemy.tier - a.enemy.tier || far(a.enemy) - far(b.enemy))[0];
+    if (top) return { target: top.i, homed: far(top.enemy) > 0 };
+  }
+  const own = targetFor(enemies, lane);
+  if (own !== null || !homing) return { target: own, homed: false };
+  const reach = homing >= 2 ? 2 : 1;
+  const near = alive.filter(({ enemy }) => far(enemy) <= reach)
+    .sort((a, b) => far(a.enemy) - far(b.enemy) || (a.enemy.row === "near" ? 0 : 1) - (b.enemy.row === "near" ? 0 : 1))[0];
+  return near ? { target: near.i, homed: true } : { target: null, homed: false };
+}
 /** A poison pool on a lane: it warns from `warnAt`, then hurts from `at` until `end`. */
 export type Pool = { lane: number; warnAt: number; at: number; end: number };
 export const POISON = { first: 2.9, every: 5.6, warning: .83, lasts: 2.45, gap: .35 } as const;
 export const HASTE = { speed: .72, gap: .65 } as const;
 export const SUMMON_AT = 2.45;
-/** A fight set up from outside: a dungeon stage's line-up and the lives carried into it. */
-export type FightSetup = { enemies: Enemy[]; lives: number; maxLives: number };
+/** A fight set up from outside: a dungeon stage's line-up, the lives carried into it, the run's cards and whether gates run. */
+export type FightSetup = { enemies: Enemy[]; lives: number; maxLives: number; cards?: Cards; gates?: boolean };
 export type FightFrame = {
   now: number; x: number; jump: number; moving: number;
   hurtAt: number; throwAt: number; nextThrowAt: number; hitAt: number; spikeAt: number;
+  /** When the Shield card last blocked a hit. */
+  guardAt: number;
 };
 export const initialFrame: FightFrame = {
-  now: 0, x: .5, jump: 0, moving: 0, hurtAt: -10, throwAt: -10, nextThrowAt: FIRST_THROW, hitAt: -10, spikeAt: -10,
+  now: 0, x: .5, jump: 0, moving: 0, hurtAt: -10, throwAt: -10, nextThrowAt: FIRST_THROW, hitAt: -10, spikeAt: -10, guardAt: -10,
 };
 
 /** The demo's active-play clock. All positions are fractions and all times are seconds. */
@@ -199,7 +280,14 @@ export class DodgeFight {
   end: FightEnd | null = null;
   frame = { ...initialFrame };
   attack: Attack | null = null;
-  flight: Flight | null = null;
+  /** Every ball in the air: thrown ones and the copies a gate made. */
+  flights: Flight[] = [];
+  gate: Gate | null = null;
+  readonly cards: Cards;
+  /** Hits the Shield card still blocks this fight. */
+  guard = 0;
+  private nextGateAt = Infinity;
+  private nextFlightId = 1;
   readonly used: BallStock = { wax: 0, gold: 0 };
   damage = 0;
   /** Which praise word the last capsule hit shows (0–2). */
@@ -234,13 +322,22 @@ export class DodgeFight {
       this.maxHp = setup.enemies.reduce((sum, enemy) => sum + enemy.max, 0);
       this.lives = setup.lives;
       this.maxLives = setup.maxLives;
+      if (setup.gates) this.nextGateAt = 1.4 + random() * 1.9;
     } else {
       this.maxHp = remote?.maxHealth ?? fightHealth(mode, rarity);
       this.enemies = lineUp(this.maxHp, troops ? { rarity, random } : null);
       this.hp = remote?.health ?? this.maxHp;
     }
+    this.cards = { ...setup?.cards };
+    this.guard = cardLevel(this.cards, "shield");
     this.stock = { ...stock };
     this.selected = mode === "home" ? "wax" : availableBall("wax", stock) ?? "wax";
+  }
+
+  /** The newest ball that left the hand and is still in the air. */
+  get flight(): Flight | null {
+    for (let i = this.flights.length - 1; i >= 0; i--) if (!this.flights[i].split) return this.flights[i];
+    return null;
   }
 
   /** Health left across every enemy. Setting it (a refused finish) puts the field back to that total, crabs first. */
@@ -395,6 +492,7 @@ export class DodgeFight {
 
   /** Did an attack that lands now catch the player? */
   private landed(attack: Attack, jumpTime: number) {
+    if (attack.bounce && jumpTime < JUMP) return false;
     return attack.kind === "triple" ? true
       : attack.kind === "wave" ? jumpTime >= JUMP - .06
       : attack.lanes.some((lane) => Math.abs(this.frame.x - LANES[lane]) < .14);
@@ -403,7 +501,13 @@ export class DodgeFight {
   /** Lose a life unless still protected from the last hit. Returns true when the fight just ran out of lives. */
   private hurt() {
     const frame = this.frame;
-    if (frame.now - frame.hurtAt < INVULNERABLE) return false;
+    if (frame.now - Math.max(frame.hurtAt, frame.guardAt) < INVULNERABLE) return false;
+    if (this.guard > 0) {
+      this.guard--;
+      frame.guardAt = frame.now;
+      this.version++;
+      return false;
+    }
     frame.hurtAt = frame.now;
     this.lives--;
     return this.lives === 0;
@@ -411,7 +515,8 @@ export class DodgeFight {
 
   finish(end: FightEnd) {
     this.end = end;
-    this.attack = this.flight = null;
+    this.attack = this.gate = null;
+    this.flights = [];
     this.shots = [];
     this.pools = [];
   }
@@ -427,13 +532,13 @@ export class DodgeFight {
     frame.x = this.moveFrom + (LANES[this.lane] - this.moveFrom) * (1 - (1 - move) ** 3);
     frame.jump = jumpTime < JUMP ? Math.sin(Math.PI * jumpTime / JUMP) : 0;
 
-    if (this.flight && now - this.flight.at >= FLIGHT) {
-      const { ball, target } = this.flight;
-      this.flight = null;
+    this.passGates();
+    const arriving = this.flights.filter((flight) => now - flight.at >= FLIGHT);
+    if (arriving.length) this.flights = this.flights.filter((flight) => !arriving.includes(flight));
+    for (const { target, damage: hit } of arriving) {
       const enemy = target === null ? null : this.enemies[target];
       // A miss, or the enemy fell before the ball arrived: nothing happens.
       if (enemy && enemy.hp > 0) {
-        const hit = ball === "gold" ? 2 : 1;
         if (enemy.shield > 0) {
           // The hit that breaks the bubble spends all its damage there.
           enemy.shield = Math.max(0, enemy.shield - hit);
@@ -450,8 +555,8 @@ export class DodgeFight {
         frame.hitAt = now;
       }
       if (this.hp === 0) { this.finish("won"); return; }
-      if (this.lives === 0) { this.finish("lost"); return; }
     }
+    if (arriving.length && this.lives === 0 && !this.flights.length) { this.finish("lost"); return; }
     if (this.lives === 0) return;
     if (this.secondsLeft === 0) { this.finish("timeout"); return; }
 
@@ -462,7 +567,7 @@ export class DodgeFight {
       this.attack = null;
       if (hit && this.hurt()) {
         this.shots = [];
-        if (!this.flight) this.finish("lost");
+        if (!this.flights.length) this.finish("lost");
         return;
       }
     }
@@ -472,7 +577,7 @@ export class DodgeFight {
       if (landing.some((shot) => this.landed(shot, jumpTime)) && this.hurt()) {
         this.attack = null;
         this.shots = [];
-        if (!this.flight) this.finish("lost");
+        if (!this.flights.length) this.finish("lost");
         return;
       }
     }
@@ -484,27 +589,84 @@ export class DodgeFight {
       if (!airborne && this.pools.some((pool) => now >= pool.at && Math.abs(frame.x - LANES[pool.lane]) < .14) && this.hurt()) {
         this.attack = null;
         this.shots = [];
-        if (!this.flight) this.finish("lost");
+        if (!this.flights.length) this.finish("lost");
         return;
       }
     }
 
     const ball = this.ball;
-    if (!ball && !this.flight) { this.finish("empty"); return; }
+    if (!ball && !this.flights.length) { this.finish("empty"); return; }
     this.useSkills();
     this.takeTurn();
+    this.runGates();
 
-    if (!ball || now < frame.nextThrowAt || this.flight) return;
-    // You always throw. The ball goes to the first enemy in your lane, or flies on and misses.
-    const target = targetFor(this.enemies, this.lane);
+    if (!ball || now < frame.nextThrowAt) return;
+    // You always throw. The ball goes to the first enemy in your lane, or flies on and misses (Homing can steer it).
+    const { target, homed } = aimFor(this.enemies, this.lane, cardLevel(this.cards, "homing"));
     const aim = target === null ? null : this.enemies[target];
-    this.flight = { at: now, x: frame.x, ball, target, tx: aim ? enemyX(aim) : LANES[this.lane], ty: aim ? enemyY(aim) : ROW_Y.far };
+    this.flights = [...this.flights, { id: this.nextFlightId++, at: now, x: frame.x, lane: this.lane, ball, target, homed,
+      // Hard Hit adds its damage before any gate, so each copy a gate makes carries it.
+      damage: (ball === "gold" ? 2 : 1) + cardLevel(this.cards, "hard"),
+      tx: aim ? enemyX(aim) : LANES[this.lane], ty: aim ? enemyY(aim) : ROW_Y.far }];
     if (this.mode !== "home") {
       this.stock[ball]--;
       this.used[ball]++;
     }
     this.selected = this.ball ?? ball;
     frame.throwAt = now;
-    frame.nextThrowAt = now + FIRE;
+    frame.nextThrowAt = now + THROW_GAP[cardLevel(this.cards, "frequent")];
+  }
+
+  /** One gate on the field at a time: the next comes 1.2–2.6 s after one leaves. */
+  private runGates() {
+    const { now } = this.frame;
+    if (this.gate && gateGone(this.gate, now)) {
+      this.gate = null;
+      this.nextGateAt = now + 1.2 + this.random() * 1.4;
+      this.version++;
+    }
+    if (this.gate || now < this.nextGateAt) return;
+    this.gate = { kind: gateKind(this.random()), start: now, usedAt: null };
+    this.version++;
+  }
+
+  /** A thrown ball crosses the gate row early in its lob. Going through the glass uses the gate up. */
+  private passGates() {
+    const gate = this.gate;
+    const { now } = this.frame;
+    for (const flight of this.flights) {
+      if (flight.split || flight.gated || now - flight.at < GATE_K * FLIGHT) continue;
+      flight.gated = true;
+      if (!gate || gate.usedAt !== null) continue;
+      const k = flight.homed ? GATE_K * GATE_K : GATE_K;
+      const x = flight.x + (flight.tx - flight.x) * k;
+      const crossed = flight.at + GATE_K * FLIGHT;
+      if (crossed < gate.start || Math.abs(gatePath(gate, crossed).x - x) > GATE_HALF) continue;
+      gate.usedAt = now;
+      this.version++;
+      const { split } = GATES[gate.kind];
+      this.flights = this.flights.filter((f) => f !== flight);
+      if (!split) {
+        // −1: the glass bounces the ball back down into the lane under the gate. Step aside or jump before it lands.
+        const lane = [0, 1, 2].sort((a, b) => Math.abs(LANES[a] - x) - Math.abs(LANES[b] - x))[0];
+        this.shots = [...this.shots, { at: now, warning: 0, travel: BOUNCE_TIME, kind: "shot", lanes: [lane], fromX: x, fromY: GATE_Y, bounce: flight.ball }];
+        continue;
+      }
+      // ×2 / ×3: each copy goes to a different enemy if there is one, otherwise they meet on the same one from different sides.
+      const foes = this.enemies.map((enemy, i) => ({ enemy, i })).filter(({ enemy }) => enemy.hp > 0)
+        .sort((a, b) => Math.abs(a.enemy.lane - flight.lane) - Math.abs(b.enemy.lane - flight.lane)
+          || (a.enemy.row === "near" ? 0 : 1) - (b.enemy.row === "near" ? 0 : 1)).map(({ i }) => i);
+      const first = flight.target !== null && this.enemies[flight.target].hp > 0 ? flight.target : foes[0] ?? null;
+      const order = first === null ? [] : [first, ...foes.filter((i) => i !== first)];
+      const bows = split === 2 ? [-.07, .07] : [-.09, 0, .09];
+      const laneOf = (t: number | null) => t === null ? flight.lane : this.enemies[t].wide ? 1 : this.enemies[t].lane;
+      // Lay the copies out left to right, so the one going left bows left.
+      const picks = bows.map((_, i) => order[i] ?? first).map((t, i) => ({ t, i })).sort((a, b) => laneOf(a.t) - laneOf(b.t) || a.i - b.i);
+      this.flights = [...this.flights, ...picks.map(({ t }, j): Flight => {
+        const aim = t === null ? null : this.enemies[t];
+        return { ...flight, id: this.nextFlightId++, target: t, homed: false, gated: true, split: { x, y: GATE_Y, bow: bows[j] },
+          tx: aim ? enemyX(aim) : LANES[flight.lane], ty: aim ? enemyY(aim) : ROW_Y.far };
+      })];
+    }
   }
 }
