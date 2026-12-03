@@ -116,7 +116,8 @@ export function FightBoss({ width, height, motion, reduced, vessel, troop, at = 
           {source && <Image source={source} style={[styles.layer, darken]} resizeMode="contain" />}
           {cracks && <Image source={cracks} style={styles.layer} resizeMode="contain" />}
         </View>
-        {!reduced && <Animated.Image source={gameArt.hitDust} style={[styles.layer, dust]} resizeMode="contain" />}
+        {/* Only the enemy the ball hit shows the dust puff. */}
+        {!reduced && struck && <Animated.Image source={gameArt.hitDust} style={[styles.layer, dust]} resizeMode="contain" />}
       </Animated.View>
     </View>
     {struck && damage > 0 && <Animated.Text style={[styles.damage, { top: height * (at.y - .02), left: left - width * .5 + size / 2 }, floating]}>−{damage}</Animated.Text>}
