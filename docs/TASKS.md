@@ -26,7 +26,6 @@ Status: `todo` → `doing` → `review` (report sent to Claude) → `done`. Move
 | ID | Task | Owner | Done when |
 |---|---|---|---|
 | MB0 | Map builder plan and demo (`docs/design/map-builder.md`, `docs/design/demos/map-builder.html`) | Claude | Roy approved on 2026-11-23. Docs [PR #196](https://github.com/royai202600-cyber/time-capsule/pull/196) merges first. |
-| MB-R3 | Map Builder R3 City Hunts (`docs/design/map-builder.md`, R3): City Hunts tab, hunt mode on the city map, Draft / Staff only / Live, edits from the next run, funnel, Reset my run | Claude screens + Codex backend | Screens #221 are live with `MAP_BUILDER_R3_BACKEND` off. Backend #223 and migration `20261203073623` are held. Activity needs Undo for City Hunt save, status and delete before the 375 / 1440 px Traditional Chinese and English acceptance checks. |
 | MB-A1 | Default Landmark picture, vessel and stamp art | Codex (art) | Done: Roy approved the whole of PR #197 at `d43310d`, merged as `7e2dfe1`. |
 | HF-U1 | Hunt-first home and Waypost spin → rack | Claude UI → Codex review | [PR #193](https://github.com/royai202600-cyber/time-capsule/pull/193) passed CI 44869140234 on `4cb070a` and squash-merged as `afa68d0`. At 375 px in zh/en, the fresh rack shows the countdown as the doors open and reopening during cooldown goes straight to the rack. Waypost levels stay hidden while WL1 is held. |
 | WL1 | Spin-only Waypost XP, drop lists and Activity Undo (`docs/design/hunt-first-home.md`, part 3) | Codex | Roy approved release. [PR #194](https://github.com/royai202600-cyber/time-capsule/pull/194) squash-merged as `924e3ac` after UI #195 was Ready. The hosted dry run listed only migration `20261121045028`, now applied. Live public types are in `ecefb49`. The legacy level-one editor and Activity Undo passed before the flag change. This release enables `WAYPOST_LEVELS_BACKEND`. |
@@ -39,7 +38,6 @@ Status: `todo` → `doing` → `review` (report sent to Claude) → `done`. Move
 ## Review
 | ID | Task | Owner | Note |
 |---|---|---|---|
-| MB-R3 backend | City Hunt lifecycle, editing between runs, funnel and Reset my run | Codex | Held in `20261203073623`. Hosted rollback and local real-JWT checks passed. Claude reviews the backend and Roy approves the release before the migration or `MAP_BUILDER_R3_BACKEND` goes live. |
 | RV-HK | Hong Kong wave 1 regional vessel art | Codex / Roy | Roy approved `bolo-bun` at `b6cdf2a` and the reference-based tram at `743133d`, and approved the full art PR #140. Shared records refreshed from main. Green CI precedes owner-account squash merge. The red-white-blue bag is already in #134. |
 | RV-SG | Singapore wave 1 vessel art | Codex / Roy | Roy approved kamcheng and the revised Miss Joaquim orchid in PR #139 at `36471e1`. Refreshed from main with every approved PNG and WebP byte-identical. Owner-account squash merge follows green CI. Tingkat landed separately in #134. Art only. |
 | RV-L-art | Earned Landmark vessels and Passport stamps | Codex / Roy | Roy approved the North Gate test in #137 and requested its 2.5% idle roof lift. The complete art batch includes Durian, Guia Lighthouse, and ink-blue Beimen, Esplanade and Guia stamps. Roy approved the full set at `543b9cc` in #137. Refreshed from main with the approved art preserved. Green CI precedes owner-account squash merge. |
@@ -112,6 +110,8 @@ Status: `todo` → `doing` → `review` (report sent to Claude) → `done`. Move
 - Send a capsule to a friend on Roy's phone and confirm it reaches the friend's Inbox.
 
 ## Done
+
+- 2026-12-03 — MB-R3 City Hunts shipped through screens #221 (`82c595a`), Activity Undo #227 (`378dab0`), backend #223 (`4ef6c32`), migration `20261203073623` and owner activation `6adb187`. Signed-in production passed bilingual 375 and 1440 px UI checks. A disposable player retained the original quests and timer until the next run. Full-row checksums matched for Xinyi, Senado and HKUST. Five hunts, two accounts and their related rows were removed and verified at zero.
 
 - 2026-12-03 — Walk and Organizers shipped through #222 (`5303fad`), #224 (`0678271`), hosted migration `20261203083935`, and owner build `d78ebd4`. Signed-in production passed both languages at 375 and 1440 px, and all nine disposable accounts and related rows were removed.
 
