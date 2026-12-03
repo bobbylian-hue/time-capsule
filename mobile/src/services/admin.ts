@@ -13,10 +13,10 @@ export const ADMIN_EDIT_BACKEND = true;
 export const ADMIN_EDIT = ADMIN_EDIT_BACKEND || ADMIN_SAMPLE;
 
 /** The Organizers part of the Members page: who may make private hunts. Turn on once admin_organizers_list is live. */
-export const ORGANIZERS_BACKEND = false;
+export const ORGANIZERS_BACKEND = true;
 
 /** Walking the map without being there, for the owner and the admins the owner allows. Turn on once my_test_walk is live. */
-export const TEST_WALK_BACKEND = false;
+export const TEST_WALK_BACKEND = true;
 
 export type AdminRole = "owner" | "admin" | "moderator" | "viewer";
 export const ROLES: AdminRole[] = ["owner", "admin", "moderator", "viewer"];

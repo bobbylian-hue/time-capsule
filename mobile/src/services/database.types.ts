@@ -25,6 +25,7 @@ export type Database = {
           voice_ms: number | null
           voice_path: string | null
         }
+        ComputedFields: never
         Insert: {
           capsule_id: string
           drawing?: string | null
@@ -93,6 +94,7 @@ export type Database = {
           verdict_at: string | null
           vessel: string
         }
+        ComputedFields: never
         Insert: {
           corrupted_drop_spot?: string | null
           edition_no?: number | null
@@ -120,12 +122,12 @@ export type Database = {
           recipient?: string | null
           route_done?: number
           route_total?: number
-          sea?: boolean | null
-          sea_returns?: number | null
+          sea?: never
+          sea_returns?: never
           sealed_at?: string
           seen_at?: string | null
           sender: string
-          shore?: string | null
+          shore?: never
           verdict?: boolean | null
           verdict_at?: string | null
           vessel: string
@@ -157,12 +159,12 @@ export type Database = {
           recipient?: string | null
           route_done?: number
           route_total?: number
-          sea?: boolean | null
-          sea_returns?: number | null
+          sea?: never
+          sea_returns?: never
           sealed_at?: string
           seen_at?: string | null
           sender?: string
-          shore?: string | null
+          shore?: never
           verdict?: boolean | null
           verdict_at?: string | null
           vessel?: string
@@ -211,6 +213,7 @@ export type Database = {
           hunt_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           first_at: string
           hunt_id: string
@@ -250,6 +253,7 @@ export type Database = {
           spin_count: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           checked_in_at?: string | null
           finished_at?: string | null
@@ -296,6 +300,7 @@ export type Database = {
           ordinal: number
           quest_type: string
         }
+        ComputedFields: never
         Insert: {
           goal: number
           hunt_id: string
@@ -327,6 +332,7 @@ export type Database = {
           started_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           day: string
           duration_s: number
@@ -359,6 +365,7 @@ export type Database = {
           user_id: string
           waypost_id: string
         }
+        ComputedFields: never
         Insert: {
           hunt_id: string
           user_id: string
@@ -390,17 +397,18 @@ export type Database = {
         Row: {
           city: string
           done: boolean
-          guesses: Json
+          guesses: NonNullable<Json>
           play_date: string
           question_id: number
           reward: number | null
           user_id: string
           won: boolean
         }
+        ComputedFields: never
         Insert: {
           city: string
           done?: boolean
-          guesses?: Json
+          guesses?: NonNullable<Json>
           play_date: string
           question_id: number
           reward?: number | null
@@ -410,7 +418,7 @@ export type Database = {
         Update: {
           city?: string
           done?: boolean
-          guesses?: Json
+          guesses?: NonNullable<Json>
           play_date?: string
           question_id?: number
           reward?: number | null
@@ -457,6 +465,7 @@ export type Database = {
           venue_zh: string | null
           vessel: string | null
         }
+        ComputedFields: never
         Insert: {
           checked_on?: string | null
           city: string
@@ -520,6 +529,7 @@ export type Database = {
           user_id: string
           vessel: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           caught_at?: string | null
@@ -566,6 +576,7 @@ export type Database = {
           status: string
           timezone: string
         }
+        ComputedFields: never
         Insert: {
           city: string
           first_spawn_wave?: number | null
@@ -598,6 +609,7 @@ export type Database = {
           friend_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           friend_id: string
@@ -661,6 +673,7 @@ export type Database = {
           status: string
           time_limit_min: number | null
         }
+        ComputedFields: never
         Insert: {
           area_lat?: number | null
           area_lng?: number | null
@@ -754,6 +767,7 @@ export type Database = {
           created_at: string
           inviter: string
         }
+        ComputedFields: never
         Insert: {
           code?: string
           created_at?: string
@@ -785,6 +799,7 @@ export type Database = {
           waypost_id: string
           won_at: string | null
         }
+        ComputedFields: never
         Insert: {
           cracks_left: number
           expires_at: string
@@ -831,6 +846,7 @@ export type Database = {
           user_id: string
           vessel: string
         }
+        ComputedFields: never
         Insert: {
           acquired_at?: string
           copies?: number | null
@@ -871,6 +887,7 @@ export type Database = {
           place: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           first_at: string
           how_earned: string
@@ -915,6 +932,7 @@ export type Database = {
           why_en: string
           why_zh: string
         }
+        ComputedFields: never
         Insert: {
           brand_vessel?: string | null
           city_en: string
@@ -963,6 +981,7 @@ export type Database = {
           wax_balls: number
           xp: number
         }
+        ComputedFields: never
         Insert: {
           gold_balls: number
           last_lat?: number | null
@@ -1001,6 +1020,7 @@ export type Database = {
           started_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           finished_at?: string | null
           hunt_id: string
@@ -1046,6 +1066,7 @@ export type Database = {
           user_id: string
           wait_until: string | null
         }
+        ComputedFields: never
         Insert: {
           catch_count?: number
           completed_at?: string | null
@@ -1099,6 +1120,7 @@ export type Database = {
           quest_type: string
           rule_id: string | null
         }
+        ComputedFields: never
         Insert: {
           arrive_check?: string
           catch_count?: number | null
@@ -1145,7 +1167,7 @@ export type Database = {
       }
       profiles: {
         Row: {
-          avatar: Json
+          avatar: NonNullable<Json>
           can_create_hunts: boolean
           city: string | null
           created_at: string
@@ -1154,8 +1176,9 @@ export type Database = {
           remind_nearby: boolean
           remind_open: boolean
         }
+        ComputedFields: never
         Insert: {
-          avatar?: Json
+          avatar?: NonNullable<Json>
           can_create_hunts?: boolean
           city?: string | null
           created_at?: string
@@ -1165,7 +1188,7 @@ export type Database = {
           remind_open?: boolean
         }
         Update: {
-          avatar?: Json
+          avatar?: NonNullable<Json>
           can_create_hunts?: boolean
           city?: string | null
           created_at?: string
@@ -1182,6 +1205,7 @@ export type Database = {
           finder: string
           picked_at: string
         }
+        ComputedFields: never
         Insert: {
           capsule_id: string
           finder: string
@@ -1216,6 +1240,7 @@ export type Database = {
           reported_at: string
           reporter: string
         }
+        ComputedFields: never
         Insert: {
           capsule_id: string
           reason: string
@@ -1271,6 +1296,7 @@ export type Database = {
           source_ref: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           city_en: string
           city_zh: string
@@ -1291,7 +1317,7 @@ export type Database = {
           photo_credit?: string | null
           place?: string | null
           public_drop?: boolean
-          s2_cell17?: string | null
+          s2_cell17?: never
           scene?: string | null
           source_ref?: string | null
           status?: string
@@ -1316,7 +1342,7 @@ export type Database = {
           photo_credit?: string | null
           place?: string | null
           public_drop?: boolean
-          s2_cell17?: string | null
+          s2_cell17?: never
           scene?: string | null
           source_ref?: string | null
           status?: string
@@ -1349,6 +1375,7 @@ export type Database = {
           sort: number
           unlimited_copies: boolean
         }
+        ComputedFields: never
         Insert: {
           brand?: string | null
           earned_only?: boolean
@@ -1388,6 +1415,7 @@ export type Database = {
           wax_awarded: number
           waypost_id: string
         }
+        ComputedFields: never
         Insert: {
           gold_awarded: number
           id?: string
@@ -1429,6 +1457,7 @@ export type Database = {
           source: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           awarded_at?: string
@@ -1476,14 +1505,14 @@ export type Database = {
         }
         Returns: Json
       }
-      admin_cities: { Args: never; Returns: Json }
+      admin_cities: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_city_drafts: { Args: { p_region: string }; Returns: Json }
       admin_city_map: { Args: { p_region: string }; Returns: Json }
       admin_landmark_set: {
         Args: { p_id: string; p_landmark: Json; p_note?: string }
         Returns: number
       }
-      admin_me: { Args: never; Returns: Json }
+      admin_me: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_member_add: {
         Args: { p_email: string; p_role: string }
         Returns: undefined
@@ -1497,10 +1526,10 @@ export type Database = {
         Args: { p_on: boolean; p_user: string }
         Returns: undefined
       }
-      admin_members_list: { Args: never; Returns: Json }
+      admin_members_list: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_organizer_add: { Args: { p_email: string }; Returns: undefined }
       admin_organizer_remove: { Args: { p_user: string }; Returns: undefined }
-      admin_organizers_list: { Args: never; Returns: Json }
+      admin_organizers_list: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_place_set_status: {
         Args: {
           p_ids: string[]
@@ -1568,7 +1597,7 @@ export type Database = {
         }
         Returns: Json
       }
-      admin_spawning: { Args: never; Returns: Json }
+      admin_spawning: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_spot_add: {
         Args: {
           p_habitat: string
@@ -1684,7 +1713,7 @@ export type Database = {
         Args: { p_items: Json; p_level: number; p_note?: string; p_xp: number }
         Returns: undefined
       }
-      admin_waypost_levels: { Args: never; Returns: Json }
+      admin_waypost_levels: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_waypost_rack: {
         Args: { cursor?: Json; waypost_id: string }
         Returns: Json
@@ -1743,7 +1772,7 @@ export type Database = {
         Args: { p_city: string; p_usd: number }
         Returns: Json
       }
-      city_puzzle_today: { Args: never; Returns: Json }
+      city_puzzle_today: { Args: Record<PropertyKey, never>; Returns: Json }
       corrupted_capsule_throw: {
         Args: {
           p_accuracy: number
@@ -1828,7 +1857,7 @@ export type Database = {
         Returns: Json
       }
       game_state: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           first_catch_bonus_available: boolean
           gold_balls: number
@@ -1875,7 +1904,7 @@ export type Database = {
         Returns: Json
       }
       hunt_preview: { Args: { p_code: string }; Returns: Json }
-      hunt_private_mine: { Args: never; Returns: Json }
+      hunt_private_mine: { Args: Record<PropertyKey, never>; Returns: Json }
       hunt_publish: { Args: { p_hunt: string }; Returns: Json }
       hunt_report: { Args: { p_hunt: string }; Returns: undefined }
       hunt_review: { Args: { p_hunt: string }; Returns: Json }
@@ -1945,7 +1974,7 @@ export type Database = {
       }
       mark_seen: { Args: { p_id: string }; Returns: undefined }
       my_collection: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           acquired_at: string
           copies: number
@@ -1954,9 +1983,9 @@ export type Database = {
           vessel: string
         }[]
       }
-      my_hunts: { Args: never; Returns: Json }
+      my_hunts: { Args: Record<PropertyKey, never>; Returns: Json }
       my_passport: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           city_en: string
           city_zh: string
@@ -1969,7 +1998,7 @@ export type Database = {
           stamp: string
         }[]
       }
-      my_test_walk: { Args: never; Returns: boolean }
+      my_test_walk: { Args: Record<PropertyKey, never>; Returns: boolean }
       open_capsule: {
         Args: {
           p_accuracy?: number
@@ -1998,7 +2027,7 @@ export type Database = {
         }[]
       }
       prediction_record: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           capsule_id: string
           opened_at: string
@@ -2022,9 +2051,12 @@ export type Database = {
       private_hunt_create: { Args: { p_draft: Json }; Returns: Json }
       private_hunt_edit_state: { Args: { p_hunt: string }; Returns: Json }
       private_hunt_join_code: { Args: { p_code: string }; Returns: Json }
-      private_hunt_joined: { Args: never; Returns: Json }
+      private_hunt_joined: { Args: Record<PropertyKey, never>; Returns: Json }
       private_hunt_leaderboard: { Args: { p_hunt: string }; Returns: Json }
-      private_hunt_organized: { Args: never; Returns: Json }
+      private_hunt_organized: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       private_hunt_preview: { Args: { p_code: string }; Returns: Json }
       private_hunt_publish: { Args: { p_hunt: string }; Returns: Json }
       private_hunt_quest_attempt: { Args: { payload: Json }; Returns: Json }
@@ -2235,7 +2267,7 @@ export type Database = {
       }
       todays_hunt_friends: { Args: { p_city: string }; Returns: Json }
       vessel_stock: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           copies: number
           remaining: number
