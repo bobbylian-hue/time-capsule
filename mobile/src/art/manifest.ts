@@ -2248,6 +2248,10 @@ export const gameArt = {
     /** Map builder R2: the default picture for a Landmark without its own (PR #197). */
     landmark: require('../../../public/art/game/wheel/scene-landmark-default.webp'),
   },
+  /** Generic fight troops (PR #228): the Wax Crab and its crack layer. */
+  troops: {
+    waxCrab: { body: require('../../../public/art/game/troops/wax-crab.webp'), crack: require('../../../public/art/game/troops/wax-crab-crack.webp') },
+  },
 };
 /** Private-hunt quest pictures (PR #115, approved by Roy): the organizer's choices, keyed as stored ("tpl:<key>"). */
 export const questTemplates = {

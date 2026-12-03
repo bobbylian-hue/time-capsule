@@ -47,7 +47,7 @@ City Hunt and private hunt catch quests count Journey catches, so they get troop
 
 - **A lone enemy, an elite or a raid boss** uses the full attack table from `dodge-fight.md`: shot, double, wave and the all-lanes triple. The triple caps and its last-life rule are unchanged. An elite only starts an attack when nothing else is in the air.
 - **A group of 2–3 ordinary troops takes turns.** Each fires one aimed shot from its own spot: 0.85 s warning, 0.7 s flight, and the next shot 0.95–1.45 s later. Now and then one fires a wave instead (22%, only when nothing else is in the air). **At most 2 lanes are under fire at once**, so there is always an escape. With an elite on the field, the elite takes about half the turns (65% when picked as the source).
-- In a troop fight on Journey, the **capsule leads** and uses the full table. Its crabs only add single aimed shots, under the same 2-lane limit.
+- In a troop fight on Journey, the **capsule leads** and uses the full table, including its rare triple. Its crabs only add single aimed shots, under the same 2-lane limit. The 2-lane limit is about stacking: the capsule only attacks when nothing else is in the air, and no crab fires during a capsule double, wave or triple. So the triple is still the one approved "brace" moment (at most once per fight, never on the last life), and it never comes on top of crab shots.
 - The warnings (「← 閃開 →」, 「↑ 往上跳！」, 「撐住！」), reticle, striped band, spikes, throw pose and lob are the approved ones and are not restyled.
 
 ## Troop fight (Journey)

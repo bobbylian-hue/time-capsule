@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ATTACK_WEIGHTS, attackTable, DodgeFight, dragLane, FIRE, FIRST_THROW, FLIGHT, isFlick, LIVES, pickAttack, TRIPLE_CAP, fightHealth, type AttackKind } from "./dodgeFightRules";
+import { CRAB_HP, crabCount, lineUp, targetFor, ATTACK_WEIGHTS, attackTable, DodgeFight, dragLane, FIRE, FIRST_THROW, FLIGHT, isFlick, LIVES, pickAttack, TRIPLE_CAP, fightHealth, type AttackKind } from "./dodgeFightRules";
 
 const stock = { wax: 30, gold: 2 };
 function advance(fight: DodgeFight, seconds: number) {
@@ -272,5 +272,89 @@ describe("dodge fight rules", () => {
       kinds.push(fight.attack!.kind);
     }
     expect(kinds).toEqual(["wave", "wave", "shot"]);
+  });
+});
+
+describe("troops and lanes (F1)", () => {
+  const troopFight = (rarity: "common" | "uncommon" | "rare", rolls: number[]) => {
+    let i = 0;
+    return new DodgeFight("corrupted", rarity, stock, () => rolls[i++ % rolls.length], undefined, true);
+  };
+
+  it("picks 0–2 crabs by rarity and keeps the fight's total health", () => {
+    expect([.59, .61, .99].map((roll) => crabCount("common", roll))).toEqual([0, 1, 1]);
+    expect([.39, .79, .81].map((roll) => crabCount("uncommon", roll))).toEqual([0, 1, 2]);
+    expect([.29, .59, .61].map((roll) => crabCount("rare", roll))).toEqual([0, 1, 2]);
+    const field = lineUp(14, { rarity: "rare", random: () => .9 });
+    expect(field.map((enemy) => [enemy.kind, enemy.lane, enemy.hp])).toEqual([["leader", 1, 8], ["crab", 0, CRAB_HP], ["crab", 2, CRAB_HP]]);
+    expect(field.reduce((sum, enemy) => sum + enemy.hp, 0)).toBe(14);
+    expect(lineUp(10, null)).toMatchObject([{ kind: "leader", wide: true, hp: 10 }]);
+  });
+
+  it("hits the first enemy in your lane, near row first, and misses an empty lane", () => {
+    const field = lineUp(12, { rarity: "uncommon", random: () => .9 });
+    expect(targetFor(field, 0)).toBe(1);
+    expect(targetFor(field, 1)).toBe(0);
+    field[1].hp = 0;
+    expect(targetFor(field, 0)).toBeNull();
+    expect(targetFor(lineUp(10, null), 2)).toBe(0);
+  });
+
+  it("always throws: a ball from an empty lane is spent and misses", () => {
+    const fight = troopFight("common", [.1]);
+    expect(fight.enemies).toHaveLength(1);
+    fight.moveTo(0);
+    calm(fight, FIRST_THROW + .02);
+    expect(fight.flight?.target).toBeNull();
+    calm(fight, FLIGHT);
+    expect(fight.used.wax).toBe(1);
+    expect(fight.hp).toBe(10);
+    fight.moveTo(1);
+    calm(fight, FIRE + FLIGHT);
+    expect(fight.hp).toBe(9);
+  });
+
+  it("is won only when every enemy is down", () => {
+    const fight = troopFight("rare", [.9]);
+    fight.enemies[0].hp = 0;
+    fight.enemies[1].hp = 0;
+    fight.moveTo(2);
+    for (let i = 0; i < 3; i++) { fight.attack = null; fight.shots = []; calm(fight, FIRE); }
+    calm(fight, 2);
+    expect(fight.hp).toBe(0);
+    expect(fight.end).toBe("won");
+    expect(fight.used.wax).toBe(3);
+  });
+
+  it("lets crabs take turns with the capsule and never puts more than 2 lanes under fire", () => {
+    const fight = troopFight("rare", [.9, .3, .7, .1, .5, .2, .8, .4, .6]);
+    let crabShots = 0, leaderAttacks = 0, triples = 0, last = null as unknown;
+    for (let t = 0; t < 60; t += .01) {
+      fight.lives = 3;
+      fight.input(t % 3 < 1.5 ? "left" : "right");
+      fight.advance(.01);
+      if (fight.end) break;
+      const lanes = new Set([...(fight.attack?.kind === "shot" || fight.attack?.kind === "double" ? fight.attack.lanes : []), ...fight.shots.flatMap((shot) => shot.lanes)]);
+      expect(lanes.size).toBeLessThanOrEqual(2);
+      if (fight.shots.length && fight.attack) expect(["shot"]).toContain(fight.attack.kind);
+      // The capsule's triple is its own approved "brace" moment: never stacked on crab shots.
+      if (fight.attack?.kind === "triple") { triples++; expect(fight.shots).toHaveLength(0); }
+      if (fight.attack && fight.attack !== last) { leaderAttacks++; last = fight.attack; }
+      crabShots = Math.max(crabShots, fight.shots.length);
+    }
+    expect(leaderAttacks).toBeGreaterThan(0);
+    expect(crabShots).toBeGreaterThan(0);
+  });
+
+  it("never fires a crab shot during the capsule's triple", () => {
+    const fight = troopFight("rare", [.9, .1]);
+    fight.forcedAttacks = ["triple", "triple"];
+    let sawTriple = false;
+    for (let t = 0; t < 12; t += .01) {
+      fight.lives = 3;
+      fight.advance(.01);
+      if (fight.attack?.kind === "triple") { sawTriple = true; expect(fight.shots).toHaveLength(0); }
+    }
+    expect(sawTriple).toBe(true);
   });
 });
