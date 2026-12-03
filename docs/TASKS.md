@@ -38,8 +38,7 @@ Status: `todo` → `doing` → `review` (report sent to Claude) → `done`. Move
 ## Review
 | ID | Task | Owner | Note |
 |---|---|---|---|
-| F2 | Fight system F2: Today's Hunt catch quest becomes a 3-stage dungeon with blue and yellow elites and their five skills (`docs/design/fight-system.md`) | Claude / Codex | Screens behind `FIGHT_DUNGEON` (on in development), stacked on F1 (#230). No backend: a won run submits the full catch count; a lost run submits nothing and the quest stays open. |
-| F1 | Fight system F1: troops and lanes on Journey troop fights (`docs/design/fight-system.md`) | Claude / Codex | Screens behind `FIGHT_TROOPS` (on in development). Needs Wax Crab art PR #228 merged first. No migration: the fight's total health is unchanged. |
+| F3 | Fight system F3: gates and skill cards in Today’s Hunt (`docs/design/fight-system.md`) | Claude / Codex | [#233](https://github.com/royai202600-cyber/time-capsule/pull/233) is held at `cd27963`. Rebasing onto the F2 release stopped on the flag declarations in `mobile/src/features/game/dungeon.ts`. The release needs an F3-off build with F2 still enabled before the F3-on build. |
 | RV-HK | Hong Kong wave 1 regional vessel art | Codex / Roy | Roy approved `bolo-bun` at `b6cdf2a` and the reference-based tram at `743133d`, and approved the full art PR #140. Shared records refreshed from main. Green CI precedes owner-account squash merge. The red-white-blue bag is already in #134. |
 | RV-SG | Singapore wave 1 vessel art | Codex / Roy | Roy approved kamcheng and the revised Miss Joaquim orchid in PR #139 at `36471e1`. Refreshed from main with every approved PNG and WebP byte-identical. Owner-account squash merge follows green CI. Tingkat landed separately in #134. Art only. |
 | RV-L-art | Earned Landmark vessels and Passport stamps | Codex / Roy | Roy approved the North Gate test in #137 and requested its 2.5% idle roof lift. The complete art batch includes Durian, Guia Lighthouse, and ink-blue Beimen, Esplanade and Guia stamps. Roy approved the full set at `543b9cc` in #137. Refreshed from main with the approved art preserved. Green CI precedes owner-account squash merge. |
@@ -112,6 +111,10 @@ Status: `todo` → `doing` → `review` (report sent to Claude) → `done`. Move
 - Send a capsule to a friend on Roy's phone and confirm it reaches the friend's Inbox.
 
 ## Done
+
+- 2026-12-04 — Fight F2 is live. [#231](https://github.com/royai202600-cyber/time-capsule/pull/231) merged as `b64db5d` after CI `47199053646`. Verified Journey and the legacy catch with F2 off, then enabled F2 through `c38fd36`. The seeded Journey replay passed. Production verified 5 HP pairs, 3/4 HP formations, blue and yellow elites, white haste lines, carried lives and a single 10-point catch reward. No migration.
+
+- 2026-12-04 — Fight F1 tune is live. [#234](https://github.com/royai202600-cyber/time-capsule/pull/234) merged as `bea665a` after CI `47197333370`. At 375 and 1440 px in Traditional Chinese and English, the hit 2 HP crab alone showed dust and −1. Total health, ball spending, win and loss settlement stayed the same. No migration.
 
 - 2026-12-03 — MB-R3 City Hunts shipped through screens #221 (`82c595a`), Activity Undo #227 (`378dab0`), backend #223 (`4ef6c32`), migration `20261203073623` and owner activation `6adb187`. Signed-in production passed bilingual 375 and 1440 px UI checks. A disposable player retained the original quests and timer until the next run. Full-row checksums matched for Xinyi, Senado and HKUST. Five hunts, two accounts and their related rows were removed and verified at zero.
 
