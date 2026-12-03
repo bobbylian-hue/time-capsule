@@ -29,6 +29,17 @@ Type A opening uses the fixed rear hinge at (519, 326). The enamel face foreshor
 
 The standard Crack A generator produced `public/art/game/cracks/landmark-keepsake.webp` from the approved crack master and the assembled medal silhouette. [Motion review](_checks/landmark-keepsake-motion.png) · [40/120 px and Crack A](_checks/landmark-keepsake-sizes.png) · [Closed stack](_checks/landmark-keepsake-stack.png).
 
+## Generic troop review
+
+The Wax Crab is the current generic troop test. Roy asked for a simpler, recognizable creature. Two raised claws, bead eyes and a smooth wax shell define its silhouette. A small nicked brass seal belongs to the base sprite. The matching Crack A overlay is separate. Both layers share a 1024×1024 master canvas with a ground anchor at (512, 860), and both export at 512×512.
+
+| PNG master | WebP | Design |
+|---|---|---|
+| `game/troops/wax-crab.png` | `public/art/game/troops/wax-crab.webp` | Front-facing crab with a plum shell, navy claws and a small brass seal |
+| `game/troops/wax-crab-crack.png` | `public/art/game/troops/wax-crab-crack.webp` | Crack A damage overlay clipped and aligned to the crab |
+
+[80–130 px review](_checks/wax-crab-review.png) · [Asset audit](_checks/wax-crab-assets.json)
+
 ## Corrupted Capsule fight review
 
 Draft PR #189 has four waist-split throw poses for each of the eight approved back-view figures. Figure 01’s approved layers are from `e06042a`. The existing rest pose is the set. The drawn poses are cock (140 ms), release (80 ms), follow-through (150 ms), and recover (130 ms). Each 1024 px master upper stacks over its matching lower or the original jump legs. Figure 01’s WebPs are lossless 1024 px copies of the approved masters. Figures 02–08 have 512 px WebPs on the same proportional canvas. Claude registers the sprites in `fightRigs.ts`. The ball point is measured at the right hand on the 1024 px canvas. The game shows the held ball during cock and starts the flying ball at the release point.

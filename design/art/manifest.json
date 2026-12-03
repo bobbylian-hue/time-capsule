@@ -17075,5 +17075,63 @@
     ],
     "processing": "Aligned a face-on brass reverse to the same rear barrel pivot; keyed front and reverse through an edge-on transition.",
     "web_export": "public/art/vessels/vessel-landmark-keepsake-lid-reverse.webp"
+  },
+  {
+    "path": "design/art/game/troops/wax-crab.png",
+    "what": "Wax Crab, front-facing generic enemy in the Corrupted Capsule fight",
+    "size_px": [
+      1024,
+      1024
+    ],
+    "transparent": true,
+    "pivot": {
+      "x": 512,
+      "y": 860
+    },
+    "prompt": "Use case: stylized-concept\nAsset type: a single tiny front-facing enemy sprite for a phone dodge fight.\nInput image: design/art/style-sheet.png is the approved reference for linework, palette and finish.\nDesign one small wax crab that reads immediately as a crab at 80 px. Use one smooth, broad, low plum shell, exactly two bold navy crescent pinchers held up on either side, and two small cream bead eyes on top of the shell. Show two short ground-touching feet per side as simple navy strokes or pads. Think of the compact, familiar silhouette of a picture-book shore crab. Let the claws and eyes do the work. The whole face is the two eyes and a tiny determined frown. Add a single small brass wax-seal spot with one simple nick low on the shell. Use flat dark plum and navy shapes, one restrained wax highlight, minimal interior lines and only a hint of paper grain. The crab is alive and made of hand-worked wax. Keep the shapes exceptionally easy to read. Avoid segmented armor, textures on the legs, extra shell plates, spikes, gradients, realism, or elaborate detailing.\nFace the camera directly for the enemy sprite, with the feet clearly on one ground line. The straight-on view is specific to this sprite. Keep the soft top-left light. One isolated original character on a square canvas with true alpha around it, including the open pincers and the gaps under its body. No ground or drop shadow, no decoration outside the creature. Center horizontally, silhouette about 70% of the canvas width, bottommost foot near y=84%.\n\nApp: 時光膠囊 / Time Capsule. People send a sealed letter that can only be opened at a set time and place. Mood: tender, human, nostalgic, \"precious in the AI age\". Hand-inked storybook, not glossy 3D.\n- Clean ink line art with a slightly hand-drawn line, flat colour fills plus one soft shading tone, a little paper grain, light hatching only (it must still read at about 120 px). Lines in plum #6E2B3F or navy #16263F.\n- Palette only: ink blue #2F5D8A, light blue #5A8FD0, glass blue #DCE8F2, plum #6E2B3F, brass #C9A15A, wax red #A3364F, navy #16263F, paper #F6F8FB, cream #F3E2BB. Warm brown wood is allowed for wooden objects.\n- Front three-quarter view, soft top-left light. No text, letters, numbers, logos or real brands.\n- Transparent background, object centred, generous padding (object fills about 70% of the canvas), square.\nMatch the attached style sheet exactly.",
+    "model": "gpt-image-2",
+    "references": [
+      "design/art/style-sheet.png"
+    ],
+    "native_size_px": [
+      1254,
+      1254
+    ],
+    "native_sha256": "79d76af53ea1a5625503de8d3c60e51b864834860ee54026983ca89419260995",
+    "alpha_bbox_px": [
+      162,
+      441,
+      862,
+      861
+    ],
+    "postprocess": "Removed source alpha below 8, shifted red-wax midtones towards plum, downscaled the silhouette to 700 px wide without upscaling, and aligned the feet to y=860 on a centered 1024 px canvas.",
+    "web_export": "public/art/game/troops/wax-crab.webp"
+  },
+  {
+    "path": "design/art/game/troops/wax-crab-crack.png",
+    "what": "Wax Crab matching Crack A overlay",
+    "size_px": [
+      1024,
+      1024
+    ],
+    "transparent": true,
+    "pivot": {
+      "x": 512,
+      "y": 860
+    },
+    "prompt": null,
+    "model": null,
+    "derived_from": [
+      "design/art/game/crack-overlay.png",
+      "design/art/game/troops/wax-crab.png"
+    ],
+    "alpha_bbox_px": [
+      181,
+      445,
+      795,
+      833
+    ],
+    "postprocess": "Multiplied approved Crack A alpha by the crab alpha inset 3 px on the shared 1024 px canvas. The 512 px WebP overlay alpha is capped by the matching WebP sprite alpha to contain resampling fringe.",
+    "web_export": "public/art/game/troops/wax-crab-crack.webp"
   }
 ]
