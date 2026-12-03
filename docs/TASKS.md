@@ -38,7 +38,7 @@ Status: `todo` → `doing` → `review` (report sent to Claude) → `done`. Move
 ## Review
 | ID | Task | Owner | Note |
 |---|---|---|---|
-| F3 | Fight system F3: gates and skill cards in Today’s Hunt (`docs/design/fight-system.md`) | Claude / Codex | [#233](https://github.com/royai202600-cyber/time-capsule/pull/233) was held at `cd27963`. The earlier rebase conflict in `mobile/src/features/game/dungeon.ts` was fixed by giving F3 an independent `FIGHT_CARDS` switch. The release keeps F2 enabled and ships F3 off first. Stage 2 adds ×2, ×3 and −1 gates. A card pick follows stages 1 and 2. Gate glass and card icons are drawn in code. No backend changes. |
+| F3 | Fight system F3: gates and skill cards in Today’s Hunt (`docs/design/fight-system.md`) | Claude / Codex | [#233](https://github.com/royai202600-cyber/time-capsule/pull/233) merged as `05e2225`, flag-off F2 passed, and owner commit `e4ad063` enabled F3. Production web passed both deals, card picks and chips, bonus gates, 10 catch points and exactly 3 wax for a finished day. Real-phone Expo Go acceptance is open. #235 stays queued. |
 | RV-HK | Hong Kong wave 1 regional vessel art | Codex / Roy | Roy approved `bolo-bun` at `b6cdf2a` and the reference-based tram at `743133d`, and approved the full art PR #140. Shared records refreshed from main. Green CI precedes owner-account squash merge. The red-white-blue bag is already in #134. |
 | RV-SG | Singapore wave 1 vessel art | Codex / Roy | Roy approved kamcheng and the revised Miss Joaquim orchid in PR #139 at `36471e1`. Refreshed from main with every approved PNG and WebP byte-identical. Owner-account squash merge follows green CI. Tingkat landed separately in #134. Art only. |
 | RV-L-art | Earned Landmark vessels and Passport stamps | Codex / Roy | Roy approved the North Gate test in #137 and requested its 2.5% idle roof lift. The complete art batch includes Durian, Guia Lighthouse, and ink-blue Beimen, Esplanade and Guia stamps. Roy approved the full set at `543b9cc` in #137. Refreshed from main with the approved art preserved. Green CI precedes owner-account squash merge. |
@@ -111,6 +111,8 @@ Status: `todo` → `doing` → `review` (report sent to Claude) → `done`. Move
 - Send a capsule to a friend on Roy's phone and confirm it reaches the friend's Inbox.
 
 ## Done
+
+- 2026-12-04 — [#236](https://github.com/royai202600-cyber/time-capsule/pull/236) merged as `2aaf7d5` after CI `47203699661`. A damaged blue elite did not heal in signed-in 375 and 1440 px checks in Traditional Chinese and English. Elites keep Poison, Shield, Summon and Haste.
 
 - 2026-12-04 — Fight F2 is live. [#231](https://github.com/royai202600-cyber/time-capsule/pull/231) merged as `b64db5d` after CI `47199053646`. Verified Journey and the legacy catch with F2 off, then enabled F2 through `c38fd36`. The seeded Journey replay passed. Production verified 5 HP pairs, 3/4 HP formations, blue and yellow elites, white haste lines, carried lives and a single 10-point catch reward. The Heal skill was removed on 2026-12-04 in #236, leaving Poison, Shield, Summon and Haste. No migration.
 
