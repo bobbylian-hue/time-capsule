@@ -280,6 +280,10 @@ let viewAs: AdminRole = "owner";
 const log = (row: Omit<ActivityRow, "id" | "actor" | "at">) => {
   activity = [{ ...row, id: (activity[0]?.id ?? 0) + 1, actor: ROY, at: new Date().toISOString() }, ...activity];
 };
+/** For other sample services (City Hunts) to write to Activity and put a change back on Undo, without importing them here. */
+export const sampleLog = (row: Omit<ActivityRow, "id" | "actor" | "at">) => log(row);
+const undoHandlers: Record<string, (row: ActivityRow) => void> = {};
+export const onSampleUndo = (targetType: string, put: (row: ActivityRow) => void) => { undoHandlers[targetType] = put; };
 const canEdit = () => viewAs === "owner" || viewAs === "admin" ? true : fail("forbidden");
 const label = (w: MapWaypost) => w.name_zh;
 const snapshot = (w: MapWaypost) => ({ name_zh: w.name_zh, name_en: w.name_en, lat: w.lat, lng: w.lng, scene: w.scene ?? null, game_enabled: w.game_enabled, hidden_at: w.hidden_at ?? null, status: w.status ?? (w.game_enabled ? "live" : "hidden"),
@@ -651,6 +655,14 @@ export const sample = {
       return pause(undefined);
     }
     canEdit();
+    const put = undoHandlers[row.target_type];
+    if (put) {
+      // Later changes block Undo, except someone resetting their own run.
+      if (activity.some((r) => r.id > actionId && r.target_id === row.target_id && r.target_type === row.target_type && !r.action.endsWith(".reset_mine"))) fail("stale");
+      put(row);
+      log({ action: "undo", target_type: row.target_type, target_id: row.target_id, target_label: row.target_label, before: row.after, after: row.before, note: note ?? `#${row.id}` });
+      return pause(undefined);
+    }
     if (!/^(waypost|spot|spawn|config|landmark)\./.test(row.action)) fail("not_undoable");
     if (activity.some((r) => r.id > actionId && r.target_id === row.target_id && r.target_type === row.target_type)) fail("stale");
     const before = row.before as any;

@@ -151,6 +151,7 @@ const strings = {
       place_needs_vessel: "每個地方都要留一個全天、全年都會出現的容器",
       stale: "之後又改過，不能復原，請直接修改",
       not_undoable: "這種改動不能復原",
+      live_overlap: "這個城市同一段時間已經有上線的城市定向。",
     } as Record<string, string>,
 
     // Activity
@@ -190,6 +191,13 @@ const strings = {
       "spot.status.draft": (who: string, what: string) => `${who} 把破損膠囊點 ${what} 改回草稿`,
       "spot.add_batch": (who: string, what: string) => `${who} 填滿一個區域，存了破損膠囊點草稿 ${what}`,
       "map_builder.cell_cleanup": (who: string) => `${who} 清掉同一格裡重複的 Waypost（R1.5）`,
+      // R3 City Hunts; a status change reads by the status it moved to.
+      "city_hunt.save": (who: string, what: string) => `${who} 儲存了城市定向「${what}」`,
+      "city_hunt.status.draft": (who: string, what: string) => `${who} 把城市定向「${what}」改回草稿`,
+      "city_hunt.status.staff": (who: string, what: string) => `${who} 把城市定向「${what}」設為僅限工作人員`,
+      "city_hunt.status.live": (who: string, what: string) => `${who} 讓城市定向「${what}」上線`,
+      "city_hunt.delete": (who: string, what: string) => `${who} 刪除了城市定向「${what}」`,
+      "city_hunt.reset_mine": (who: string, what: string) => `${who} 重設了自己在「${what}」的進度`,
       "spawn.place_add": (who: string, what: string) => `${who} 加入了 ${what}`,
       "spawn.place_remove": (who: string, what: string) => `${who} 移除了 ${what}`,
       "spawn.rule": (who: string, what: string) => `${who} 改了 ${what} 的出現規則`,
@@ -423,6 +431,7 @@ const strings = {
       place_needs_vessel: "Each place needs one vessel that can appear at any hour on any date",
       stale: "It changed again since, so it can't be undone. Edit it directly.",
       not_undoable: "This kind of change can't be undone",
+      live_overlap: "Another City Hunt in this city is live on the same dates.",
     } as Record<string, string>,
 
     activityNote: "Who changed what, and when.",
@@ -461,6 +470,12 @@ const strings = {
       "spot.status.draft": (who: string, what: string) => `${who} set the spawn spot ${what} back to draft`,
       "spot.add_batch": (who: string, what: string) => `${who} filled an area with draft spawn spots ${what}`,
       "map_builder.cell_cleanup": (who: string) => `${who} removed duplicate Wayposts sharing a cell (R1.5)`,
+      "city_hunt.save": (who: string, what: string) => `${who} saved the City Hunt “${what}”`,
+      "city_hunt.status.draft": (who: string, what: string) => `${who} moved the City Hunt “${what}” back to draft`,
+      "city_hunt.status.staff": (who: string, what: string) => `${who} made the City Hunt “${what}” staff only`,
+      "city_hunt.status.live": (who: string, what: string) => `${who} put the City Hunt “${what}” live`,
+      "city_hunt.delete": (who: string, what: string) => `${who} deleted the City Hunt “${what}”`,
+      "city_hunt.reset_mine": (who: string, what: string) => `${who} reset their own run of “${what}”`,
       "spawn.place_add": (who: string, what: string) => `${who} added ${what}`,
       "spawn.place_remove": (who: string, what: string) => `${who} removed ${what}`,
       "spawn.rule": (who: string, what: string) => `${who} changed the rules for ${what}`,

@@ -260,7 +260,7 @@ export const adminEdit = {
 /** Kinds of change Undo can put back. */
 /** Changes to people's permissions: only an owner can undo them (the server checks). */
 export const ownerUndoable = (action: string) => ["member.test_walk", "organizer.add", "organizer.remove"].includes(action);
-export const undoable = (action: string) => /^(waypost|spawn|config|question_pool|todays_hunt|vessel|landmark)\./.test(action) || ["rack.remove", "spot.add", "spot.move", "spot.status", "spot.add_batch"].includes(action);
+export const undoable = (action: string) => /^(waypost|spawn|config|question_pool|todays_hunt|vessel|landmark)\./.test(action) || ["rack.remove", "spot.add", "spot.move", "spot.status", "spot.add_batch", "city_hunt.save", "city_hunt.status", "city_hunt.delete"].includes(action);
 
 /** When a new wave length would start: the next moment that ends a wave under both lengths (the server decides; this is for showing it). */
 export function nextLengthStart(from: number, to: number, now = Date.now()) {
