@@ -287,6 +287,8 @@ export class DodgeFight {
       return;
     }
     if (now < this.nextAttackAt) return;
+    // A turn queued for the capsule is dropped if the capsule fell while waiting for the air to clear.
+    if (this.leaderTurn && !leaderUp) this.leaderTurn = null;
     if (this.leaderTurn === null) this.leaderTurn = leaderUp && this.random() < .5;
     if (this.leaderTurn) {
       if (this.attack || this.shots.length) return;

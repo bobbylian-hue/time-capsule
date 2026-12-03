@@ -357,4 +357,21 @@ describe("troops and lanes (F1)", () => {
     }
     expect(sawTriple).toBe(true);
   });
+
+  it("drops a queued capsule turn when the capsule falls first", () => {
+    const fight = troopFight("rare", [.9, .1]);
+    expect(fight.enemies).toHaveLength(3);
+    calm(fight, 3);
+    // The capsule's turn is queued while a shot is still in the air; then the capsule falls before the air clears.
+    (fight as unknown as { leaderTurn: boolean }).leaderTurn = true;
+    fight.attack = { at: fight.frame.now, warning: .2, travel: .2, kind: "shot", lanes: [0], from: 1 };
+    fight.enemies[0].hp = 0;
+    fight.enemies[0].diedAt = fight.frame.now;
+    const fell = fight.frame.now;
+    for (let t = 0; t < 6; t += .01) {
+      fight.lives = 3;
+      fight.advance(.01);
+      if (fight.attack && fight.attack.at > fell) expect(fight.attack.from).not.toBe(0);
+    }
+  });
 });
