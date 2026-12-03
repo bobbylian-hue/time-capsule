@@ -7,7 +7,7 @@ import { crackOverlays } from "../../art/crackOverlays";
 import type { VesselKind } from "../../components/Vessel";
 import type { BallKind } from "../../services/game";
 import { C, sans, serif } from "../../theme";
-import { BOSS_SIZE, BOSS_Y, FLIGHT, GROUND, LANES, type Attack, type FightFrame, type Flight } from "./dodgeFightRules";
+import { BOSS_SIZE, BOSS_Y, FLIGHT, GROUND, HEAL, LANES, type Attack, type FightFrame, type Flight, type Pool, type Skill, type Tier } from "./dodgeFightRules";
 import { fightHandPoint, RELEASE_ANGLE, RIG_CANVAS, RIG_FEET, RIG_WIDTH, throwPose, type FightRig } from "./fightRigs";
 import { RestoreLightBurst } from "./RestoreResult";
 
@@ -46,14 +46,49 @@ function Glow({ warning = false }: { warning?: boolean }) {
 }
 
 const PRAISE_COLORS = [C.wax, C.blue, "#9A7430"];
+/** Elite colours, as in the demo: blue tier 1, yellow tier 2. The tint covers the vessel at 40%; the glow breathes behind it. */
+export const ELITE = {
+  1: { tint: "#468CD0", glow: "#57B5F6" },
+  2: { tint: "#E7B72F", glow: "#FFD65C" },
+} as const;
+
+function Halo({ color, id }: { color: string; id: string }) {
+  return <Svg width="100%" height="100%" viewBox="0 0 100 100">
+    <Defs>
+      <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+        <Stop offset=".35" stopColor={color} stopOpacity={.75} />
+        <Stop offset=".62" stopColor={color} stopOpacity={.32} />
+        <Stop offset="1" stopColor={color} stopOpacity={0} />
+      </RadialGradient>
+    </Defs>
+    <Circle cx={50} cy={50} r={50} fill={`url(#${id})`} />
+  </Svg>;
+}
+
+/** The shield skill: a glass bubble around the elite that flashes when hit and pops when broken. */
+function ShieldBubble({ id }: { id: string }) {
+  return <Svg width="100%" height="100%" viewBox="0 0 100 100">
+    <Defs>
+      <RadialGradient id={id} cx="30%" cy="25%" r="80%">
+        <Stop offset="0" stopColor="#F7FDFF" stopOpacity={.75} />
+        <Stop offset=".25" stopColor="#B9E8FF" stopOpacity={.18} />
+        <Stop offset=".85" stopColor="#67C5FA" stopOpacity={.16} />
+        <Stop offset="1" stopColor="#6ABBEB" stopOpacity={.55} />
+      </RadialGradient>
+    </Defs>
+    <Circle cx={50} cy={50} r={47} fill={`url(#${id})`} stroke="#CFF7FF" strokeWidth={1.6} />
+  </Svg>;
+}
 
 /** One enemy on the field: the capsule (a named vessel) or a troop such as the Wax Crab. `at` places it (stage fractions);
  * the capsule of a fight without troops keeps DF3's spot and size. Only the enemy the last ball hit shakes and shows the
  * damage and praise. A troop that falls fades away; the capsule stays, clean, until the fight ends. */
 const CLASSIC = { x: .5, y: BOSS_Y, size: BOSS_SIZE };
 export function FightBoss({ width, height, motion, reduced, vessel, troop, at = CLASSIC, struck = true, diedAt = null,
-  health, warning, damage, praise, burst, finishTime }: Scene & {
+  tier = 0, skills = [], shield = 0, healAt = -10, shieldHitAt = -10, health, warning, damage, praise, burst, finishTime }: Scene & {
   vessel: string; troop?: { body: number; crack: number }; at?: { x: number; y: number; size: number }; struck?: boolean; diedAt?: number | null;
+  /** Elites (F2): tier colour, skills that show on the vessel, the shield left, and when the last heal or shield hit happened. */
+  tier?: Tier; skills?: readonly Skill[]; shield?: number; healAt?: number; shieldHitAt?: number;
   health: number; warning: Attack | null; damage: number; praise: { text: string; index: number } | null;
   burst?: RNAnimated.Value; finishTime: SharedValue<number>;
 }) {
@@ -103,6 +138,35 @@ export function FightBoss({ width, height, motion, reduced, vessel, troop, at = 
   const darken = Platform.OS === "web"
     ? ({ filter: "saturate(.55) brightness(.8)" } as object) : { tintColor: C.ink, opacity: .3 };
   const shadowWidth = size * .83;
+  const colors = tier ? ELITE[tier] : null;
+  const haste = skills.includes("haste");
+  // The elite glow breathes over 3 s each way; Reduce Motion keeps it still.
+  const halo = useAnimatedStyle(() => {
+    const k = reduced ? .5 : .5 - .5 * Math.cos(motion.value.now * Math.PI / 3);
+    return { opacity: .55 + .35 * k, transform: [{ scale: 1.02 + .1 * k }] };
+  });
+  // On the web the glow hugs the vessel's outline as in the demo (4 px to 9 px); phones use the soft halo behind it.
+  const outline = useAnimatedStyle(() => {
+    if (!colors || Platform.OS !== "web") return {};
+    const k = reduced ? .4 : .5 - .5 * Math.cos(motion.value.now * Math.PI / 3);
+    const px = 4 + 5 * k;
+    return { filter: `drop-shadow(0 0 ${px.toFixed(1)}px ${colors.glow}) drop-shadow(0 0 ${(px / 2).toFixed(1)}px ${colors.glow})` } as object;
+  });
+  // Haste: three short speed lines trailing on the left, drifting a little. Kept quiet on purpose (Roy, 2026-12-04).
+  const streaks = useAnimatedStyle(() => {
+    const k = reduced ? 0 : (motion.value.now * 2.4) % 1;
+    return { opacity: .75 - .35 * k, transform: [{ translateX: -k * size * .06 }] };
+  });
+  const healing = useAnimatedStyle(() => {
+    const t = (motion.value.now - healAt) / HEAL.pulse;
+    const pulse = t < 0 || t > 1 ? 0 : t < .35 ? t / .35 : 1 - (t - .35) / .65;
+    return { opacity: reduced ? (t >= 0 && t <= 1 ? .6 : 0) : pulse * .7 };
+  });
+  const bubble = useAnimatedStyle(() => {
+    const t = motion.value.now - shieldHitAt;
+    const flash = t >= 0 && t < .3 ? 1 - t / .3 : 0;
+    return { opacity: .85 + .15 * flash, transform: [{ scale: reduced ? 1 : 1 + .05 * flash }] };
+  });
   return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, fade]}>
     <View style={{ position: "absolute", left: width * at.x - shadowWidth / 2, width: shadowWidth, height: height * .045, top: shadowTop }}>
       <FightShadow kind="boss" />
@@ -110,14 +174,24 @@ export function FightBoss({ width, height, motion, reduced, vessel, troop, at = 
     <View style={{ position: "absolute", top: height * at.y - size / 2, left, width: size, height: size, alignItems: "center" }}>
       {!reduced && burst && <RestoreLightBurst size={size} burst={burst} />}
       <Animated.View style={[{ width: size, height: size }, pose]}>
+        {colors && Platform.OS !== "web" && <Animated.View style={[{ position: "absolute", top: "-14%", left: "-14%", width: "128%", height: "128%" }, halo]}>
+          <Halo color={colors.glow} id={`halo-${tier}-${Math.round(at.x * 100)}`} /></Animated.View>}
         <Animated.View style={[{ position: "absolute", top: "-10%", left: "-10%", width: "120%", height: "120%" }, glow]}><Glow warning /></Animated.View>
-        {source && <Image source={source} style={styles.layer} resizeMode="contain" />}
+        {haste && <Animated.View style={[StyleSheet.absoluteFill, streaks]}>
+          {[[.34, .16], [.5, .24], [.66, .16]].map(([top, long]) => <View key={top} style={[styles.streak,
+            { top: size * top, left: size * (.22 - long), width: size * long, height: Math.max(3, size * .025) }]} />)}
+        </Animated.View>}
+        {source && <Animated.View style={[StyleSheet.absoluteFill, outline]}><Image source={source} style={styles.layer} resizeMode="contain" /></Animated.View>}
+        {colors && source && <Image source={source} style={[styles.layer, { tintColor: colors.tint, opacity: .4 }]} resizeMode="contain" />}
+        {colors && source && <Animated.Image source={source} style={[styles.layer, { tintColor: "#51DB91" }, healing]} resizeMode="contain" />}
         <View style={[StyleSheet.absoluteFill, { opacity: health }]}>
           {source && <Image source={source} style={[styles.layer, darken]} resizeMode="contain" />}
           {cracks && <Image source={cracks} style={styles.layer} resizeMode="contain" />}
         </View>
         {/* Only the enemy the ball hit shows the dust puff. */}
         {!reduced && struck && <Animated.Image source={gameArt.hitDust} style={[styles.layer, dust]} resizeMode="contain" />}
+        {shield > 0 && <Animated.View style={[{ position: "absolute", top: "2%", left: "2%", width: "96%", height: "96%" }, bubble]}>
+          <ShieldBubble id={`bubble-${Math.round(at.x * 100)}`} /></Animated.View>}
       </Animated.View>
     </View>
     {struck && damage > 0 && <Animated.Text style={[styles.damage, { top: height * (at.y - .02), left: left - width * .5 + size / 2 }, floating]}>−{damage}</Animated.Text>}
@@ -294,6 +368,36 @@ export function JumpSpikes({ width, height, motion, reduced, hitAt }: Scene & { 
   </View>;
 }
 
+/** The poison skill: a dashed green patch warns on a lane, then a pool stays there and hurts while you stand in it. */
+export function PoisonPool({ width, height, motion, reduced, pool }: Scene & { pool: Pool }) {
+  const w = width * .25, h = w / 2.5;
+  const look = useAnimatedStyle(() => {
+    const now = motion.value.now;
+    const live = now >= pool.at;
+    const fadeOut = Math.min(1, (pool.end - now) / .3);
+    return { opacity: (live ? 1 : .55 + (reduced ? 0 : .3 * Math.sin(now * 14))) * Math.max(0, fadeOut) };
+  });
+  const active = useAnimatedStyle(() => ({ opacity: motion.value.now >= pool.at ? 1 : 0 }));
+  const id = `pool-${pool.lane}-${Math.round(pool.warnAt * 100)}`;
+  return <Animated.View pointerEvents="none" style={[{ position: "absolute", left: width * LANES[pool.lane] - w / 2, top: height * GROUND - h / 2, width: w, height: h }, look]}>
+    <Svg width={w} height={h}>
+      <Ellipse cx={w / 2} cy={h / 2} rx={w / 2 - 2} ry={h / 2 - 2} fill="rgba(118,186,105,.3)" stroke="#225F42" strokeWidth={2} strokeDasharray="5 4" />
+    </Svg>
+    <Animated.View style={[StyleSheet.absoluteFill, active]}>
+      <Svg width={w} height={h}>
+        <Defs>
+          <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#2F8B48" stopOpacity={1} />
+            <Stop offset=".57" stopColor="#75CC69" stopOpacity={.67} />
+            <Stop offset="1" stopColor="#249253" stopOpacity={.1} />
+          </RadialGradient>
+        </Defs>
+        <Ellipse cx={w / 2} cy={h / 2} rx={w / 2} ry={h / 2} fill={`url(#${id})`} />
+      </Svg>
+    </Animated.View>
+  </Animated.View>;
+}
+
 export function FightAttack(props: Scene & { attack: Attack; label: string; warn: string }) {
   const { label, warn, ...scene } = props;
   return <View pointerEvents="none" accessible accessibilityLiveRegion="assertive" accessibilityLabel={label} style={StyleSheet.absoluteFill}>
@@ -334,6 +438,7 @@ const styles = StyleSheet.create({
     textShadowColor: C.plum, textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6 },
   praise: { position: "absolute", width: "100%", textAlign: "center", fontFamily: serif, fontSize: 28, fontWeight: "700",
     textShadowColor: "rgba(255,255,255,.95)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 },
+  streak: { position: "absolute", borderRadius: 3, backgroundColor: "rgba(255,255,255,.85)" },
   hurt: { position: "absolute", left: 0, top: 0, textAlign: "center", fontFamily: serif, fontSize: 22, fontWeight: "700", color: C.wax,
     textShadowColor: "rgba(255,255,255,.95)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 },
 });
