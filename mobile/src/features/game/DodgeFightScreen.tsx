@@ -11,7 +11,8 @@ import { C, sans, serif, shadows } from "../../theme";
 import { useReducedMotion } from "../../useReducedMotion";
 import { VESSELS } from "../shop/strings";
 import { gameArt } from "../../art/manifest";
-import { BOSS_SIZE, BOSS_Y, cardLevel, dealCards, DodgeFight, dragLane, enemyX, enemyY, FIGHT_TROOPS, fightHealth, GROUND, initialFrame, isFlick, type CardId, type DodgeInput, type FightFrame, type FightSetup } from "./dodgeFightRules";
+import { BOSS_SIZE, BOSS_Y, cardLevel, dealCards, DodgeFight, dragLane, enemyX, enemyY, FIGHT_TROOPS, fightHealth, GROUND, initialFrame, isFlick, type Boost, type CardId, type DodgeInput, type FightFrame, type FightSetup } from "./dodgeFightRules";
+import { eliteBoost, eliteTier, FIGHT_RAID, raidBoost } from "./raid";
 import { FightAttack, FightBoss, FightGate, HeldBall, HitEdge, HurtText, JumpSpikes, PlayerGuard, PlayerThrow, PoisonPool } from "./DodgeEffects";
 import { CardChips, CardDeal } from "./SkillCards";
 import { DodgePlayer } from "./DodgePlayer";
@@ -71,8 +72,19 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
   const troops = FIGHT_TROOPS && mode === "corrupted";
   // A dungeon stage brings its own line-up; each fight gets fresh copies so a restart starts clean.
   const setup = (): FightSetup | undefined => home?.stage && { ...home.stage, enemies: home.stage.enemies.map((e) => ({ ...e, skills: [...e.skills] })) };
-  const pickCard = (card: CardId) => { home?.onPick?.(card); onClose(true); };
-  if (!engine.current) engine.current = new DodgeFight(mode, capsule.rarity, stock, Math.random, undefined, troops, setup());
+  // F4: a Landmark fight is a raid (boss skills, gates, two card picks). F5: an elite capsule on Journey has its skills.
+  const tier = mode === "corrupted" ? eliteTier(capsule) : 0;
+  const raid = FIGHT_RAID && mode === "landmark";
+  const boost = (): Boost | undefined => raid ? raidBoost(Math.random) : eliteBoost(tier, Math.random);
+  const pickCard = (card: CardId) => {
+    if (home) { home.onPick?.(card); onClose(true); return; }
+    // A raid pick: the card works at once and play goes on.
+    engine.current?.addCard(card);
+    dealt.current = false;
+    setOffers(null);
+    blocked.current = paused || away.current || helpOpen || confirmLeave;
+  };
+  if (!engine.current) engine.current = new DodgeFight(mode, capsule.rarity, stock, Math.random, undefined, troops, setup(), boost());
   const fight = engine.current;
   const session = useRef<DodgeSession | null>(null);
   const live = useRef(true);
@@ -82,6 +94,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
   const noticeDone = useRef(false);
   const leaving = useRef(false);
   const autoStarted = useRef(false);
+  const dealt = useRef(false);
   const finish = useRef<(fight: DodgeFight) => void>(() => {});
   const motion = useSharedValue(initialFrame);
   const finishTime = useSharedValue(0);
@@ -134,7 +147,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
     // An online fight checks against the health the server returns: a resumed fight keeps its saved health, and the
     // server's Landmark health can differ from this app's (20 before the DF3 migration, 40 after). A Landmark start the
     // server refuses for too few balls is rolled back, so its clock doesn't begin.
-    const healthNeeded = fightHealth(mode, capsule.rarity);
+    const healthNeeded = fightHealth(mode, capsule.rarity, tier);
     if (!home && !remote && damage < healthNeeded) {
       setNeeded(healthNeeded);
       return;
@@ -158,7 +171,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
       }
       const next = new DodgeFight(mode, capsule.rarity, stock, Math.random, session.current ? {
         ...session.current, seconds: Math.max(0, (session.current.expiresAt - Date.now()) / 1000),
-      } : undefined, troops, setup());
+      } : undefined, troops, setup(), boost());
       next.chooseBall(fight.selected);
       engine.current = next;
       setSubmission("idle");
@@ -215,7 +228,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
     setError(null);
     try {
       const reported = active.end === "won" ? "won" : "lost";
-      const out = await dodgeFights.finish({ capsule, landmark }, current, reported, active.used);
+      const out = await dodgeFights.finish({ capsule, landmark }, current, reported, active.used, raid ? active.cards : undefined);
       if (!live.current) return;
       onState({ ...state, wax_balls: out.wax_balls, gold_balls: out.gold_balls });
       active.stock = { wax: out.wax_balls, gold: out.gold_balls };
@@ -242,6 +255,8 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
     if (noticeDone.current) return;
     noticeDone.current = true;
     setPhase("finished");
+    setOffers(null);
+    dealt.current = false;
     home?.onLives?.(active.lives);
     finishTime.value = withTiming(1, { duration: 1000 });
     const usedBalls = active.used.wax + active.used.gold > 0;
@@ -299,6 +314,11 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
       if (active.frame.throwAt !== throwAt) void haptics.fightThrow();
       if (active.hp < hp) void haptics.fightHit();
       if (active.lives < lives) void haptics.fightHurt();
+      // A raid card pick: play holds (the hosted clock keeps running) while three cards are dealt.
+      if (active.pickDue && !active.end && !dealt.current) {
+        const hand = dealCards(active.cards, Math.random);
+        if (hand.length) { dealt.current = true; setOffers(hand); } else active.pickDue = false;
+      }
       if (active.hp !== hp || active.lives !== lives || active.flights !== flights || active.attack !== attack || active.shots !== shots || active.version !== version || active.secondsLeft !== secondsLeft) redraw();
       if (active.end) { finish.current(active); return; }
       frameId = requestAnimationFrame(frame);
@@ -307,7 +327,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
     return () => cancelAnimationFrame(frameId);
   }, [motion, phase, paused]);
 
-  const playing = phase === "playing" && !paused && !confirmLeave && !helpOpen;
+  const playing = phase === "playing" && !paused && !confirmLeave && !helpOpen && !offers;
 
   // A returning player skips the card and the fight starts at once.
   useEffect(() => {
@@ -435,7 +455,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
               {(!home?.stage || eliteVessel) && <Text numberOfLines={1} style={styles.bossName}>{boss}</Text>}
               {!!clock && <View style={styles.clock}><Text style={styles.clockText}>{clock}</Text></View>}
               <View style={styles.hudActions}>
-                {phase === "playing" && <Pressable accessibilityRole="button" accessibilityLabel={x.help} style={styles.pill}
+                {phase === "playing" && !offers && <Pressable accessibilityRole="button" accessibilityLabel={x.help} style={styles.pill}
                   disabled={confirmLeave || helpOpen} onPress={openHelp}>
                   <Text style={styles.helpMark}>?</Text>
                 </Pressable>}
@@ -448,7 +468,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
                 </Pressable>}
               </View>
             </View>
-            {home?.stage?.cards && <CardChips cards={home.stage.cards} />}
+            {(home?.stage?.cards || raid) && <CardChips cards={home?.stage?.cards ?? fight.cards} />}
             {home?.total && <HuntSteps x={x} total={home.total} index={home.index ?? 0} results={home.results ?? []}
               current={fight.end === "won" ? true : fight.end ? false : null} />}
           </View>
@@ -498,7 +518,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
             {!home && <Action label={s("close")} disabled={submitting} onPress={() => onClose(false)} />}
           </View>
         </View>}
-        {offers && <CardDeal offers={offers} cards={home?.stage?.cards ?? {}} reduced={reduced} onPick={pickCard} />}
+        {offers && <CardDeal key={offers.join()} offers={offers} cards={home?.stage?.cards ?? fight.cards} reduced={reduced} onPick={pickCard} />}
         {result && <RestoreResultCard result={result} bottom={0} onCollect={() => onClose(true)} />}
       </View>
     </View>}

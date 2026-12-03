@@ -58,7 +58,13 @@ City Hunt and private hunt catch quests count Journey catches, so they get troop
 - **Total health stays what it is today** (common 10, uncommon 12, rare 14), split between the capsule and its crabs: each crab takes 3 and the capsule keeps the rest. A rare with 2 crabs is capsule 8 + crab 3 + crab 3. Ball cost per fight, the start stock check and the server's damage check therefore stay exactly as they are.
 - **You win when every enemy is down.** If the crabs fled when the capsule broke, players would finish with fewer balls than the fight's health, and the server's check would fail.
 - **No gates or cards on Journey.** A troop fight stays a short fight.
-- **Later: elite Corrupted Capsules on the map** (Roy, 2026-12-04, from Diablo Immortal). Now and then a Corrupted Capsule spawns as a blue or yellow elite, at random, and in busy areas blue and yellow elites can spawn close together. More tiers may come later. It is release F5 below; until then Journey capsules are plain.
+- **Elite Corrupted Capsules on the map** (F5; Roy, 2026-12-04, from Diablo Immortal). Now and then a Corrupted Capsule spawns as a blue or yellow elite, at random. Roy's answers (2026-12-04):
+  - **Odds:** about 1 in 12 capsules is a blue elite and 1 in 40 a yellow one. When a wave has 4 or more capsules near a player, a yellow sometimes spawns right next to a blue (a pack).
+  - **Health:** the dungeon's numbers, whatever the rarity: blue 14, yellow 21. Each point is still one ball.
+  - **Reward:** more copies. A blue elite gives 6 copies and a yellow one 9, against a plain catch's 3. XP is unchanged.
+  - **The fight:** the elite comes alone, in the middle lane at the lone-enemy size, with the elite look and 1 (blue) or 2 (yellow) random skills. Its Summon can still bring crabs. No gates or cards: a Journey fight stays short. Losing uses one of its 3 tries as usual.
+  - **The map pin** keeps the capsule's look and adds a glow in the elite's colour, breathing over 3 s each way (still under Reduce Motion), with a disc in the same colour.
+  - More tiers may come later.
 - Losing works as today: the capsule breaks free and uses one of its 3 tries.
 
 ## Elites (dungeon and raid)
@@ -123,7 +129,8 @@ City Hunt and private hunt catch quests count Journey catches, so they get troop
 - **One big Landmark boss**: the Landmark's own vessel, as today, with 40 HP and the admin-set timer (150 s by default). The 「?」 card, timer, ball cost and gold balls are unchanged.
 - **The boss uses the Landmark attack table** with its wave-then-shot combo after 50%, and **has 2 elite skills** shown the same way as on elites, picked at random for each attempt for now (Roy, 2026-12-04).
 - **Gates run the whole fight.**
-- **Two card picks, when the boss drops to 2/3 and to 1/3 health.** Play pauses and three cards are dealt. The hosted timer keeps running during the pick, as it already does for a paused hosted attempt, so picks have to be quick. Picks last for that attempt only.
+- **The boss keeps the Landmark look** (no elite tint or glow); its skills show on it the same way (bubble, haste lines, poison pools, summoned crabs).
+- **Two card picks, when the boss drops to 2/3 and to 1/3 health.** Play pauses and three cards are dealt. A card works at once: Shield guards its level in hits from then on, and Restore gives its level in lives back, never above 3. A resumed attempt skips any pick it has already passed. The hosted timer keeps running during the pick, as it already does for a paused hosted attempt, so picks have to be quick. Picks last for that attempt only.
 - **Losing works as today** (out of lives or out of time ends the attempt).
 
 ## What the server checks and stores
@@ -132,9 +139,10 @@ Fights stay played on the device. The server only checks the start and the finis
 
 | Fight | Start | Finish | Change needed |
 |---|---|---|---|
+| Elite troop fight (F5) | `corrupted_fight_start` returns 14 or 21 for an elite spawn | `corrupted_fight_finish` as today; a win gives 6 or 9 copies | `game_nearby` returns `tier` per spawn (0, 1 or 2). Elite spawning with packs, elite health and copies: one migration |
 | Troop fight | `corrupted_fight_start` as today. The fight's total health is still 10 / 12 / 14 | `corrupted_fight_finish` as today: balls spent cover the total health (misses only add balls, so this still holds), at least 0.8 s per ball, the usual location, speed and receipt checks | **None.** The device splits the health between the capsule and its crabs. Codex should confirm that no check depends on a single enemy |
 | Dungeon | None (Today's Hunt) | The aggregate catch-quest result, as today | **None** (rewards stay the quest's usual points) |
-| Raid | `landmark_start` as today | `landmark_finish`. Gates and Hard Hit make one ball worth more than its own damage, so "balls spent ≥ health" no longer holds. Proposed rule: a win needs balls spent ≥ ⌈health ÷ 15⌉, because the most one thrown ball can deal is 15 (a gold ball with Hard Hit Lv3 hits for 5, and a ×3 gate makes three of it). Add to that the existing 0.8 s per ball and timer checks | **One migration** that relaxes the win check for Landmarks. Codex proposes the exact cap and stores the picked cards with the attempt for later tuning |
+| Raid | `landmark_start` as today | `landmark_finish`. Gates and Hard Hit make one ball worth more than its own damage, so "balls spent ≥ health" no longer holds. Proposed rule: a win needs balls spent ≥ ⌈health ÷ 15⌉, because the most one thrown ball can deal is 15 (a gold ball with Hard Hit Lv3 hits for 5, and a ×3 gate makes three of it). Add to that the existing 0.8 s per ball and timer checks | **One migration** that relaxes the win check for Landmarks. Codex proposes the exact cap and stores the picked cards with the attempt for later tuning. The app sends them as `p_cards` (a JSON object such as `{"hard": 2, "homing": 1}`) to `landmark_finish`, only while `FIGHT_RAID` is on |
 
 Balls are still spent one per throw on Journey and Landmarks. Balls created by a gate are free.
 
@@ -176,4 +184,4 @@ One switch each, released in order and each playable on its own.
 | F2 | **Dungeon with elites** in Today's Hunt (3 stages, health carried over, blue and yellow elites, the four skills) | `FIGHT_DUNGEON` | The stage runner, elite look, skill effects and the reworked Today's Hunt fight | Skill effect art if not code-drawn. No backend if rewards stay the same |
 | F3 | **Gates and cards** in the dungeon | `FIGHT_CARDS` | Gates, ball splitting and bounce-back, the card deal and picker, card levels, homing | Nothing: the gate glass and card icons are drawn in code (F3, 2026-12-04). Codex draws them only if Roy asks for richer art |
 | F4 | **Raid** on Landmarks: boss skills, gates, two card picks | `FIGHT_RAID` | The raid version of the fight and the mid-fight card pause | A held migration relaxing the Landmark win check and storing picks; release in the usual order (app with the switch off, then migration, then switch on) |
-| F5 | **Elite Corrupted Capsules on Journey** (later, not designed in detail yet) | `FIGHT_MAP_ELITES` | The elite look and skills on Journey fights, the map pin glow | Spawn tiers in the wave (random, with blue and yellow sometimes close together in busy areas), elite health in `corrupted_fight_start` and the finish check |
+| F5 | **Elite Corrupted Capsules on Journey** (designed 2026-12-04, above) | `FIGHT_MAP_ELITES` | The elite look and skills on Journey fights, the map pin glow | Spawn tiers in the wave (random, with blue and yellow sometimes close together in busy areas), elite health in `corrupted_fight_start` and the finish check |

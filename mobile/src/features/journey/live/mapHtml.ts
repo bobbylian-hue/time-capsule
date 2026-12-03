@@ -118,6 +118,13 @@ html,body,#map{margin:0;height:100%;width:100%;background:${C.paper};overflow:hi
 .pin.corrupted.done .pin-body{opacity:.4}
 .pin.corrupted.rare .disc{background:radial-gradient(${C.brass}AA,transparent 70%)}
 .pin.corrupted.uncommon .disc{background:radial-gradient(${C.lightBlue}99,transparent 70%)}
+/* F5 elites: the dungeon's colours (blue 1, yellow 2), a glow hugging the vessel that breathes over 3 s each way. */
+.pin.corrupted.elite1 .v:not(.cracks){--g:#57B5F6;animation:bob 3.6s ease-in-out infinite,eliteGlow 6s ease-in-out infinite}
+.pin.corrupted.elite2 .v:not(.cracks){--g:#FFD65C;animation:bob 3.6s ease-in-out infinite,eliteGlow 6s ease-in-out infinite}
+.pin.corrupted.elite1 .disc{background:radial-gradient(#57B5F6AA,transparent 70%)}
+.pin.corrupted.elite2 .disc{background:radial-gradient(#FFD65CAA,transparent 70%)}
+@keyframes eliteGlow{0%,100%{filter:saturate(.55) brightness(.84) drop-shadow(0 0 4px var(--g)) drop-shadow(0 0 2px var(--g))}50%{filter:saturate(.55) brightness(.84) drop-shadow(0 0 9px var(--g)) drop-shadow(0 0 4px var(--g))}}
+@media (prefers-reduced-motion: reduce){.pin.corrupted.elite1 .v:not(.cracks),.pin.corrupted.elite2 .v:not(.cracks){animation:none;filter:saturate(.55) brightness(.84) drop-shadow(0 0 6px var(--g)) drop-shadow(0 0 3px var(--g))}}
 .pin.waypost{width:40px;height:50px}
 .pin.waypost .disc{left:6px;width:28px;height:8px}
 .pin.waypost .post{position:absolute;left:7px;bottom:9px;width:26px;height:41px;background-size:122px;background-position:center;background-repeat:no-repeat;animation:bob 3.6s ease-in-out infinite}
@@ -464,7 +471,7 @@ function render(){
       :p.kind==='quest'?'<div class="pin-body"><div class="disc"></div><div class="ring"></div><div class="photo">'+(p.frame?'<div class="win" style="background-image:url('+p.photo+')"></div><img class="fr" alt="" src="'+p.frame+'">':'<div class="drop"><div class="ph" style="background-image:url('+p.photo+')"></div></div>')+(p.done?'<div class="badge">'+glyphBadge('done')+'</div>':'')+'</div>'+(p.tag?'<div class="tag">'+p.tag+'</div>':'')+'</div>'
       :p.kind==='spot'?'<div class="pin-body"><div class="dot"></div>'+(p.tag?'<div class="tag">'+p.tag+'</div>':'')+'</div>'
       :p.kind==='waypost'?'<div class="pin-body"><div class="disc"></div>'+'<div class="post" style="background-image:url('+p.vessel+')"></div>'+(p.tag?'<div class="tag">'+p.tag+'</div>':'')+'</div>':'<div class="pin-body"><div class="disc"></div><img class="v" src="'+p.vessel+'">'+(p.kind==='corrupted'&&p.cracks?'<img class="v cracks" src="'+p.cracks+'">':'')+(p.portrait!==undefined&&(p.portrait||p.private)?'<div class="who">'+face(p.portrait)+(p.private?'<div class="lock">'+PADLOCK+'</div>':'')+'</div>':'')+(p.timer?'<div class="tag timer">'+HOURGLASS+p.timer+'</div>':p.tag?'<div class="tag">'+p.tag+'</div>':'')+'</div>';
-    const cls='pin '+(p.kind||'')+(p.near?' near':'')+(p.far?' far':'')+(p.selected?' sel':'')+(p.sealed?' sealed':'')+(p.rarity?' '+p.rarity:'')+(p.done?' done':'')+(p.hunt?' hunt':'')+(p.lift?' top':'')+(p.private?' private':'')+(p.opened?' opened':'')+(p.locked?' locked':'')+(p.blue?' blue':'')+(p.draft?' draft':'')+(p.ghost?' ghost':'')+(p.edit?' edit':'');
+    const cls='pin '+(p.kind||'')+(p.near?' near':'')+(p.far?' far':'')+(p.selected?' sel':'')+(p.sealed?' sealed':'')+(p.rarity?' '+p.rarity:'')+(p.elite?' elite'+p.elite:'')+(p.done?' done':'')+(p.hunt?' hunt':'')+(p.lift?' top':'')+(p.private?' private':'')+(p.opened?' opened':'')+(p.locked?' locked':'')+(p.blue?' blue':'')+(p.draft?' draft':'')+(p.ghost?' ghost':'')+(p.edit?' edit':'');
     let m=marks.get(p.id);
     if(!m){const el=document.createElement('div');el.addEventListener('click',ev=>{ev.stopPropagation();
         // Just dropped after a drag: not a tap. Placing a new place (admin map builder): a tap on a pin places it there.
