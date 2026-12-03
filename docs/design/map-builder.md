@@ -260,6 +260,30 @@ Draft → Live is **Publish**. Live ↔ Hidden is Hide and Show. Any state → D
 
 **Fill an area:** drag a box on the map and choose Wayposts or spawn spots and a spacing. The server suggests points inside the box and the city border, from the same safe public points the drop places use, at that spacing and away from existing places, one per free cell for Wayposts. The map fills in names (bracket-numbered where they repeat) and spot habitats. The admin removes any they don't want, then saves the rest as drafts in one Activity row (one Undo removes them all). "Publish all drafts" in the panel makes them live.
 
+## R3 City Hunts (Roy started it, 2026-12-03)
+
+Part 3 with two decisions Roy made when R3 started:
+
+- **The editor is on the admin city map**, in a hunt mode, using the same popup (bottom sheet on phones), drag to move, Cancel / Save and unsaved prompt as Wayposts and Landmarks.
+- **Edits to a hunt players already use apply from the next run.** Admins can always edit a City Hunt, including Xinyi, Senado and HKUST. A player who is mid-run keeps the quests, time limit and reward their run started with. The change applies when their next run starts (the daily reset or a fresh start). This replaces "edits after the first player joins lock the route" for City Hunts; private hunts keep their lock.
+
+**Hunts page.** A third tab, **City Hunts**, lists the chosen city's hunts: name, state, Landmark, quest count, players today and finishes. **New City Hunt** and tapping a row open the city map in hunt mode.
+
+**Hunt mode on the city map.** The other layers stay visible but faint and can't be picked. The hunt shows its area circle, Landmark (model and seal), the Keeper and its numbered quest pins. The popup has the hunt's name at the top, Cancel and Save at the top right, and four sections:
+
+1. **Landmark**: the hunt's Landmark; **Change** lets you tap another Landmark on the map. A new hunt starts by tapping one.
+2. **Area and Keeper**: the circle starts at 1 km around the Landmark. Drag its middle to move it and its edge handle to resize (300 m to 3 km). Drag the Keeper to move him; his meeting spot name fills in from the tiles and can be changed.
+3. **Quests**: the numbered list from the private hunt quest editor with the five types. ＋ Quest, then tap the map for arrive and catch, or pick a located question from the bank (faint pins inside the area) for question and price. The landmark quest is always the hunt's Landmark. Drag pins to move them; drag rows to reorder.
+4. **Settings**: names (default 「<地區>城市定向」 / "<Area> City Hunt"), time limit (60 minutes), reward (300 XP, 5 Gold Wax Balls, repeat 50 XP), open from (today) and open until (open daily by default).
+
+**States.** **Draft** (admin only, not on Journey) → **Staff only** (on Journey for admin members only, with a 「僅限工作人員」 / "Staff only" tag) → **Live** (everyone). A new hunt saves as a Draft or straight to Staff only. **Publish** makes it Live and is refused if another Live hunt in the city is open on the same dates. A Live hunt can go back to Staff only. **Delete** is only for hunts that were never Live. Every save and state change is one Activity row with Undo.
+
+**Funnel.** The popup's top shows, since the hunt was first Live (Staff only runs don't count): players who joined → checked in → finished each quest (one bar per quest, in order) → finished, plus the median finish time. The quest with the biggest drop is marked.
+
+**Reset my run.** Staff see **Reset my run** in the popup: it clears their own progress on that hunt so they can walk it again. Their stamp and once-only reward stay.
+
+**Not in R3:** the stamp picker (new hunts use the default City Hunt stamp), Move here and the other field tools, and private hunt monitoring (R6).
+
 ## Release plan (Roy approved the plan and demo, 2026-11-23)
 
 Roy asked for releases small enough to have few bugs but not so small they're slow. The last big combined release took days of stop-and-fix. So the map builder ships as **six releases, one at a time**, each a single slice that can be checked in about an hour:
