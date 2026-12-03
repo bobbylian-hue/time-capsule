@@ -52,7 +52,9 @@ function Row({ row, first, onUndone }: { row: ActivityRow; first: boolean; onUnd
     try { await adminEdit.undo(row.id, null); onUndone?.(); } catch (e) { setError(a.error[(e as Error)?.message] ?? a.error.failed); } finally { setBusy(false); }
   };
   // A status change (R1.5) reads by the status the places moved to.
-  const status = row.action.endsWith(".status") ? (row.after as { status?: string } | null)?.status : null;
+  // A City Hunt's snapshot keeps its status under hunt.
+  const after = row.after as { status?: string; hunt?: { status?: string } } | null;
+  const status = row.action.endsWith(".status") ? after?.status ?? after?.hunt?.status : null;
   // R2 logs every Landmark change as landmark.set and a new Landmark as waypost.add; the kinds before and after tell them apart.
   const kind = (v: unknown) => (v as { kind?: string } | null)?.kind;
   const key = row.action === "landmark.set" ? (kind(row.before) === "common" ? "landmark.make" : "landmark.edit")

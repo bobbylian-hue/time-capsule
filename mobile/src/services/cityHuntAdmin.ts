@@ -2,6 +2,7 @@
 // Every call goes to a server function that checks the role and logs the change; the sample lets the screens be
 // built and checked before the backend is live.
 import { ADMIN_SAMPLE, rpc } from "./admin";
+import { onSampleUndo, sampleLog } from "./adminSample";
 import { distanceMeters } from "./data";
 
 /** Turn on once Codex's R3 functions are live. */
@@ -127,6 +128,22 @@ const LANDMARK_NAMES: Record<string, { zh: string; en: string }> = {
   "lm-hkust": { zh: "科大日晷", en: "HKUST Sundial" }, "lm-clock": { zh: "尖沙咀鐘樓", en: "TST Clock Tower" }, "lm-merlion": { zh: "魚尾獅", en: "Merlion" },
 };
 let hunts = SAMPLE;
+/** What Activity keeps, shaped like the server's: the hunt with its status under hunt. */
+const snap = (h: CityHunt | undefined) => h ? { hunt: { ...h, quests: undefined, funnel: undefined }, quests: h.quests, was_live: h.was_live } : null;
+const logHunt = (action: string, before: CityHunt | undefined, after: CityHunt | undefined) => {
+  const h = (after ?? before)!;
+  sampleLog({ action, target_type: "city_hunt", target_id: h.id, target_label: h.name_en, before: snap(before), after: snap(after), note: null });
+};
+onSampleUndo("city_hunt", (row) => {
+  if (!["city_hunt.save", "city_hunt.status", "city_hunt.delete"].includes(row.action)) fail("not_undoable");
+  const before = row.before as ReturnType<typeof snap>;
+  const now = hunts.find((h) => h.id === row.target_id);
+  if (!before) { hunts = hunts.filter((h) => h.id !== row.target_id); return; }
+  // Once a hunt has been Live it stays counted as having been Live.
+  const back: CityHunt = { ...(before.hunt as unknown as CityHunt), quests: before.quests, funnel: now?.funnel ?? null, was_live: before.was_live || !!now?.was_live };
+  if (back.status === "live" && hunts.some((x) => x.id !== back.id && x.region === back.region && x.status === "live")) fail("live_overlap");
+  hunts = now ? hunts.map((h) => h.id === back.id ? back : h) : [...hunts, back];
+});
 const rowOf = (h: CityHunt): CityHuntRow => ({ id: h.id, name_zh: h.name_zh, name_en: h.name_en, status: h.status,
   landmark: { id: h.landmark_id, name_zh: LANDMARK_NAMES[h.landmark_id]?.zh ?? h.landmark_id, name_en: LANDMARK_NAMES[h.landmark_id]?.en ?? h.landmark_id },
   quest_count: h.quests.length, players_today: h.status === "live" ? Math.round((h.funnel?.joined ?? 0) / 6) : 0, finishes: h.funnel?.finished ?? 0,
@@ -142,7 +159,9 @@ const sample = {
     const quests = d.quests.map((x, i) => ({ ...x, ordinal: i + 1, id: x.id ?? `q-new-${Date.now()}-${i}` }));
     const next: CityHunt = { ...d, id, region, quests, status: status ?? old?.status ?? "draft", was_live: old?.was_live ?? false,
       funnel: old?.funnel ? { ...old.funnel, quests: quests.map((x) => old.funnel!.quests.find((f) => f.id === x.id) ?? { id: x.id!, done: 0 }) } : null };
+    if (next.status === "live" && hunts.some((x) => x.id !== id && x.region === region && x.status === "live")) fail("live_overlap");
     hunts = old ? hunts.map((h) => h.id === id ? next : h) : [...hunts, next];
+    logHunt("city_hunt.save", old, next);
     return next;
   },
   setStatus: async (id: string, status: HuntStatus) => {
@@ -151,6 +170,7 @@ const sample = {
     if (status === "live" && hunts.some((x) => x.id !== id && x.region === h.region && x.status === "live")) fail("live_overlap");
     const next = { ...h, status, was_live: h.was_live || status === "live", funnel: h.funnel ?? (status === "live" ? { joined: 0, checked_in: 0, quests: h.quests.map((x) => ({ id: x.id!, done: 0 })), finished: 0, median_s: null } : null) };
     hunts = hunts.map((x) => x.id === id ? next : x);
+    logHunt("city_hunt.status", h, next);
     return next;
   },
   remove: async (id: string) => {
@@ -158,6 +178,11 @@ const sample = {
     const h = hunts.find((x) => x.id === id) ?? fail("not_found");
     if (h.was_live) fail("was_live");
     hunts = hunts.filter((x) => x.id !== id);
+    logHunt("city_hunt.delete", h, undefined);
   },
-  resetMine: (_id: string) => pause(undefined),
+  resetMine: async (id: string) => {
+    await pause(null);
+    const h = hunts.find((x) => x.id === id) ?? fail("not_found");
+    sampleLog({ action: "city_hunt.reset_mine", target_type: "city_hunt", target_id: id, target_label: h.name_en, before: null, after: null, note: null });
+  },
 };
