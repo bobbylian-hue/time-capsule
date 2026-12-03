@@ -28,6 +28,7 @@ import { EditSheet, useSheetActions, type SheetActions } from "./EditSheet";
 import { useCityHuntText } from "./cityHuntStrings";
 import { huntTone } from "./CityHuntList";
 import { useAdminText } from "./strings";
+import { MapSearch } from "./MapSearch";
 import { AButton, Choice, Failed, Field, Loading, Notice, Pill, Stepper, useWide } from "./ui";
 
 type Ask = (lat: number, lng: number) => Promise<MapNames>;
@@ -194,7 +195,8 @@ function Editor({ map, hunt, onReload }: { map: CityMap; hunt: CityHunt | null; 
   const monuments = useMemo(() => paintMonuments(landmarks.map((w) => placedMonument({ ...w, monument: w.landmark ? w.landmark.monument : undefined }))
     .filter((m): m is NonNullable<typeof m> => !!m).map((m) => ({ ...m, ghost: m.id !== form?.landmark_id && placing?.kind !== "landmark" }))), [landmarks, form?.landmark_id, placing]);
   const route = useMemo(() => form ? [form.keeper, ...form.quests.map((q) => ({ lat: q.lat, lng: q.lng })), form.keeper] : undefined, [form]);
-  const state = useMemo(() => ({ you: null, reach: 0, pins, monuments, route, area: form?.area ?? null }), [pins, monuments, route, form?.area]);
+  const [mark, setMark] = useState<{ lat: number; lng: number } | null>(null);
+  const state = useMemo(() => ({ you: null, reach: 0, pins, monuments, route, area: form?.area ?? null, mark }), [pins, monuments, route, form?.area, mark]);
 
   const back = () => router.replace(`/admin/hunts?tab=city&region=${map.region.id}` as any);
   const problems = form ? huntProblems(form) : [];
@@ -326,6 +328,9 @@ function Editor({ map, hunt, onReload }: { map: CityMap; hunt: CityHunt | null; 
     <LiveMap ref={ref} html={html} state={state} onSelect={select} onTap={(lat, lng) => void tap(lat, lng)}
       onNames={(m) => asks.current.get(m.seq)?.({ names: m.names, area: m.area as MapNames["area"], habitat: (m.habitat ?? null) as MapNames["habitat"], same: m.same })}
       onBuilder={(m) => { if (m.type === "drag") void dropped(m.id, { lat: m.lat, lng: m.lng }); }} />
+    <View style={{ position: "absolute", top: spacing.md, right: spacing.md, left: wide ? 432 : spacing.md, alignItems: "flex-end" }} pointerEvents="box-none">
+      <MapSearch near={map.region.center} onFound={(p) => { setMark(p); ref.current?.fit([p]); }} onClear={() => setMark(null)} />
+    </View>
     {sheet}
   </View>;
 }

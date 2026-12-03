@@ -4,6 +4,11 @@ import type { AreaKind } from "../../services/mapBuilder";
 
 const strings = {
   zh: {
+    search: "搜尋地址、地點、座標或 Google 地圖連結",
+    searchNone: "找不到。試試英文地址，或貼上座標或 Google 地圖連結。",
+    searchShort: "短連結讀不到位置。先在瀏覽器打開它，再複製網址列的完整連結。",
+    searchFailed: "搜尋沒有成功，再試一次。",
+    searchClear: "清除搜尋",
     grid: "格子",
     gridNote: "格子約 70 米一格，像 Niantic 的第 17 級，只是參考，不是規定。有顏色的格子已經有 Waypost 或地標。",
     border: "邊界",
@@ -116,6 +121,11 @@ const strings = {
     } as Record<string, string>,
   },
   en: {
+    search: "Search an address, place, coordinates or Google Maps link",
+    searchNone: "Nothing found. Try the English address, or paste coordinates or a Google Maps link.",
+    searchShort: "A short link doesn't include the place. Open it in the browser, then copy the full link from the address bar.",
+    searchFailed: "Search didn't work. Try again.",
+    searchClear: "Clear search",
     grid: "Grid",
     gridNote: "Cells of about 70 m, like Niantic's level 17. A guide, not a rule. Shaded cells already have a Waypost or Landmark.",
     border: "Border",
