@@ -2,7 +2,7 @@
 // Counts and vessel sets follow what is live; pin positions are scattered around each city and are not
 // real Wayposts. Changes made here last until the page reloads.
 import type {
-  ActivityRow, AdminRole, CityMap, Habitat, LandmarkSettings, MapSpot, MapWaypost, PlaceStatus, Member, Person, QueueItem, QueueKind, Rarity, Region, Scene, SpawnChange, SpawnPlace,
+  ActivityRow, AdminRole, CityMap, Habitat, LandmarkSettings, MapSpot, MapWaypost, PlaceStatus, Member, Organizer, Person, QueueItem, QueueKind, Rarity, Region, Scene, SpawnChange, SpawnPlace,
   SpawnPreview, SpawnRule, Spawning, WaveCapsule, WaveConfig, WaypostCheck,
 } from "./admin";
 import { STARTER_VESSELS } from "./vesselAccess";
@@ -252,8 +252,13 @@ function reached(c: SpawnChange, list: SpawnRule[]) {
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
 
 let members: Member[] = [
-  { ...ROY, email: "roy@example.com", role: "owner", added_by: null, added_at: "2026-11-15T09:00:00Z" },
-  { ...MEI, email: "mei@example.com", role: "moderator", added_by: "Roy", added_at: "2026-11-15T09:30:00Z" },
+  { ...ROY, email: "roy@example.com", role: "owner", added_by: null, added_at: "2026-11-15T09:00:00Z", test_walk: true },
+  { ...KAI, email: "kai@example.com", role: "admin", added_by: "Roy", added_at: "2026-11-15T09:20:00Z", test_walk: false },
+  { ...MEI, email: "mei@example.com", role: "moderator", added_by: "Roy", added_at: "2026-11-15T09:30:00Z", test_walk: false },
+];
+let organizers: Organizer[] = [
+  { ...ROY, email: "roy@example.com", hunts: 2, added_by: null, added_at: null },
+  { ...PEOPLE[4], email: "joyce@taipa-events.mo", hunts: 1, added_by: "Roy", added_at: "2026-11-20T03:00:00Z" },
 ];
 let queue: QueueItem[] = [
   { kind: "public_capsule_report", id: "cap-1", title: "給路過的人", preview: "這座公園以前有一棵很大的樹，我們在下面說好十年後再來。如果你看到這封信，替我看看它還在不在。",
@@ -366,12 +371,36 @@ export const sample = {
     log({ action: "member.role", target_type: "member", target_id: user, target_label: m.name, before: { role: m.role }, after: { role }, note: null });
     await pause(null);
   },
+  setTestWalk: async (user: string, on: boolean) => {
+    await pause(null);
+    const m = members.find((x) => x.id === user);
+    if (!m || m.role !== "admin") throw new Error("forbidden");
+    members = members.map((x) => x.id === user ? { ...x, test_walk: on } : x);
+    log({ action: "member.test_walk", target_type: "member", target_id: user, target_label: m.name, before: { test_walk: !on }, after: { test_walk: on }, note: null });
+  },
   removeMember: async (user: string) => {
     const m = members.find((x) => x.id === user);
     if (!m) throw new Error("not_found");
     if (m.role === "owner" && members.filter((x) => x.role === "owner").length === 1) throw new Error("last_owner");
     members = members.filter((x) => x.id !== user);
     log({ action: "member.remove", target_type: "member", target_id: user, target_label: m.name, before: { role: m.role }, after: null, note: null });
+    await pause(null);
+  },
+  organizers: () => pause(organizers),
+  addOrganizer: async (email: string) => {
+    const clean = email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean)) throw new Error("not_found");
+    if (organizers.some((o) => o.email === clean)) throw new Error("already_organizer");
+    const person: Organizer = { ...PEOPLE[1], id: `sample-org-${clean}`, name: clean.split("@")[0], email: clean, hunts: 0, added_by: "Roy", added_at: new Date().toISOString() };
+    organizers = [...organizers, person];
+    log({ action: "organizer.add", target_type: "organizer", target_id: person.id, target_label: person.name, before: null, after: { organizer: true }, note: null });
+    await pause(null);
+  },
+  removeOrganizer: async (user: string) => {
+    const o = organizers.find((x) => x.id === user);
+    if (!o) throw new Error("not_found");
+    organizers = organizers.filter((x) => x.id !== user);
+    log({ action: "organizer.remove", target_type: "organizer", target_id: user, target_label: o.name, before: { organizer: true }, after: { organizer: false }, note: null });
     await pause(null);
   },
   activity: (before?: number) => pause(activity.filter((a) => before == null || a.id < before)),
@@ -611,8 +640,17 @@ export const sample = {
     return activity[0]?.id ?? null;
   },
   undo: async (actionId: number, note: string | null) => {
-    canEdit();
     const row = activity.find((r) => r.id === actionId) ?? fail("not_found");
+    if (["member.test_walk", "organizer.add", "organizer.remove"].includes(row.action)) {
+      if (viewAs !== "owner") fail("forbidden");
+      if (activity.some((r) => r.id > actionId && r.target_id === row.target_id && r.target_type === row.target_type)) fail("stale");
+      if (row.action === "member.test_walk") members = members.map((m) => m.id === row.target_id ? { ...m, test_walk: !!(row.before as any)?.test_walk } : m);
+      else if (row.action === "organizer.add") organizers = organizers.filter((o) => o.id !== row.target_id);
+      else organizers = [...organizers, { ...PEOPLE[1], id: row.target_id, name: row.target_label, email: `${row.target_label}@example.com`, hunts: 0, added_by: "Roy", added_at: new Date().toISOString() }];
+      log({ action: "undo", target_type: row.target_type, target_id: row.target_id, target_label: row.target_label, before: row.after, after: row.before, note });
+      return pause(undefined);
+    }
+    canEdit();
     if (!/^(waypost|spot|spawn|config|landmark)\./.test(row.action)) fail("not_undoable");
     if (activity.some((r) => r.id > actionId && r.target_id === row.target_id && r.target_type === row.target_type)) fail("stale");
     const before = row.before as any;
