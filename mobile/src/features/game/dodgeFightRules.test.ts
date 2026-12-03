@@ -358,6 +358,27 @@ describe("troops and lanes (F1)", () => {
     expect(sawTriple).toBe(true);
   });
 
+  it("keeps Journey crabs on single aimed shots after the capsule falls", () => {
+    // Rolls: 2 crabs, then a mix of turn and attack rolls. Odd rounds leave one crab alone, even rounds leave both.
+    const rolls = [.9, .1, .05, .5, .02, .7, .15, .95, .3];
+    for (let round = 0; round < 8; round++) {
+      const fight = troopFight("rare", [...rolls.slice(round), ...rolls.slice(0, round)].map((r, i) => i === 0 ? .9 : r));
+      expect(fight.enemies).toHaveLength(3);
+      const fallen = round % 2 ? [fight.enemies[0], fight.enemies[2]] : [fight.enemies[0]];
+      fallen.forEach((enemy) => { enemy.hp = 0; enemy.diedAt = 0; });
+      let shots = 0;
+      for (let t = 0; t < 30 && !fight.end; t += .01) {
+        fight.lives = 3;
+        const before = fight.shots.length;
+        fight.advance(.01);
+        expect(fight.attack).toBeNull();
+        fight.shots.forEach((shot) => { expect(shot.kind).toBe("shot"); expect(shot.lanes).toHaveLength(1); });
+        if (fight.shots.length > before) shots++;
+      }
+      expect(shots).toBeGreaterThan(5);
+    }
+  });
+
   it("drops a queued capsule turn when the capsule falls first", () => {
     const fight = troopFight("rare", [.9, .1]);
     expect(fight.enemies).toHaveLength(3);

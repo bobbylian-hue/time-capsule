@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DodgeFight, HEAL, POISON, SHIELD_HP, SUMMON_AT, elite, crab, FIRST_THROW, FLIGHT, FIRE } from "./dodgeFightRules";
+import { CRAB_HP, DodgeFight, HEAL, POISON, SHIELD_HP, SUMMON_AT, elite, crab, FIRST_THROW, FLIGHT, FIRE } from "./dodgeFightRules";
 import { BLUE_HP, DUNGEON_LIVES, dungeonStage, PAIR_HP, YELLOW_HP } from "./dungeon";
 
 const stock = { wax: 0, gold: 0 };
@@ -57,7 +57,7 @@ describe("dungeon stages (F2)", () => {
     const fight = fightWith([elite("rooster", 1, ["summon"], BLUE_HP)]);
     calm(fight, SUMMON_AT + .05);
     expect(fight.enemies.filter((e) => e.kind === "crab")).toHaveLength(2);
-    expect(fight.maxHp).toBe(BLUE_HP + 6);
+    expect(fight.maxHp).toBe(BLUE_HP + 2 * CRAB_HP);
     calm(fight, 5);
     expect(fight.enemies).toHaveLength(3);
     const crowded = fightWith([elite("rooster", 2, ["summon", "heal"], YELLOW_HP), crab(0, "near", 3)]);

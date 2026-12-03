@@ -152,6 +152,11 @@ export function FightBoss({ width, height, motion, reduced, vessel, troop, at = 
     const px = 4 + 5 * k;
     return { filter: `drop-shadow(0 0 ${px.toFixed(1)}px ${colors.glow}) drop-shadow(0 0 ${(px / 2).toFixed(1)}px ${colors.glow})` } as object;
   });
+  // Haste: three short speed lines trailing on the left, drifting a little. Kept quiet on purpose (Roy, 2026-12-04).
+  const streaks = useAnimatedStyle(() => {
+    const k = reduced ? 0 : (motion.value.now * 2.4) % 1;
+    return { opacity: .75 - .35 * k, transform: [{ translateX: -k * size * .06 }] };
+  });
   const healing = useAnimatedStyle(() => {
     const t = (motion.value.now - healAt) / HEAL.pulse;
     const pulse = t < 0 || t > 1 ? 0 : t < .35 ? t / .35 : 1 - (t - .35) / .65;
@@ -172,8 +177,10 @@ export function FightBoss({ width, height, motion, reduced, vessel, troop, at = 
         {colors && Platform.OS !== "web" && <Animated.View style={[{ position: "absolute", top: "-14%", left: "-14%", width: "128%", height: "128%" }, halo]}>
           <Halo color={colors.glow} id={`halo-${tier}-${Math.round(at.x * 100)}`} /></Animated.View>}
         <Animated.View style={[{ position: "absolute", top: "-10%", left: "-10%", width: "120%", height: "120%" }, glow]}><Glow warning /></Animated.View>
-        {haste && source && <Image source={source} resizeMode="contain" style={[styles.layer, { tintColor: C.wax, opacity: .42,
-          transform: [{ translateX: -size * .13 }, { translateY: size * .03 }, { skewX: "-13deg" }] }]} />}
+        {haste && <Animated.View style={[StyleSheet.absoluteFill, streaks]}>
+          {[[.34, .16], [.5, .24], [.66, .16]].map(([top, long]) => <View key={top} style={[styles.streak,
+            { top: size * top, left: size * (.22 - long), width: size * long, height: Math.max(3, size * .025) }]} />)}
+        </Animated.View>}
         {source && <Animated.View style={[StyleSheet.absoluteFill, outline]}><Image source={source} style={styles.layer} resizeMode="contain" /></Animated.View>}
         {colors && source && <Image source={source} style={[styles.layer, { tintColor: colors.tint, opacity: .4 }]} resizeMode="contain" />}
         {colors && source && <Animated.Image source={source} style={[styles.layer, { tintColor: "#51DB91" }, healing]} resizeMode="contain" />}
@@ -431,6 +438,7 @@ const styles = StyleSheet.create({
     textShadowColor: C.plum, textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6 },
   praise: { position: "absolute", width: "100%", textAlign: "center", fontFamily: serif, fontSize: 28, fontWeight: "700",
     textShadowColor: "rgba(255,255,255,.95)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 },
+  streak: { position: "absolute", borderRadius: 3, backgroundColor: "rgba(255,255,255,.85)" },
   hurt: { position: "absolute", left: 0, top: 0, textAlign: "center", fontFamily: serif, fontSize: 22, fontWeight: "700", color: C.wax,
     textShadowColor: "rgba(255,255,255,.95)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 },
 });

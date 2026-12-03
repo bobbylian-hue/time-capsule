@@ -7,9 +7,10 @@ export const DUNGEON_STAGES = 3;
 export const DUNGEON_LIVES = 6;
 export const BLUE_HP = 14;
 export const YELLOW_HP = 21;
-export const PAIR_HP = 7;
+/** Easier troops (Roy, 2026-12-04): a ball only hits what is in front of you. */
+export const PAIR_HP = 5;
 /** Formation troops by row: the nearer row has less health. */
-export const FORMATION_HP: Record<Row, number> = { near: 5, far: 6 };
+export const FORMATION_HP: Record<Row, number> = { near: 3, far: 4 };
 
 function pick<T>(items: readonly T[], count: number, random: () => number): T[] {
   const pool = [...items];

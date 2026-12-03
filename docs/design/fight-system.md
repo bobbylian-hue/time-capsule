@@ -47,7 +47,7 @@ City Hunt and private hunt catch quests count Journey catches, so they get troop
 ### Who shoots
 
 - **A lone enemy, an elite or a raid boss** uses the full attack table from `dodge-fight.md`: shot, double, wave and the all-lanes triple. The triple caps and its last-life rule are unchanged. An elite only starts an attack when nothing else is in the air.
-- **A group of 2–3 ordinary troops takes turns.** Each fires one aimed shot from its own spot: 0.85 s warning, 0.7 s flight, and the next shot 0.95–1.45 s later. Now and then one fires a wave instead (22%, only when nothing else is in the air). **At most 2 lanes are under fire at once**, so there is always an escape. With an elite on the field, the elite takes about half the turns (65% when picked as the source).
+- **A group of 2–3 ordinary troops takes turns.** Each fires one aimed shot from its own spot: 0.85 s warning, 0.7 s flight, and the next shot 0.95–1.45 s later. In a dungeon stage, a group with no elite now and then fires a wave instead (22%, only when nothing else is in the air), and a troop left alone uses the full table. On Journey, crabs only ever fire single aimed shots, also after the capsule falls. **At most 2 lanes are under fire at once**, so there is always an escape. With an elite on the field, the elite takes about half the turns (65% when picked as the source).
 - In a troop fight on Journey, the **capsule leads** and uses the full table, including its rare triple. Its crabs only add single aimed shots, under the same 2-lane limit. The 2-lane limit is about stacking: the capsule only attacks when nothing else is in the air, and no crab fires during a capsule double, wave or triple. So the triple is still the one approved "brace" moment (at most once per fight, never on the last life), and it never comes on top of crab shots.
 - The warnings (「← 閃開 →」, 「↑ 往上跳！」, 「撐住！」), reticle, striped band, spikes, throw pose and lob are the approved ones and are not restyled.
 
@@ -72,7 +72,7 @@ City Hunt and private hunt catch quests count Journey catches, so they get troop
 | Poison | A green patch warns on a lane, then a pool stays there. Standing in it costs a life | First at 2.9 s, then every 5.6 s when the area is free. Warning 0.83 s, pool lasts 2.45 s. The next normal attack waits at least 0.35 s after a pool appears |
 | Shield | A glass bubble around the elite that cracks and pops | Soaks 4 damage. The hit that breaks it spends all its damage on the bubble |
 | Summon | Up to 2 crabs drop into free spots | Once, at 2.45 s. The field never goes above 3 enemies |
-| Haste | Faster warnings and shots, with a speed shimmer on the vessel | Warning and flight ×0.72, gap after the warning ×0.65 |
+| Haste | Faster warnings and shots, with three short white speed lines trailing the vessel (Roy turned down the red copy, 2026-12-04) | Warning and flight ×0.72, gap after the warning ×0.65 |
 | Heal | A green pulse; the health bar climbs back | Up to +2 HP every 3.8 s, never above max. The pulse lasts 0.62 s |
 
 ## Gates (dungeon and raid)
@@ -154,7 +154,7 @@ Balls are still spent one per throw on Journey and Landmarks. Balls created by a
 ## Art Codex still needs to draw
 
 - **More generic troops** after the Wax Crab (2–3 for variety), each with a crack layer, in the crab's style. Merge PR #228 first.
-- **Skill effects:** the poison pool, the shield bubble (whole and cracking), the heal pulse and the haste shimmer. The demo draws these in CSS; they can stay code-drawn if Roy prefers.
+- **Skill effects:** the poison pool, the shield bubble (whole and cracking), the heal pulse and the haste speed lines. The demo draws these in CSS; they can stay code-drawn if Roy prefers.
 - **Five card icons** for the badges (Homing, Frequent Hit, Hard Hit, Restore, Shield), and the card frame (navy face, brass frame) if it isn't code-drawn.
 - **Gate glass:** the two glass panes in their frames, if they aren't code-drawn.
 - All of this follows `design/art/STYLE.md`.

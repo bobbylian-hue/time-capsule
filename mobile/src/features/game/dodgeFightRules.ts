@@ -222,11 +222,15 @@ export class DodgeFight {
   private nextPoison: number = POISON.first;
   private nextHeal: number = HEAL.every;
   private summoned = false;
+  /** Dungeon stages (F2) use the group rules: a lone troop uses the full table, and crabs alone now and then fire a wave.
+   * A Journey troop fight keeps F1's rule: crabs only ever fire single aimed shots, even after the capsule falls. */
+  private readonly dungeon: boolean;
 
   constructor(readonly mode: FightMode, private readonly rarity: Rarity, stock: BallStock,
     private readonly random = Math.random, remote?: { health: number; maxHealth: number; seconds?: number }, troops = false, setup?: FightSetup) {
     // A hosted attempt brings its own length (admin sets 60–600 s per Landmark); 150 s is only the local default.
     this.timer = remote?.seconds ?? LANDMARK_SECONDS;
+    this.dungeon = !!setup;
     if (setup) {
       this.enemies = setup.enemies;
       this.maxHp = setup.enemies.reduce((sum, enemy) => sum + enemy.max, 0);
@@ -338,7 +342,7 @@ export class DodgeFight {
     const alive = this.enemies.map((enemy, i) => enemy.hp > 0 ? i : -1).filter((i) => i >= 0);
     if (!alive.length) return;
     const busy = !!this.attack || this.shots.length > 0;
-    const full = alive.length === 1 ? alive : alive.filter((i) => this.enemies[i].full);
+    const full = this.dungeon && alive.length === 1 ? alive : alive.filter((i) => this.enemies[i].full);
     const troops = alive.filter((i) => !full.includes(i));
     if (!troops.length) {
       if (!busy) this.announceAttack(full[0]);
@@ -348,7 +352,7 @@ export class DodgeFight {
     if (this.turn === "full" && !full.length) this.turn = null;
     if (this.turn === null) {
       const share = full.length ? (this.enemies[full[0]].tier > 0 ? .65 : .5) : 0;
-      this.turn = full.length && this.random() < share ? "full" : !full.length && this.random() < .22 ? "wave" : "shot";
+      this.turn = full.length && this.random() < share ? "full" : this.dungeon && !full.length && this.random() < .22 ? "wave" : "shot";
     }
     if (this.turn !== "shot") {
       if (busy) return;
