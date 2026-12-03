@@ -41,7 +41,8 @@ City Hunt and private hunt catch quests count Journey catches, so they get troop
 - **Generic troops** are the ordinary enemies. The **Wax Crab** is the first (`public/art/game/troops/wax-crab.webp` plus its crack layer, draft PR #228). Codex will draw more later.
 - **Named vessels** (bubble tea, egg tart, rooster…) are the Corrupted Capsules themselves and the elites. Players tell them apart from troops at a glance.
 - **Cracks** show on capsules, troops, elites and bosses, and grow as health drops. Never on UI such as gates.
-- **Troop health:** a summoned or minion crab has 3 HP. A crab in a dungeon pair has 7 HP. Formation troops have 4 / 5 / 6 HP by row (from the demo).
+- **Troop health:** a summoned or minion crab has 2 HP. A crab in a dungeon pair has 5 HP. Formation troops have 3 HP in the near row and 4 in the far row. Roy asked for easier troops on 2026-12-04, because a ball only hits what is in front of you and every extra enemy costs time to line up; the demo's 3 / 7 / 4–6 were too slow. A Journey fight's total health is unchanged: the capsule keeps what the crabs don't take.
+- **Health bars** under placed enemies are about half the enemy's width (Roy, 2026-12-04). The lone Landmark capsule keeps its DF3 bar.
 
 ### Who shoots
 

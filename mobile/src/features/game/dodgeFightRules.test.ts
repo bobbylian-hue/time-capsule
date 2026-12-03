@@ -286,7 +286,7 @@ describe("troops and lanes (F1)", () => {
     expect([.39, .79, .81].map((roll) => crabCount("uncommon", roll))).toEqual([0, 1, 2]);
     expect([.29, .59, .61].map((roll) => crabCount("rare", roll))).toEqual([0, 1, 2]);
     const field = lineUp(14, { rarity: "rare", random: () => .9 });
-    expect(field.map((enemy) => [enemy.kind, enemy.lane, enemy.hp])).toEqual([["leader", 1, 8], ["crab", 0, CRAB_HP], ["crab", 2, CRAB_HP]]);
+    expect(field.map((enemy) => [enemy.kind, enemy.lane, enemy.hp])).toEqual([["leader", 1, 14 - 2 * CRAB_HP], ["crab", 0, CRAB_HP], ["crab", 2, CRAB_HP]]);
     expect(field.reduce((sum, enemy) => sum + enemy.hp, 0)).toBe(14);
     expect(lineUp(10, null)).toMatchObject([{ kind: "leader", wide: true, hp: 10 }]);
   });
@@ -323,7 +323,7 @@ describe("troops and lanes (F1)", () => {
     calm(fight, 2);
     expect(fight.hp).toBe(0);
     expect(fight.end).toBe("won");
-    expect(fight.used.wax).toBe(3);
+    expect(fight.used.wax).toBe(CRAB_HP);
   });
 
   it("lets crabs take turns with the capsule and never puts more than 2 lanes under fire", () => {

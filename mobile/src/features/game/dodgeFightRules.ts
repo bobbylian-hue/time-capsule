@@ -27,7 +27,8 @@ export const LONE_SIZE = .46;
 export const ROW_SIZE = { near: .38, far: .34 } as const;
 /** The size of the one capsule in fights without troops (Landmark, Today's Hunt), unchanged from DF3. */
 export const BOSS_SIZE = .36;
-export const CRAB_HP = 3;
+/** A minion crab is quick to break: a ball only hits what is in front of you, so each extra enemy costs time to line up. */
+export const CRAB_HP = 2;
 export type Row = keyof typeof ROW_Y;
 export type Enemy = {
   kind: "leader" | "crab";
