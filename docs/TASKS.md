@@ -2,6 +2,8 @@ CE1 Macau correction (2026-11-20): PR #166 merged as `1ef5d61` after CI 44426566
 
 # Task board
 
+Map Builder R6 — draft for Claude’s review on top of released R5. [Implementation and review](review/map-builder-r6.md). The migration is held and the production switch is off.
+
 Expired private-hunt extension is live. [#263](https://github.com/royai202600-cyber/time-capsule/pull/263) explains refused saves and keeps the date picker in order. [#265](https://github.com/royai202600-cyber/time-capsule/pull/265) lets an organizer reset started players and save a future end while the hunt is published. Hosted migration `20261205081812` passed rollback coverage for quest edits, the existing lock and roles, Update and a new player joining and playing. Both languages passed signed-in 375 px production checks. All 145 fixture reference checks returned zero.
 
 Catch dungeons (D2) — [#249](https://github.com/royai202600-cyber/time-capsule/pull/249) passed the flag-off production check. Backend [#259](https://github.com/royai202600-cyber/time-capsule/pull/259) passed hosted rollback and local real-JWT checks, and migration `20261205014307` is live. Owner release `b726ebc` enabled the dungeon and wired the approved [#254](https://github.com/royai202600-cyber/time-capsule/pull/254) illustration to Catch pins. Follow-up `3dc68c7` hides the old City Hunt catch count. Production passed the three contexts at 375 and 1440 px in Traditional Chinese and English. Every run could retry after a loss, win in three stages and complete once with both ball balances still zero. All 143 fixture reference checks returned zero.
