@@ -393,7 +393,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
               const leader = enemy.kind === "leader";
               const share = enemy.hp / enemy.max;
               return <FightBoss key={i} {...scene} vessel={enemy.vessel ?? capsule.vessel} troop={leader ? undefined : gameArt.troops.waxCrab}
-                tier={enemy.tier} skills={enemy.skills} shield={enemy.shield} healAt={enemy.healAt} shieldHitAt={enemy.shieldHitAt}
+                tier={enemy.tier} skills={enemy.skills} shield={enemy.shield} shieldHitAt={enemy.shieldHitAt}
                 at={enemy.wide ? undefined : { x: enemyX(enemy), y: enemyY(enemy), size: enemy.size }} struck={fight.struck === i} diedAt={enemy.diedAt}
                 health={leader && submission !== "idle" ? Math.max(.16, share) : share}
                 warning={leader ? fight.attack : fight.shots.find((shot) => shot.from === i) ?? null} damage={fight.damage}

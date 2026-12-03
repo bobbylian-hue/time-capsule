@@ -112,7 +112,7 @@ Status: `todo` → `doing` → `review` (report sent to Claude) → `done`. Move
 
 ## Done
 
-- 2026-12-04 — Fight F2 is live. [#231](https://github.com/royai202600-cyber/time-capsule/pull/231) merged as `b64db5d` after CI `47199053646`. Verified Journey and the legacy catch with F2 off, then enabled F2 through `c38fd36`. The seeded Journey replay passed. Production verified 5 HP pairs, 3/4 HP formations, blue and yellow elites, white haste lines, carried lives and a single 10-point catch reward. No migration.
+- 2026-12-04 — Fight F2 is live. [#231](https://github.com/royai202600-cyber/time-capsule/pull/231) merged as `b64db5d` after CI `47199053646`. Verified Journey and the legacy catch with F2 off, then enabled F2 through `c38fd36`. The seeded Journey replay passed. Production verified 5 HP pairs, 3/4 HP formations, blue and yellow elites, white haste lines, carried lives and a single 10-point catch reward. The Heal skill was removed on 2026-12-04 in #236, leaving Poison, Shield, Summon and Haste. No migration.
 
 - 2026-12-04 — Fight F1 tune is live. [#234](https://github.com/royai202600-cyber/time-capsule/pull/234) merged as `bea665a` after CI `47197333370`. At 375 and 1440 px in Traditional Chinese and English, the hit 2 HP crab alone showed dust and −1. Total health, ball spending, win and loss settlement stayed the same. No migration.
 

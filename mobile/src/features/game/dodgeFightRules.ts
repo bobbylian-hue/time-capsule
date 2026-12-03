@@ -31,8 +31,9 @@ export const BOSS_SIZE = .36;
 export const CRAB_HP = 2;
 export type Row = keyof typeof ROW_Y;
 /** Elite skills (F2). Each shows in the fight itself, never as an icon. */
-export type Skill = "poison" | "shield" | "summon" | "haste" | "heal";
-export const SKILLS: readonly Skill[] = ["poison", "shield", "summon", "haste", "heal"];
+/** Heal was taken out: it made elites almost impossible to break (Roy, 2026-12-04). */
+export type Skill = "poison" | "shield" | "summon" | "haste";
+export const SKILLS: readonly Skill[] = ["poison", "shield", "summon", "haste"];
 /** 0 is an ordinary enemy; 1 a blue elite (1 skill); 2 a yellow elite (2 skills). */
 export type Tier = 0 | 1 | 2;
 export const SHIELD_HP = 4;
@@ -45,8 +46,7 @@ export type Enemy = {
   skills: Skill[];
   /** What's left of the shield bubble. */
   shield: number;
-  /** When the last heal pulse started, and when the bubble last took a hit (fight seconds). */
-  healAt: number;
+  /** When the bubble last took a hit (fight seconds). */
   shieldHitAt: number;
   /** Uses the full attack table. Ordinary troops in a group fire single aimed shots instead. */
   full: boolean;
@@ -72,7 +72,7 @@ export function crabCount(rarity: Rarity, roll: number) {
 }
 
 /** Who stands on the field. The fight's total health stays the same; each crab takes 3 of it and the capsule keeps the rest. */
-const NO_SKILLS = { tier: 0 as Tier, skills: [] as Skill[], shield: 0, healAt: -10, shieldHitAt: -10 };
+const NO_SKILLS = { tier: 0 as Tier, skills: [] as Skill[], shield: 0, shieldHitAt: -10 };
 export const crab = (lane: number, row: Row, hp: number): Enemy =>
   ({ kind: "crab", ...NO_SKILLS, skills: [], full: false, lane, row, size: ROW_SIZE[row], hp, max: hp, wide: false, diedAt: null });
 export const elite = (vessel: string, tier: 1 | 2, skills: Skill[], hp: number): Enemy =>
@@ -170,7 +170,6 @@ export type Flight = { at: number; x: number; ball: BallKind; target: number | n
 export type Pool = { lane: number; warnAt: number; at: number; end: number };
 export const POISON = { first: 2.9, every: 5.6, warning: .83, lasts: 2.45, gap: .35 } as const;
 export const HASTE = { speed: .72, gap: .65 } as const;
-export const HEAL = { every: 3.8, most: 2, pulse: .62 } as const;
 export const SUMMON_AT = 2.45;
 /** A fight set up from outside: a dungeon stage's line-up and the lives carried into it. */
 export type FightSetup = { enemies: Enemy[]; lives: number; maxLives: number };
@@ -193,7 +192,7 @@ export class DodgeFight {
   pools: Pool[] = [];
   lives = LIVES;
   readonly maxLives: number = LIVES;
-  /** Bumps on any change the screen must draw that hp, lives and attacks don't show (shield, heal, summon, pools). */
+  /** Bumps on any change the screen must draw that hp, lives and attacks don't show (shield, summon, pools). */
   version = 0;
   stock: BallStock;
   selected: BallKind = "wax";
@@ -220,7 +219,6 @@ export class DodgeFight {
   private turn: "full" | "wave" | "shot" | null = null;
   private crabTurn = 0;
   private nextPoison: number = POISON.first;
-  private nextHeal: number = HEAL.every;
   private summoned = false;
   /** Dungeon stages (F2) use the group rules: a lone troop uses the full table, and crabs alone now and then fire a wave.
    * A Journey troop fight keeps F1's rule: crabs only ever fire single aimed shots, even after the capsule falls. */
@@ -369,7 +367,7 @@ export class DodgeFight {
     this.nextAttackAt = now + .95 + this.random() * .5;
   }
 
-  /** Elite skills that run on their own clocks: summon once, heal now and then, poison pools when the air is clear. */
+  /** Elite skills that run on their own clocks: summon once, poison pools when the air is clear. */
   private useSkills() {
     const { now } = this.frame;
     for (const enemy of this.enemies) {
@@ -384,11 +382,6 @@ export class DodgeFight {
           this.maxHp += CRAB_HP;
         }
         this.version++;
-      }
-      if (enemy.skills.includes("heal") && now >= this.nextHeal) {
-        this.nextHeal += HEAL.every;
-        const gain = Math.min(HEAL.most, enemy.max - enemy.hp);
-        if (gain > 0) { enemy.hp += gain; enemy.healAt = now; this.version++; }
       }
       if (enemy.skills.includes("poison") && now >= this.nextPoison && !this.attack && !this.shots.length) {
         this.nextPoison = now + POISON.every;

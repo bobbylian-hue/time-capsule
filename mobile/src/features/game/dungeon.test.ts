@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CRAB_HP, DodgeFight, HEAL, POISON, SHIELD_HP, SUMMON_AT, elite, crab, FIRST_THROW, FLIGHT, FIRE } from "./dodgeFightRules";
+import { CRAB_HP, DodgeFight, POISON, SHIELD_HP, SKILLS, SUMMON_AT, elite, crab, FIRST_THROW, FLIGHT, FIRE } from "./dodgeFightRules";
 import { BLUE_HP, DUNGEON_LIVES, dungeonStage, PAIR_HP, YELLOW_HP } from "./dungeon";
 
 const stock = { wax: 0, gold: 0 };
@@ -60,19 +60,14 @@ describe("dungeon stages (F2)", () => {
     expect(fight.maxHp).toBe(BLUE_HP + 2 * CRAB_HP);
     calm(fight, 5);
     expect(fight.enemies).toHaveLength(3);
-    const crowded = fightWith([elite("rooster", 2, ["summon", "heal"], YELLOW_HP), crab(0, "near", 3)]);
+    const crowded = fightWith([elite("rooster", 2, ["summon", "poison"], YELLOW_HP), crab(0, "near", 3)]);
     calm(crowded, SUMMON_AT + .05);
     expect(crowded.enemies).toHaveLength(3);
   });
 
-  it("heal restores up to 2 every 3.8 s, never above max", () => {
-    const fight = fightWith([elite("rooster", 1, ["heal"], BLUE_HP)]);
-    fight.moveTo(0);
-    fight.enemies[0].hp = 11;
-    calm(fight, HEAL.every + .02);
-    expect(fight.enemies[0].hp).toBe(13);
-    calm(fight, HEAL.every);
-    expect(fight.enemies[0].hp).toBe(BLUE_HP);
+  it("elites never heal: Heal is not a skill", () => {
+    expect(SKILLS).not.toContain("heal" as never);
+    expect(SKILLS).toHaveLength(4);
   });
 
   it("poison leaves a pool that hurts while you stand in it", () => {
@@ -91,7 +86,7 @@ describe("dungeon stages (F2)", () => {
   });
 
   it("haste shortens warnings and shots", () => {
-    const plain = fightWith([elite("rooster", 1, ["heal"], BLUE_HP)]);
+    const plain = fightWith([elite("rooster", 1, ["summon"], BLUE_HP)]);
     const fast = fightWith([elite("rooster", 1, ["haste"], BLUE_HP)]);
     for (const f of [plain, fast]) { f.forcedAttacks = ["shot"]; for (let t = 0; t < 1.9 && !f.attack; t += .01) f.advance(.01); }
     expect(fast.attack!.warning).toBeCloseTo(plain.attack!.warning * .72);
