@@ -17,6 +17,10 @@ export type LivePin = { id: string; lat: number; lng: number; vessel: string; la
 export type LiveState = { you: { lat: number; lng: number } | null; heading?: number | null; portrait?: string | null; figure?: string | null; youLabel?: string | null; reach: number; pins: LivePin[];
   /** A dotted line through these points, in order (an ordered hunt's route in the quest editor). */
   route?: { lat: number; lng: number }[];
+  /** Map builder R3: a City Hunt's area, drawn as a circle. */
+  area?: { lat: number; lng: number; radius_m: number } | null;
+  /** Admin map search: where the found place is (a small wax-red dot). */
+  mark?: { lat: number; lng: number } | null;
   /** Map builder R2: the Landmarks' monuments to draw (monuments.ts paintMonuments); without it the built-in three show. */
   monuments?: import("./monuments").MonumentPaint };
 /** walk: the player's figure strolls to a spot inside the pickup circle (a picture only; the real position and the server's checks never change). */

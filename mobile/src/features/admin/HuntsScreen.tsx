@@ -1,6 +1,7 @@
 // Hunts in the admin: the question pool and each city's Today's Hunt calendar (HL-U5). One city at a time,
 // chosen like the rest of the admin from the cities the server lists.
 import React, { useState } from "react";
+import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { useLanguage } from "../../i18n";
 import { huntCity } from "../../services/adminHuntLoop";
@@ -10,19 +11,26 @@ import { useHuntLoopText } from "./huntLoopStrings";
 import { QuestionPool } from "./QuestionPool";
 import { TodaysHuntCalendar } from "./TodaysHuntCalendar";
 import { Choice, Loading, Page, Segmented } from "./ui";
+import { MAP_BUILDER_R3 } from "../../services/cityHuntAdmin";
+import { CityHuntList } from "./CityHuntList";
+import { useCityHuntText } from "./cityHuntStrings";
 
 export default function HuntsScreen() {
   const h = useHuntLoopText();
+  const t = useCityHuntText();
   const { language } = useLanguage();
   const { cities } = useAdmin();
-  const [tab, setTab] = useState<"pool" | "calendar">("pool");
-  const [region, setRegion] = useState<string | null>(null);
+  // Leaving a City Hunt comes back here with ?tab=city&region=<id>.
+  const params = useLocalSearchParams<{ tab?: string; region?: string }>();
+  const [tab, setTab] = useState<"pool" | "calendar" | "city">(params.tab === "city" && MAP_BUILDER_R3 ? "city" : "pool");
+  const [region, setRegion] = useState<string | null>(params.region ?? null);
   const city = cities.find((c) => c.id === region) ?? cities[0];
   return <Page title={h.title} note={h.note}
-    right={<Segmented value={tab} onChange={setTab} options={[{ value: "pool", label: h.poolTab }, { value: "calendar", label: h.calendarTab }]} />}>
+    right={<Segmented value={tab} onChange={setTab} options={[{ value: "pool", label: h.poolTab }, { value: "calendar", label: h.calendarTab }, ...(MAP_BUILDER_R3 ? [{ value: "city" as const, label: t.tab }] : [])]} />}>
     {!city ? <Loading /> : <View style={{ gap: spacing.lg }}>
       <Choice value={city.id} onChange={setRegion} options={cities.map((c) => ({ value: c.id, label: language === "zh" ? c.name_zh : c.name_en }))} />
-      {tab === "pool"
+      {tab === "city" ? <CityHuntList key={city.id} region={city.id} />
+        : tab === "pool"
         ? <QuestionPool key={city.id} city={huntCity(city.id)} />
         : <TodaysHuntCalendar key={city.id} city={huntCity(city.id)} timezone={city.timezone} />}
     </View>}

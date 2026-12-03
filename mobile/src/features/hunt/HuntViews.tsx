@@ -241,7 +241,7 @@ export function QuestSheet({ visible, hunts, busy, onClose, onJoin, onShowOnMap,
             const pins = located?.huntId === h.id && located.quests.length ? located.quests : null;
             const tasks = pins ? locatedTasks(pins, language, t, q, onOpenQuest && ((x) => onOpenQuest(h, x))) : huntTasks(h, t);
             return <HuntCard key={h.id}
-              kicker={`${t.huntKicker} · ${language === "zh" ? h.city_zh : h.city_en}`} kickerTone={C.blue}
+              kicker={`${t.huntKicker} · ${language === "zh" ? h.city_zh : h.city_en}${h.staff_only ? ` · ${t.staffOnly}` : ""}`} kickerTone={h.staff_only ? C.brass : C.blue}
               portrait={keeperPortrait}
               title={language === "zh" ? h.name_zh : h.name_en}
               subtitle={!done ? huntWindow(h, language, t)

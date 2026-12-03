@@ -37,13 +37,16 @@ import type { LandmarkSettings } from "../../services/admin";
 import { monumentTop, monumentsFor, paintMonuments, placedMonument } from "../journey/live/monuments";
 import type { BuildingTap } from "./LandmarkFields";
 import { useLandmarkText } from "./landmarkStrings";
+import { MAP_BUILDER_R3 } from "../../services/cityHuntAdmin";
+import { CityHuntMap } from "./CityHuntMap";
+import { MapSearch } from "./MapSearch";
 
 type Layer = "wayposts" | "wave" | "hunts" | "spots";
 /** Pins reach full size a couple of zooms in from the whole city, and stay readable (never vanish) out at city scale. */
 const CITY_REACH = 400;
 
 export default function CityMapScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, hunt } = useLocalSearchParams<{ id: string; hunt?: string }>();
   const data = useLoad(() => admin.cityMap(id), [id]);
   const waveEnd = data.data?.wave[0]?.expires_at;
   useEffect(() => {
@@ -53,6 +56,8 @@ export default function CityMapScreen() {
   }, [waveEnd, data.reload]);
   if (data.error) return <Failed onRetry={data.reload} />;
   if (!data.data) return <Loading />;
+  // R3: ?hunt=<id> (or "new") opens the city map in hunt mode.
+  if (MAP_BUILDER_R3 && hunt) return <CityHuntMap key={`${id}:${hunt}`} map={data.data} huntId={hunt} />;
   return <CityMapView key={id} map={data.data} onChanged={data.reload} />;
 }
 
@@ -204,7 +209,8 @@ function CityMapView({ map, onChanged }: { map: CityMap; onChanged: () => void }
     else if (!preview && picked && picked.kind === "landmark") { const own = placedMonument({ ...picked, monument: picked.landmark ? picked.landmark.monument : undefined }); if (own) list.push({ ...own, ...(draft ?? {}) }); }
     return paintMonuments(list);
   }, [map, preview, picked?.id, mode, draft?.lat, draft?.lng]);
-  const state = useMemo(() => ({ you: null, reach: CITY_REACH, pins, monuments }), [pins, monuments]);
+  const [mark, setMark] = useState<{ lat: number; lng: number } | null>(null);
+  const state = useMemo(() => ({ you: null, reach: CITY_REACH, pins, monuments, mark }), [pins, monuments, mark]);
 
   const focus = (pinId: string, lat: number, lng: number) => { setSelected(pinId); ref.current?.focus(lat, lng); };
   const stopPlacing = () => { setMode(null); setDraft(null); setTapNote(null); setMaking(null); setPicking(false); };
@@ -357,7 +363,11 @@ function CityMapView({ map, onChanged }: { map: CityMap; onChanged: () => void }
     <LiveMap ref={ref} html={html} state={state} onSelect={pick} onTap={tap} onNames={(m) => asks.current.get(m.seq)?.({ names: m.names, area: m.area as MapNames["area"], habitat: (m.habitat ?? null) as MapNames["habitat"], same: m.same })}
       onBuilder={(m) => m.type === "drag" ? dropped(m.id, { lat: m.lat, lng: m.lng }) : m.type === "box" ? fillApi.onBox(m)
         : m.type === "building" ? buildingTap.current?.(m.id, m.height) : fillApi.onMany(m)} />
-    {hint && <View style={{ position: "absolute", top: spacing.md, left: spacing.md, right: spacing.md, alignItems: "center" }} pointerEvents="box-none">
+    {/* Search moves the map and marks the spot; placing is still a tap. Clear of a desktop popup on the left. */}
+    <View style={{ position: "absolute", top: spacing.md, right: spacing.md, left: wide && sheet ? 432 : spacing.md, alignItems: "flex-end" }} pointerEvents="box-none">
+      <MapSearch near={map.region.center} onFound={(p) => { setMark(p); ref.current?.fit([p]); }} onClear={() => setMark(null)} />
+    </View>
+    {hint && <View style={{ position: "absolute", top: spacing.md + 56, left: spacing.md, right: spacing.md, alignItems: "center" }} pointerEvents="box-none">
       <View style={{ maxWidth: 420, gap: spacing.sm, backgroundColor: C.white, borderRadius: radii.md, padding: 12, borderWidth: 1, borderColor: C.line, shadowColor: C.ink, shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
         {notes}
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>

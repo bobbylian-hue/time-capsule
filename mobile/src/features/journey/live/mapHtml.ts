@@ -259,6 +259,14 @@ map.on('load',()=>{
   map.addSource('reach',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'reach-fill',type:'fill',source:'reach',paint:{'fill-color':'${C.brass}','fill-opacity':.12}});
   map.addLayer({id:'reach-line',type:'line',source:'reach',paint:{'line-color':'${C.brass}','line-width':1.5,'line-dasharray':[2,2]}});
+  // A City Hunt's area in the admin hunt editor (map builder R3): a light blue circle with a dashed edge.
+  map.addSource('area',{type:'geojson',data:{type:'FeatureCollection',features:state.area?[circle(state.area,state.area.radius_m)]:[]}});
+  map.addLayer({id:'area-fill',type:'fill',source:'area',paint:{'fill-color':'${C.blue}','fill-opacity':.07}});
+  map.addLayer({id:'area-line',type:'line',source:'area',paint:{'line-color':'${C.blue}','line-width':2,'line-dasharray':[3,2]}});
+  const markData=()=>({type:'FeatureCollection',features:state.mark?[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[state.mark.lng,state.mark.lat]}}]:[]});
+  map.addSource('mark',{type:'geojson',data:markData()});
+  map.addLayer({id:'mark-halo',type:'circle',source:'mark',paint:{'circle-radius':16,'circle-color':'${C.wax}','circle-opacity':.18}});
+  map.addLayer({id:'mark-dot',type:'circle',source:'mark',paint:{'circle-radius':9,'circle-color':'#fff','circle-opacity':.9,'circle-stroke-color':'${C.wax}','circle-stroke-width':3.5}});
   // An ordered hunt's route: a dotted brass line from quest to quest, in the order players walk it.
   map.addSource('route',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'${C.brass}','line-width':3.5,'line-dasharray':[2,1.5]}});
@@ -444,6 +452,8 @@ function render(){
     // reach 0: no pickup circle (the quest editor's maps).
     map.getSource('reach')&&map.getSource('reach').setData({type:'FeatureCollection',features:state.reach===0?[]:[circle(you,state.reach||100)]});
   }
+  map.getSource('area')&&map.getSource('area').setData({type:'FeatureCollection',features:state.area?[circle(state.area,state.area.radius_m)]:[]});
+  map.getSource('mark')&&map.getSource('mark').setData({type:'FeatureCollection',features:state.mark?[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[state.mark.lng,state.mark.lat]}}]:[]});
   const route=state.route||[];
   map.getSource('route')&&map.getSource('route').setData({type:'FeatureCollection',features:route.length>1?[{type:'Feature',geometry:{type:'LineString',coordinates:route.map(p=>[p.lng,p.lat])}}]:[]});
   const pins=visiblePins(),want=new Set(pins.map(p=>p.id));
