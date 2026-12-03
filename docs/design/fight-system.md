@@ -1,6 +1,6 @@
 # Fight system: troop fights, dungeons and raids
 
-Status: **proposal, waiting for Roy's OK.** Nothing here is built yet.
+Status: **plan; Roy answered the questions on 2026-12-04.** Nothing here is built yet. Once every release here is live, delete the local brainstorm demo (`docs/design/demos/brainstorm/`, never committed).
 
 This builds on the live dodge fight (`docs/design/dodge-fight.md`, DF3). The rules there still hold unless this page says otherwise. The source is Roy's brainstorm demo (round 2 with Claude's rounds 3–3e: `docs/design/demos/brainstorm/round2/dungeon.html` and `fight-sandbox.html`, numbers in its `notes.md`; local copies, not committed).
 
@@ -26,14 +26,14 @@ City Hunt and private hunt catch quests count Journey catches, so they get troop
 
 - The field has **3 lanes × 4 rows**. Row 0 is the player's row at the bottom. **Row 1** (the front row) holds only gates, and later other field items. **Rows 2 and 3** (the back rows) are where enemies stand. Players never see the rows. They only see troops standing nearer or further away.
 - Lanes are at 20 / 50 / 80% of the stage width, and the ground is at 86% of the height (unchanged).
-- **Enemy sizes** follow the demo's round 3e: a lone enemy or an elite is 0.46 of the arena width. In a formation, the near row is 0.38 and the far row is 0.34. Back rows draw behind front rows. Placeholder: the demo grew the lone enemy from the approved 0.36 to 0.46 (see question 8).
+- **Enemy sizes** follow the demo's round 3e: a lone enemy or an elite is 0.46 of the arena width. In a formation, the near row is 0.38 and the far row is 0.34. Back rows draw behind front rows. Summoned troops use the size of the row they land in. Roy left the size to Claude (2026-12-04): 0.46 keeps a lone enemy easy to hit and reads well at 375 px; no enemy is ever drawn narrower than 0.30 of the arena width, so each one fills most of its lane.
 - **1–3 enemies per fight, never more.** A formation puts one enemy in each lane, and never all of them in the same row. A summon never takes the field above 3.
 
 ## Throwing and targets
 
 - A ball still leaves every 1.0 s (first at 0.8 s) on the approved lob. The throw pose, spin and shrink are unchanged.
 - **A ball goes to the first enemy in your lane**: the nearer row first.
-- **Proposed: if your lane is empty, you hold the ball.** No ball leaves and no ball is spent. A small brass arrow at the player's feet points to the nearest enemy, and throwing resumes once you step into a lane that has one. The demo throws anyway and misses, but on Journey and Landmarks every ball costs a real wax ball, so a miss would waste one. Holding keeps **balls spent = damage dealt**, which the server already checks. It also teaches lanes without any text. See question 1.
+- **You always throw.** If your lane is empty, the ball flies on and misses, as in the demo. Moving under an enemy is the skill; there is no extra rule for it (Roy, 2026-12-04). On Journey and at Landmarks a missed ball is still a spent ball.
 - **A lone enemy** stands in the middle lane, as in the demo. You throw from the middle and step aside to dodge. This brings back the original "stand to attack, move to stay safe" tension without the old power gathering.
 
 ## Troops
@@ -53,10 +53,11 @@ City Hunt and private hunt catch quests count Journey catches, so they get troop
 ## Troop fight (Journey)
 
 - **The Corrupted Capsule you tapped is always the leader**, drawn plain with no elite glow, in the middle lane's back row.
-- **Proposed crab chance:** common capsules come alone 60% of the time and with 1 crab 40% of the time. Uncommon: alone 40%, 1 crab 40%, 2 crabs 20%. Rare: alone 30%, 1 crab 30%, 2 crabs 40%. Crabs stand in the near back row in the side lanes.
+- **Crab chance:** common capsules come alone 60% of the time and with 1 crab 40% of the time. Uncommon: alone 40%, 1 crab 40%, 2 crabs 20%. Rare: alone 30%, 1 crab 30%, 2 crabs 40%. Crabs stand in the near back row in the side lanes.
 - **Total health stays what it is today** (common 10, uncommon 12, rare 14), split between the capsule and its crabs: each crab takes 3 and the capsule keeps the rest. A rare with 2 crabs is capsule 8 + crab 3 + crab 3. Ball cost per fight, the start stock check and the server's damage check therefore stay exactly as they are.
 - **You win when every enemy is down.** If the crabs fled when the capsule broke, players would finish with fewer balls than the fight's health, and the server's check would fail.
-- **No elites, gates or cards on Journey.** A troop fight stays a short, plain fight; the new ideas live in the dungeon. See question 3.
+- **No gates or cards on Journey.** A troop fight stays a short fight.
+- **Later: elite Corrupted Capsules on the map** (Roy, 2026-12-04, from Diablo Immortal). Now and then a Corrupted Capsule spawns as a blue or yellow elite, at random, and in busy areas blue and yellow elites can spawn close together. More tiers may come later. It is release F5 below; until then Journey capsules are plain.
 - Losing works as today: the capsule breaks free and uses one of its 3 tries.
 
 ## Elites (dungeon and raid)
@@ -86,7 +87,7 @@ City Hunt and private hunt catch quests count Journey catches, so they get troop
 | −1 | 34% | 0.34 | The glass bounces the ball back down into the lane under the gate, with the usual dashed reticle. You have 0.75 s to step aside or jump |
 
 - Bonus gates move faster than the punishment gate, so a good one takes timing.
-- **Proposed:** in the dungeon, gates appear from stage 2 on, so stage 1 only teaches lanes. In a raid, gates appear throughout. The demo rolls them in 60% of fights; see question 5.
+- In the dungeon, gates appear in every stage from stage 2, so stage 1 is only troops (Claude's call, 2026-12-04). In a raid, gates appear throughout.
 
 ## Skill cards (dungeon and raid)
 
@@ -100,7 +101,7 @@ City Hunt and private hunt catch quests count Journey catches, so they get troop
 | Restore | +1 life at the start of each later stage | +2 | +3 (never above the run's maximum) |
 | Shield | Blocks the first hit of each later stage | The first 2 hits | The first 3 hits |
 
-- Homing balls leave straight and bend late. With Homing, a ball thrown from an empty lane goes to its target instead of being held.
+- Homing balls leave straight and bend late. Without Homing, a ball thrown from an empty lane misses.
 - **Three cards are dealt one at a time, and one tap picks one** (0.26 s press-in), with no confirm button. The picked card lifts and glows while the others fall away.
 - **The cards look like game cards:** a navy face, a brass frame, an icon badge, a name strip and a Lv tab. The name is the only text. Tapping and holding a card shows its one-line effect.
 - Cards last for one run (a dungeon or a raid attempt) and are never kept.
@@ -108,19 +109,19 @@ City Hunt and private hunt catch quests count Journey catches, so they get troop
 ## Dungeon (Today's Hunt catch quest)
 
 - **The catch quest pin becomes the dungeon.** The other two pins (arrive, question, price) are unchanged. It is still played from anywhere with free balls, and it still submits one aggregate quest result.
-- **Proposed: 3 stages, so the existing 1-2-3 track on the left stays as it is.** The demo has 4–5 stages; see question 4.
+- **3 stages for now** (Roy, 2026-12-04), so the existing 1-2-3 track on the left stays as it is.
   1. **A pair of Wax Crabs** (7 HP each, different lanes and rows). No gates.
   2. **A blue elite** (14 HP, 1 random skill), or a 3-troop formation, chosen at random. Gates on.
   3. **A yellow elite** (21 HP, 2 random skills). Gates on. This stage is always last.
 - **A card pick comes after stages 1 and 2**, so a run has 2 picks.
 - **Health carries over.** The run starts with 6 lives (the demo's run budget), and Restore and Shield work between stages. Losing every life ends the run: the quest stays open and the next try starts again from stage 1 with no cards.
 - **Elite vessels** come from the city's own vessels (its regional set), so each city's dungeon looks like that city. The demo uses a fixed pool of 7.
-- **Rewards:** unchanged. A finished run completes the catch quest with its usual points. The demo's loot (8 wax balls, a blue-elite copy, 2 yellow-elite copies) is a placeholder; see question 6.
+- **Rewards:** unchanged. A finished run completes the catch quest with its usual points. The demo's loot (8 wax balls, a blue-elite copy, 2 yellow-elite copies) is a placeholder; quest points only for now (Roy, 2026-12-04).
 
 ## Raid (Landmark fight)
 
 - **One big Landmark boss**: the Landmark's own vessel, as today, with 40 HP and the admin-set timer (150 s by default). The 「?」 card, timer, ball cost and gold balls are unchanged.
-- **The boss uses the Landmark attack table** with its wave-then-shot combo after 50%, and **has 2 elite skills** shown the same way as on elites. Proposed default: Summon and Shield, so Homing is useful in the raid; see question 7.
+- **The boss uses the Landmark attack table** with its wave-then-shot combo after 50%, and **has 2 elite skills** shown the same way as on elites, picked at random for each attempt for now (Roy, 2026-12-04).
 - **Gates run the whole fight.**
 - **Two card picks, when the boss drops to 2/3 and to 1/3 health.** Play pauses and three cards are dealt. The hosted timer keeps running during the pick, as it already does for a paused hosted attempt, so picks have to be quick. Picks last for that attempt only.
 - **Losing works as today** (out of lives or out of time ends the attempt).
@@ -131,8 +132,8 @@ Fights stay played on the device. The server only checks the start and the finis
 
 | Fight | Start | Finish | Change needed |
 |---|---|---|---|
-| Troop fight | `corrupted_fight_start` as today. The fight's total health is still 10 / 12 / 14 | `corrupted_fight_finish` as today: balls spent cover the total health, at least 0.8 s per ball, the usual location, speed and receipt checks | **None.** The device splits the health between the capsule and its crabs. Codex should confirm that no check depends on a single enemy |
-| Dungeon | None (Today's Hunt) | The aggregate catch-quest result, as today | **None**, as long as rewards stay unchanged (question 6) |
+| Troop fight | `corrupted_fight_start` as today. The fight's total health is still 10 / 12 / 14 | `corrupted_fight_finish` as today: balls spent cover the total health (misses only add balls, so this still holds), at least 0.8 s per ball, the usual location, speed and receipt checks | **None.** The device splits the health between the capsule and its crabs. Codex should confirm that no check depends on a single enemy |
+| Dungeon | None (Today's Hunt) | The aggregate catch-quest result, as today | **None** (rewards stay the quest's usual points) |
 | Raid | `landmark_start` as today | `landmark_finish`. Gates and Hard Hit make one ball worth more than its own damage, so "balls spent ≥ health" no longer holds. Proposed rule: a win needs balls spent ≥ ⌈health ÷ 15⌉, because the most one thrown ball can deal is 15 (a gold ball with Hard Hit Lv3 hits for 5, and a ×3 gate makes three of it). Add to that the existing 0.8 s per ball and timer checks | **One migration** that relaxes the win check for Landmarks. Codex proposes the exact cap and stores the picked cards with the attempt for later tuning |
 
 Balls are still spent one per throw on Journey and Landmarks. Balls created by a gate are free.
@@ -142,7 +143,7 @@ Balls are still spent one per throw on Journey and Landmarks. Balls created by a
 **Reused as-is:** controls (drag lanes, flick to jump, keys), the throw rhythm and pose, the lob, every attack and its warnings, the reticle, band and spikes, lives and hit protection, sounds and haptics, the how-to card, pause and Reduce Motion, the ball stock and gold balls, the start, finish, retry and receipt flow, Today's Hunt's 1-2-3 track, and the win and loss result screens.
 
 **Changes:**
-- `DodgeFight` (in `dodgeFightRules.ts`) moves from one boss to a list of enemies with lane, row, HP and tier. Targeting, the "hold the ball" rule, damage and the win check work over that list.
+- `DodgeFight` (in `dodgeFightRules.ts`) moves from one boss to a list of enemies with lane, row, HP and tier. Targeting (first enemy in your lane, otherwise a miss), damage and the win check work over that list.
 - The attack picker learns about groups: turn-taking, the 2-lane limit and the elite's share. The single-enemy path keeps today's table exactly.
 - The health bar moves under each enemy (it already sits under the capsule). Elites and the boss keep the same style.
 - Today's Hunt runs one dungeon run instead of three separate full-health fights.
@@ -163,27 +164,16 @@ Balls are still spent one per throw on Journey and Landmarks. Balls created by a
 - The skill effects are CSS shapes.
 - The dungeon's loot and its vessel pool of 7.
 - The demo's settings panel, fast-forward and run-track styling.
-- The demo throws (and misses) from an empty lane. The proposal holds the ball instead.
 - The city gear page (`city-gear.html`) is a later idea and is not part of this spec.
 
-## Proposed releases
+## Releases
 
 One switch each, released in order and each playable on its own.
 
 | # | Release | Switch | Claude builds | Codex builds |
 |---|---|---|---|---|
-| F1 | **Troops and lanes** on Journey troop fights | `FIGHT_TROOPS` | The enemy list, rows, lane targeting, the hold rule with its arrow, group shooting, crab spawning and health split, cracks per enemy | Merge the Wax Crab art (#228). Confirm `corrupted_fight_finish` needs no change. No migration |
+| F1 | **Troops and lanes** on Journey troop fights | `FIGHT_TROOPS` | The enemy list, rows, lane targeting and misses, group shooting, crab spawning and health split, cracks per enemy | Merge the Wax Crab art (#228). Confirm `corrupted_fight_finish` needs no change. No migration |
 | F2 | **Dungeon with elites** in Today's Hunt (3 stages, health carried over, blue and yellow elites, the five skills) | `FIGHT_DUNGEON` | The stage runner, elite look, skill effects and the reworked Today's Hunt fight | Skill effect art if not code-drawn. No backend if rewards stay the same |
 | F3 | **Gates and cards** in the dungeon | `FIGHT_CARDS` | Gates, ball splitting and bounce-back, the card deal and picker, card levels, homing | Card icons and gate glass art |
 | F4 | **Raid** on Landmarks: boss skills, gates, two card picks | `FIGHT_RAID` | The raid version of the fight and the mid-fight card pause | A held migration relaxing the Landmark win check and storing picks; release in the usual order (app with the switch off, then migration, then switch on) |
-
-## Questions for Roy
-
-1. **Empty lane:** when no enemy is in your lane, should the ball be **held** (no ball spent, an arrow shows where to go: proposed) or thrown and missed as in the demo?
-2. **The Journey capsule is a named vessel but not an elite.** The brief says named vessels appear "only as elites", but the capsule you tap on Journey is the vessel you collect, so it is always named. Proposed: on Journey it's the plain leader with crabs around it, and elites (tint and glow) appear only in dungeons and raids. OK?
-3. **Elites on Journey:** should rare Corrupted Capsules sometimes appear as blue elites on Journey, or keep Journey plain (proposed)?
-4. **Dungeon length:** 3 stages, matching Today's Hunt's 1-2-3 (proposed), or the demo's 4–5?
-5. **Gates in the dungeon:** from stage 2 every time (proposed), or a 60% chance per stage as in the demo?
-6. **Dungeon rewards:** keep the catch quest's usual points only (proposed, no backend), or add the demo's loot (wax balls and elite vessel copies, which needs Codex)?
-7. **Raid boss skills:** the same two for every Landmark (Summon and Shield, proposed), random each attempt, or picked per Landmark in admin later?
-8. **Enemy size:** keep the demo's bigger lone enemy (0.46 of the arena width, round 3e) or the approved 0.36? The brief says the size feel must not change, but round 3e changed it.
+| F5 | **Elite Corrupted Capsules on Journey** (later, not designed in detail yet) | `FIGHT_MAP_ELITES` | The elite look and skills on Journey fights, the map pin glow | Spawn tiers in the wave (random, with blue and yellow sometimes close together in busy areas), elite health in `corrupted_fight_start` and the finish check |
