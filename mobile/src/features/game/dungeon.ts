@@ -3,8 +3,8 @@ import { cardLevel, crab, elite, SKILLS, type Cards, type Enemy, type Row, type 
 
 /** Today's Hunt uses the three-stage dungeon in production. */
 export const FIGHT_DUNGEON = true;
-/** F3 gates and cards in the dungeon: its own switch, since the dungeon is live. On in development; Codex turns it on for production. */
-export const FIGHT_CARDS = typeof __DEV__ !== "undefined" && __DEV__;
+/** F3 gates and cards are enabled for Today's Hunt in production. */
+export const FIGHT_CARDS = true;
 export const DUNGEON_STAGES = 3;
 export const DUNGEON_LIVES = 6;
 export const BLUE_HP = 14;
