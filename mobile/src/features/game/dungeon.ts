@@ -1,8 +1,8 @@
 // F2 (docs/design/fight-system.md, "Dungeon"): Today's Hunt's catch quest is a 3-stage run with lives carried over.
 import { crab, elite, SKILLS, type Enemy, type Row, type Skill } from "./dodgeFightRules";
 
-/** On in development; Codex turns it on for production. */
-export const FIGHT_DUNGEON = typeof __DEV__ !== "undefined" && __DEV__;
+/** Today's Hunt uses the three-stage dungeon in production. */
+export const FIGHT_DUNGEON = true;
 export const DUNGEON_STAGES = 3;
 export const DUNGEON_LIVES = 6;
 export const BLUE_HP = 14;
