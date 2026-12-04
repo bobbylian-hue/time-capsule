@@ -10,8 +10,6 @@ import { VESSELS } from "../features/shop/strings";
 import { strings } from "../i18n/strings";
 
 export const MAP_BUILDER_R5_BACKEND =
-  typeof __DEV__ !== "undefined" &&
-  __DEV__ &&
   process.env.EXPO_PUBLIC_MAP_BUILDER_R5_BACKEND === "1";
 export const MAP_BUILDER_R5 = MAP_BUILDER_R5_BACKEND || ADMIN_SAMPLE;
 export type Motion = Omit<

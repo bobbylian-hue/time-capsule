@@ -1381,6 +1381,7 @@ export type Database = {
           earned_place: string | null
           edition_total: number | null
           id: string
+          pack_shop: boolean
           price_mop: number
           sort: number
           unlimited_copies: boolean
@@ -1392,6 +1393,7 @@ export type Database = {
           earned_place?: string | null
           edition_total?: number | null
           id: string
+          pack_shop?: boolean
           price_mop?: number
           sort?: number
           unlimited_copies?: boolean
@@ -1402,6 +1404,7 @@ export type Database = {
           earned_place?: string | null
           edition_total?: number | null
           id?: string
+          pack_shop?: boolean
           price_mop?: number
           sort?: number
           unlimited_copies?: boolean
@@ -1573,6 +1576,20 @@ export type Database = {
       admin_organizer_add: { Args: { p_email: string }; Returns: undefined }
       admin_organizer_remove: { Args: { p_user: string }; Returns: undefined }
       admin_organizers_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_pack_abandon: { Args: { p_id: string }; Returns: undefined }
+      admin_pack_begin: { Args: { p_idea: string }; Returns: string }
+      admin_pack_publish: {
+        Args: { p_id: string; p_target: Json }
+        Returns: undefined
+      }
+      admin_pack_review: {
+        Args: { p_approve: boolean; p_id: string; p_note?: string }
+        Returns: undefined
+      }
+      admin_pack_submit: {
+        Args: { p_id: string; p_motion: string }
+        Returns: undefined
+      }
       admin_place_set_status: {
         Args: {
           p_ids: string[]
@@ -1704,6 +1721,7 @@ export type Database = {
         Args: { p_action_id: number; p_note?: string }
         Returns: Json
       }
+      admin_vessel_ideas: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_vessel_set_unlimited: {
         Args: { on: boolean; vessel_id: string }
         Returns: Json
@@ -2087,6 +2105,7 @@ export type Database = {
           voice_path: string
         }[]
       }
+      player_vessel_packs: { Args: Record<PropertyKey, never>; Returns: Json }
       prediction_for_sender: {
         Args: { p_id: string }
         Returns: {
