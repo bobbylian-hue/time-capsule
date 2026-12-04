@@ -291,7 +291,8 @@ const rescale=()=>{const base=pickupZoom(you?you.lat:map.getCenter().lat,state.r
   zNow=state.reach===0?1:Math.max(.4,Math.min(1,Math.pow(2,d)));mapEl.style.setProperty('--z',zNow.toFixed(3));mapEl.style.setProperty('--zq',(state.reach===0?1:Math.max(.7,Math.min(1,Math.pow(2,d/2)))).toFixed(3));mapEl.classList.toggle('tiny',!${cityWave}&&state.reach!==0&&d<-3)};
 map.on('zoom',rescale);
 // Overlapping pins: the first tap on a stack fans it out around its spot (pins never move on the map itself);
-// tapping one then opens it. In the map builder an editable place skips the fan. Tapping the map or moving it folds the fan back.
+// tapping one then opens it. In the map builder an editable place skips the fan. Tapping the map, or panning or zooming it
+// yourself, folds the fan back. The camera following your GPS doesn't: on a phone that would fold it every second.
 let fan=null;
 const fold=()=>{if(!fan)return;for(const id of fan.ids){const m=marks.get(id);if(m){const b=m.marker.getElement();b.style.removeProperty('--fx');b.style.removeProperty('--fy');b.classList.remove('fanned')}}fan.dot.remove();fan=null};
 const isLandmark=id=>{const m=marks.get(id);return !!m&&m.marker.getElement().classList.contains('landmark')};
@@ -317,7 +318,7 @@ const tapPin=id=>{
   out.forEach((k,i)=>{const a=(me?-Math.PI/4:-Math.PI/2)+i*2*Math.PI/out.length,p=at.get(k).p,b=marks.get(k).marker.getElement();
     b.style.setProperty('--fx',(c.x+r*Math.cos(a)-p.x).toFixed(1)+'px');b.style.setProperty('--fy',(c.y+r*Math.sin(a)-p.y).toFixed(1)+'px');b.classList.add('fanned')});
   const d=document.createElement('div');d.className='fan-dot';fan={ids:out,dot:new maplibregl.Marker({element:d}).setLngLat(map.unproject([c.x,c.y])).addTo(map)}};
-map.on('movestart',fold);
+map.on('movestart',e=>{if(e.originalEvent)fold()});
 map.on('resize',()=>{if(follow&&you)map.jumpTo({center:[you.lng,you.lat],zoom:pickupZoom(you.lat,state.reach||100),padding:cameraPadding})});
 // Tapping a monument building opens its Landmark; anywhere else is a plain map tap.
 let TILE_OWNER=${JSON.stringify(SEED.owner)},monumentsNow=null,monGeo=${JSON.stringify(SEED.geo)};
@@ -505,7 +506,7 @@ function render(){
 }
 function recv(m){
   ${builder ? "builderRecv(m);" : ""}
-  if(m.type==='state'){if(!window.__tcDragging)dropGhost();if(fan&&m.pins.map(p=>p.id).join()!==state.pins.map(p=>p.id).join())fold();const moved=!you||!m.you||Math.abs(you.lat-m.you.lat)+Math.abs(you.lng-m.you.lng)>1e-6;if(walkFrom&&m.you&&metres(walkFrom,m.you)>10){you=m.you;walkHome()}you=m.you;state=m;heading=m.heading||heading;if(m.monuments)paintMonuments(m.monuments);render();rescale();if(follow&&you&&moved)map.easeTo({center:[you.lng,you.lat],duration:you?900:0,padding:cameraPadding})}
+  if(m.type==='state'){if(!window.__tcDragging)dropGhost();if(fan&&!fan.ids.every(id=>m.pins.some(p=>p.id===id)))fold();const moved=!you||!m.you||Math.abs(you.lat-m.you.lat)+Math.abs(you.lng-m.you.lng)>1e-6;if(walkFrom&&m.you&&metres(walkFrom,m.you)>10){you=m.you;walkHome()}you=m.you;state=m;heading=m.heading||heading;if(m.monuments)paintMonuments(m.monuments);render();rescale();if(follow&&you&&moved)map.easeTo({center:[you.lng,you.lat],duration:you?900:0,padding:cameraPadding})}
   if(m.type==='recenter'&&you){follow=true;map.easeTo({center:[you.lng,you.lat],zoom:pickupZoom(you.lat,state.reach||100),pitch:40,bearing:0,duration:900,padding:cameraPadding})}
   if(m.type==='walk'&&you)walkTo({lat:m.lat,lng:m.lng});
   if(m.type==='hop')hop({lat:m.lat,lng:m.lng},m.ms);
