@@ -112,6 +112,8 @@ Status: `todo` → `doing` → `review` (report sent to Claude) → `done`. Move
 
 ## Done
 
+- 2026-12-04 — Today’s Hunt automatically reuses the eligible question or price item with the oldest last booking when its 30-day window is full. [#241](https://github.com/royai202600-cyber/time-capsule/pull/241) merged as `d52287e` and migration `20261204011150` is live. Hosted rollback produced 176 complete city-days through January 31, with no same-day repeats, existing bookings and plays intact, and zero forecast rows retained. Production showed all three quests in all four cities at 375 px in Traditional Chinese and English. The disposable account and related rows verified at zero.
+
 - 2026-12-04 — Fight F4 and F5 are live. Screens [#235](https://github.com/royai202600-cyber/time-capsule/pull/235) merged first with both flags off. [#240](https://github.com/royai202600-cyber/time-capsule/pull/240) merged as `29a5607` and migration `20261204003859` passed hosted rollback before apply. Owner commit `c43fac6` regenerated types and enabled both flags. Production verified both Taipei 101 card deals, immediate card effects, reward replay, 14 and 21 HP elites, Reduce Motion, 6 and 9 copies, one try spent on a loss, and 3 copies for a plain fight. Seeded tests verified elite skill counts. All disposable account rows were removed.
 
 - 2026-12-04 — Today’s Hunt calendar recovery applied as `20261204003432`. Taipei and Hong Kong were unavailable on December 4 because eligible questions had recent bookings. Existing published pool items filled the gaps through December 18 in all four cities, with 58 Activity entries. All four hunts loaded in both languages at 375 px. The scheduler’s 30-day rule still applies to later automatic fills.
