@@ -112,6 +112,8 @@ Status: `todo` → `doing` → `review` (report sent to Claude) → `done`. Move
 
 ## Done
 
+- 2026-12-04 — Today’s Hunt calendar recovery applied as `20261204003432`. Taipei and Hong Kong were unavailable on December 4 because eligible questions had recent bookings. Existing published pool items filled the gaps through December 18 in all four cities, with 58 Activity entries. All four hunts loaded in both languages at 375 px. The scheduler’s 30-day rule still applies to later automatic fills.
+
 - 2026-12-04 — [#236](https://github.com/royai202600-cyber/time-capsule/pull/236) merged as `2aaf7d5` after CI `47203699661`. A damaged blue elite did not heal in signed-in 375 and 1440 px checks in Traditional Chinese and English. Elites keep Poison, Shield, Summon and Haste.
 
 - 2026-12-04 — Fight F2 is live. [#231](https://github.com/royai202600-cyber/time-capsule/pull/231) merged as `b64db5d` after CI `47199053646`. Verified Journey and the legacy catch with F2 off, then enabled F2 through `c38fd36`. The seeded Journey replay passed. Production verified 5 HP pairs, 3/4 HP formations, blue and yellow elites, white haste lines, carried lives and a single 10-point catch reward. The Heal skill was removed on 2026-12-04 in #236, leaving Poison, Shield, Summon and Haste. No migration.
