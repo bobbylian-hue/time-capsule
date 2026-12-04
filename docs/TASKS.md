@@ -2,7 +2,7 @@ CE1 Macau correction (2026-11-20): PR #166 merged as `1ef5d61` after CI 44426566
 
 # Task board
 
-Map Builder R5 — stacked for Claude’s final review. [Implementation and local review](review/map-builder-r5.md). The migration is held and the production switch is off.
+Map Builder R5 — #239 merged as `6aaa3ae`; Vercel serves it with R5 off. [Release checkpoint](review/map-builder-r5.md). All 52 switch-off checks pass. Migration `20261204012505` remains held at the CLI Keychain prompt; enabled acceptance remains pending. R6 and quota releases remain held.
 
 Map Builder R4 — live in owner build `1f6a03e`, migration `20261204012504`, production switch on. [Implementation and production acceptance](review/map-builder-r4.md). Disposable city and account removed; reference checks returned zero. R5 and R6 remain pending their sequential release gates.
 

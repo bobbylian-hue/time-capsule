@@ -66,3 +66,15 @@ The original local database was restored at migration `20261122225909` with zero
 ## Release preparation — 2026-12-04
 
 Rebased onto released R4 main `ab859be`. The only rebase conflict was the task-board status; both release entries were retained. TypeScript, 349 Vitest tests (9 skipped), and web export passed. PR #239 now targets main and is ready. A signed-in production baseline captured all 52 existing routes/tabs at 375 and 1440 px in Traditional Chinese and English before R5 merge. R5 remains off and its migration remains held pending the release gates.
+
+### Production release checkpoint — 2026-12-04
+
+CI `47299947240` passed on `8391f4b37303b56b888b73b10e779f6c40e51c00`. Roy's owner account squash-merged #239 as `6aaa3ae03ed99782055512562077d52d6b4a3363`. Vercel deployment `dpl_7C4ofLRZSRMfDEzrWt12TjLB2W9X` is READY on that commit with R5 off and R4 on.
+
+All 52 switch-off comparisons matched (13 views × Traditional Chinese/English × 375/1440 px). The initial baseline came from production R4. The city wave counts were rechecked against an exact local export of released R4 `ab859be` using the same hosted database, and the Journey balance was recaptured after loading completed. Only the wave countdown and relative Activity times were normalized. No gameplay data was mocked.
+
+A hosted transaction-and-rollback applied R5 and passed twelve seeded ideas, owner approval, Shop/spawn publication and Undo. The original game-nearby, Today's Hunt and all older Undo function bodies remained byte-for-byte intact. A subsequent read confirmed zero R5 migration rows and zero vessel-pack buckets.
+
+The hosted CLI dry run is waiting at another macOS Keychain request for the saved Supabase credential. Computer use explicitly refuses Apple's SecurityAgent, so Roy was asked to allow the existing request. The migration has not been applied, R5 is still off, and R6 and quota release work have not started. The R5 activation guard change is prepared locally at `60d7080`, with TypeScript, 349 tests (nine skipped), and production export passing; it is not on main.
+
+The disposable comparison owner was removed. Forty-seven account/reference checks returned zero. All seven Time Capsule Docker containers remain stopped with the original volume preserved. No vessel files were uploaded during this R5 checkpoint.
