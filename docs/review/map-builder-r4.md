@@ -121,3 +121,5 @@ The hosted CLI dry run is held at macOS Keychain access for its saved Supabase c
 The activation commit removes R4's `__DEV__` condition so the explicitly requested production environment switch can work. This change passed TypeScript, 348 tests and a production-mode local export; the local city editor saved a real draft. It remains on the activation branch until the migration gate passes.
 
 After testing, the original local database was restored to migration `20261122225909`; auth users, profiles, admin members and private hunts verified at zero. All Time Capsule containers were verified stopped, preserving their volume.
+
+The subsequent CLI retry succeeded and listed only `20261204012504_map_builder_r4.sql`. `db push --remote --yes --skip-vault` applied that version alone. Public types were regenerated from the hosted public schema. R4 production activation and acceptance continue from this checkpoint.

@@ -1515,6 +1515,15 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_builder_cities: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_builder_city_save: {
+        Args: { p_data: Json; p_region: string }
+        Returns: undefined
+      }
+      admin_builder_city_status: {
+        Args: { p_region: string; p_status: string }
+        Returns: undefined
+      }
       admin_cities: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_city_drafts: { Args: { p_region: string }; Returns: Json }
       admin_city_hunt: { Args: { p_id: string }; Returns: Json }
@@ -1526,7 +1535,7 @@ export type Database = {
       admin_city_hunt_save: {
         Args: {
           p_hunt: Json
-          p_id: string | null
+          p_id: string
           p_note?: string
           p_quests: Json
           p_region: string
@@ -1658,6 +1667,14 @@ export type Database = {
       admin_spot_set_visible: {
         Args: { p_id: string; p_note?: string; p_visible: boolean }
         Returns: Json
+      }
+      admin_starter_import: {
+        Args: { p_pack: Json; p_region: string }
+        Returns: number
+      }
+      admin_starter_review: {
+        Args: { p_accept: boolean; p_ids: string[] }
+        Returns: undefined
       }
       admin_todays_hunt_calendar: {
         Args: { p_city: string; p_days: number; p_from: string }
@@ -1955,6 +1972,10 @@ export type Database = {
           avatar: Json
           name: string
         }[]
+      }
+      journey_builder_cities: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       landmark_finish:
         | {
@@ -2469,3 +2490,4 @@ export const Constants = {
     Enums: {},
   },
 } as const
+
