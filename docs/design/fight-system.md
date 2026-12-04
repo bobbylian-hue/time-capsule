@@ -82,15 +82,16 @@ City Hunt and private hunt catch quests count Journey catches, so they get troop
 
 ## Gates (dungeon and raid)
 
-- **A gate is a pane of glass in a frame** sliding along row 1. Colour is the only difference between them: **bonus** gates are clear blue glass with a brass frame, and the **punishment** gate is smoky plum glass with a dark frame. Gates never crack.
+- **A gate is a field of light held between two dark posts**, like a force field, sliding along row 1 (Roy, 2026-12-04, after an arcade reference he liked). The field has no frame: it is pale in the middle, coloured at its edges and glows outward. ×3 is cyan, ×2 gold and −1 plum. The posts stand taller than the field and clamp its ends with a lip above and below. The label (×2, ×3, −1) is large, white and outlined thickly in dark. A small arrow on each post, in the field's colour, shows which way the ball goes: up through a bonus gate, and back down at you from the −1.
+- **Only the field counts.** The field is 0.22 arena widths wide and each post adds 0.05. A ball that hits a post throws a small spark off it with a tick sound and flies on as a normal ball, and the gate stays. So aim for the field on a bonus gate, and a post is a safe way past the −1.
 - **They move like Pong:** they slide in from the left at a steady speed and bounce hard off each side with a squash. After 4 bounces they leave on the right. Only one gate is on the field at a time. The first comes 1.4–3.3 s into a fight, and the next 1.2–2.6 s after one leaves.
-- **A ball that passes through the gate uses it up:** it pops, its value floats up, and it fades in 0.32 s.
+- **A ball through the field uses the gate up:** a bright white bloom spreads from the middle of the field and washes over the whole gate, label included, for a moment. Behind it a ring in the gate's colour spreads out with 8 short sparks, the gate pops, and its value floats up larger above the bloom so it can still be read. The gate fades in 0.45 s. A bonus gate plays a rising note; the −1 gate shows a plum ring, cracks across its field and plays a thump. Under Reduce Motion the burst is one still flash that fades.
 
 | Gate | Odds | Speed (arena widths per second) | Effect |
 |---|---|---|---|
 | ×2 | 48% | 0.50 | The ball comes out as 2 balls that fan out. Each goes to a different enemy, or both go to the same one |
 | ×3 | 18% | 0.62 | The same, with 3 balls |
-| −1 | 34% | 0.34 | The glass bounces the ball back down into the lane under the gate, with the usual dashed reticle. You have 0.75 s to step aside or jump |
+| −1 | 34% | 0.34 | The field bounces the ball back down into the lane under the gate, with the usual dashed reticle. You have 0.75 s to step aside or jump |
 
 - Bonus gates move faster than the punishment gate, so a good one takes timing.
 - In the dungeon, gates appear in every stage from stage 2, so stage 1 is only troops (Claude's call, 2026-12-04). In a raid, gates appear throughout.
@@ -163,7 +164,7 @@ Balls are still spent one per throw on Journey and Landmarks. Balls created by a
 - **More generic troops** after the Wax Crab (2–3 for variety), each with a crack layer, in the crab's style. Merge PR #228 first.
 - **Skill effects:** the poison pool, the shield bubble (whole and cracking) and the haste speed lines. The demo draws these in CSS; they can stay code-drawn if Roy prefers.
 - **Five card icons** for the badges (Homing, Frequent Hit, Hard Hit, Restore, Shield), and the card frame (navy face, brass frame) if it isn't code-drawn.
-- **Gate glass:** the two glass panes in their frames, if they aren't code-drawn.
+- **Gates:** the field and posts, if they aren't code-drawn.
 - All of this follows `design/art/STYLE.md`.
 
 ## Where the demo is only a placeholder
@@ -182,6 +183,6 @@ One switch each, released in order and each playable on its own.
 |---|---|---|---|---|
 | F1 | **Troops and lanes** on Journey troop fights | `FIGHT_TROOPS` | The enemy list, rows, lane targeting and misses, group shooting, crab spawning and health split, cracks per enemy | Merge the Wax Crab art (#228). Confirm `corrupted_fight_finish` needs no change. No migration |
 | F2 | **Dungeon with elites** in Today's Hunt (3 stages, health carried over, blue and yellow elites, the four skills) | `FIGHT_DUNGEON` | The stage runner, elite look, skill effects and the reworked Today's Hunt fight | Skill effect art if not code-drawn. No backend if rewards stay the same |
-| F3 | **Gates and cards** in the dungeon | `FIGHT_CARDS` | Gates, ball splitting and bounce-back, the card deal and picker, card levels, homing | Nothing: the gate glass and card icons are drawn in code (F3, 2026-12-04). Codex draws them only if Roy asks for richer art |
+| F3 | **Gates and cards** in the dungeon | `FIGHT_CARDS` | Gates, ball splitting and bounce-back, the card deal and picker, card levels, homing | Nothing: the gates and card icons are drawn in code (F3, 2026-12-04). Codex draws them only if Roy asks for richer art |
 | F4 | **Raid** on Landmarks: boss skills, gates, two card picks | `FIGHT_RAID` | The raid version of the fight and the mid-fight card pause | A held migration relaxing the Landmark win check and storing picks; release in the usual order (app with the switch off, then migration, then switch on) |
 | F5 | **Elite Corrupted Capsules on Journey** (designed 2026-12-04, above) | `FIGHT_MAP_ELITES` | The elite look and skills on Journey fights, the map pin glow | Spawn tiers in the wave (random, with blue and yellow sometimes close together in busy areas), elite health in `corrupted_fight_start` and the finish check |

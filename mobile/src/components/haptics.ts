@@ -24,4 +24,8 @@ export const haptics = {
   fightThrow: () => { playSound("fightThrow"); return native && Haptics.selectionAsync(); },
   fightHit: () => { playSound("fightHit"); return native && Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); },
   fightHurt: () => { playSound("fightHurt"); return native && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning); },
+  /** F3 gates: a ball through a ×2 / ×3 field, through the −1 field, or clinking off a post. */
+  gateBonus: () => { playSound("build2"); return native && Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); },
+  gateMinus: () => { playSound("thump"); return native && Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); },
+  gateClink: () => { playSound("tick"); return native && Haptics.selectionAsync(); },
 };

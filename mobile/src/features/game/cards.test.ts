@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aimFor, BOUNCE_TIME, CARD_MAX, CARDS, crab, dealCards, DodgeFight, elite, FIRST_THROW, FLIGHT, GATE_HALF, GATE_K, GATES,
+import { aimFor, BOUNCE_TIME, CARD_MAX, CARDS, crab, dealCards, DodgeFight, elite, FIRST_THROW, FLIGHT, GATE_CAP, GATE_EDGE, GATE_HALF, GATE_K, GATES,
   gateGone, gateKind, gatePath, JUMP, LANES, THROW_GAP, type Cards, type Enemy, type Gate } from "./dodgeFightRules";
 import { DUNGEON_LIVES, livesIntoStage } from "./dungeon";
 
@@ -18,8 +18,8 @@ function calm(fight: DodgeFight, seconds: number) {
 /** A gate placed so its centre is over `x` when a ball thrown now crosses the gate row. */
 function gateOver(fight: DodgeFight, kind: Gate["kind"], x: number) {
   const crossing = fight.frame.now + GATE_K * FLIGHT;
-  // Inside the first sweep the gate moves right from −GATE_HALF at its speed.
-  fight.gate = { kind, start: crossing - (x + GATE_HALF) / GATES[kind].speed, usedAt: null };
+  // Inside the first sweep the gate moves right from −GATE_EDGE at its speed.
+  fight.gate = { kind, start: crossing - (x + GATE_EDGE) / GATES[kind].speed, usedAt: null };
 }
 
 describe("skill cards (F3)", () => {
@@ -93,7 +93,7 @@ describe("gates (F3)", () => {
   it("bounces like Pong 4 times, then leaves on the right", () => {
     const gate: Gate = { kind: "x2", start: 0, usedAt: null };
     const xs = Array.from({ length: 1200 }, (_, i) => gatePath(gate, i / 100).x);
-    xs.forEach((x) => expect(x).toBeGreaterThanOrEqual(-GATE_HALF - 1e-9));
+    xs.forEach((x) => expect(x).toBeGreaterThanOrEqual(-GATE_EDGE - 1e-9));
     let turns = 0;
     for (let i = 2; i < xs.length; i++) if (Math.sign(xs[i] - xs[i - 1]) !== Math.sign(xs[i - 1] - xs[i - 2]) && xs[i] !== xs[i - 1]) turns++;
     expect(turns).toBe(4);
@@ -130,6 +130,23 @@ describe("gates (F3)", () => {
     gateOver(fight, "x2", LANES[1]);
     calm(fight, .03 + GATE_K * FLIGHT + FLIGHT);
     expect(fight.enemies[0].hp).toBe(7);
+  });
+
+  it("a ball on a post clinks off it and flies on as it was, and the gate stays", () => {
+    for (const kind of ["x3", "minus"] as const) for (const side of [-1, 1] as const) {
+      const fight = fightWith([crab(1, "far", 9)]);
+      calm(fight, FIRST_THROW - .02);
+      // The ball crosses the gate row at the middle lane: put the gate's centre so the ball meets the middle of a post.
+      gateOver(fight, kind, LANES[1] - side * (GATE_HALF + GATE_CAP / 2));
+      calm(fight, .03 + GATE_K * FLIGHT);
+      expect(fight.gate?.usedAt).toBeNull();
+      expect(fight.gate?.clinkSide).toBe(side);
+      expect(fight.gate?.clinkAt).not.toBeNull();
+      expect(fight.shots.some((s) => s.bounce)).toBe(false);
+      expect(fight.flights.some((f) => f.split)).toBe(false);
+      calm(fight, FLIGHT);
+      expect(fight.enemies[0].hp).toBe(8);
+    }
   });
 
   it("a ball beside the gate is untouched", () => {

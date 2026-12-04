@@ -304,6 +304,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
       if (active.end) return;
       const { hp, lives, flights, attack, shots, secondsLeft, version } = active;
       const { throwAt } = active.frame;
+      const gateUsed = active.gate?.usedAt ?? null, gateClink = active.gate?.clinkAt ?? null;
       const expiry = session.current?.expiresAt;
       const remaining = expiry === undefined ? Infinity : (expiry - Date.now()) / 1000;
       active.syncTimer(remaining);
@@ -314,6 +315,9 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
       if (active.frame.throwAt !== throwAt) void haptics.fightThrow();
       if (active.hp < hp) void haptics.fightHit();
       if (active.lives < lives) void haptics.fightHurt();
+      const gate = active.gate;
+      if (gate && gate.usedAt !== null && gate.usedAt !== gateUsed) void (gate.kind === "minus" ? haptics.gateMinus() : haptics.gateBonus());
+      if (gate && (gate.clinkAt ?? null) !== null && gate.clinkAt !== gateClink) void haptics.gateClink();
       // A raid card pick: play holds (the hosted clock keeps running) while three cards are dealt.
       if (active.pickDue && !active.end && !dealt.current) {
         const hand = dealCards(active.cards, Math.random);
