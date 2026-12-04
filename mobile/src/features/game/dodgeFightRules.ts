@@ -177,7 +177,7 @@ export type Attack = {
   from?: number;
 };
 /** A ball in the air. `target` is the enemy it will hit (null: a miss), and tx/ty where it lands. A homing ball (`homed`)
- * leaves straight and bends late. A ball a ×2 or ×3 gate made (`split`) flies on from the glass, bowing out sideways. */
+ * leaves straight and bends late. A ball a ×2 or ×3 gate made (`split`) flies on from the field, bowing out sideways. */
 export type Flight = {
   id: number; at: number; x: number; lane: number; ball: BallKind; target: number | null; tx: number; ty: number;
   damage: number; homed: boolean; split?: { x: number; y: number; bow: number }; gated?: boolean;
@@ -200,20 +200,26 @@ export function dealCards(cards: Cards, random: () => number, count = 3): CardId
   return out;
 }
 
-/** F3 gates: a glass pane bouncing like Pong across the front row. ×2 and ×3 split the ball; −1 bounces it back down. */
+/** F3 gates: a field of light between two posts, bouncing like Pong across the front row. Only the field counts:
+ * ×2 and ×3 split the ball, −1 bounces it back down. A ball that hits a post clinks off it and flies on as it was. */
 export type GateKind = "x3" | "x2" | "minus";
 export const GATES: Record<GateKind, { odds: number; speed: number; split: number }> = {
   x3: { odds: .18, speed: .62, split: 3 }, x2: { odds: .48, speed: .5, split: 2 }, minus: { odds: .34, speed: .34, split: 0 },
 };
+/** Half the field's width, and how wide each post is beyond it. GATE_EDGE is half the whole gate. */
 export const GATE_HALF = .11;
+export const GATE_CAP = .05;
+export const GATE_EDGE = GATE_HALF + GATE_CAP;
 export const GATE_BOUNCES = 4;
 /** The gate row's height on the stage, and how far into its flight a ball crosses it. */
 export const GATE_Y = .625;
 export const GATE_K = .1;
-export const GATE_FADE = .32;
+/** How long a used gate takes to go: its burst plays out in this time. */
+export const GATE_FADE = .45;
 /** A bounced-back ball takes this long to land, so there is time to step aside or jump. */
 export const BOUNCE_TIME = .75;
-export type Gate = { kind: GateKind; start: number; usedAt: number | null };
+/** clinkAt / clinkSide: when a ball last hit a cap, and which one (−1 left, 1 right), for the spark. */
+export type Gate = { kind: GateKind; start: number; usedAt: number | null; clinkAt?: number | null; clinkSide?: -1 | 1 };
 export function gateKind(roll: number): GateKind {
   return roll < GATES.x3.odds ? "x3" : roll < GATES.x3.odds + GATES.x2.odds ? "x2" : "minus";
 }
@@ -223,8 +229,8 @@ export function gateKind(roll: number): GateKind {
 export function gatePath(gate: Gate, t: number) {
   "worklet";
   const speed = GATES[gate.kind].speed;
-  const L = GATE_HALF, R = 1 - GATE_HALF, span = R - L, d = Math.max(0, t - gate.start) * speed, first = R + GATE_HALF;
-  if (d <= first) return { x: -GATE_HALF + d, since: 9 };
+  const L = GATE_EDGE, R = 1 - GATE_EDGE, span = R - L, d = Math.max(0, t - gate.start) * speed, first = R + GATE_EDGE;
+  if (d <= first) return { x: -GATE_EDGE + d, since: 9 };
   const e = d - first, n = Math.floor(e / span), since = (e - Math.min(n, GATE_BOUNCES - 1) * span) / speed;
   if (n >= GATE_BOUNCES - 1) {
     const f = e - (GATE_BOUNCES - 1) * span;
@@ -235,7 +241,7 @@ export function gatePath(gate: Gate, t: number) {
 export const gateGone = (gate: Gate, t: number) => {
   if (gate.usedAt !== null) return t >= gate.usedAt + GATE_FADE;
   const { x } = gatePath(gate, t);
-  return t > gate.start + 1 && (x > 1 + GATE_HALF || x < -GATE_HALF - .01);
+  return t > gate.start + 1 && (x > 1 + GATE_EDGE || x < -GATE_EDGE - .01);
 };
 
 /** Where a ball goes. Without Homing: the first enemy in your lane, or a miss. Homing only steers balls that would miss:
@@ -675,7 +681,7 @@ export class DodgeFight {
     this.version++;
   }
 
-  /** A thrown ball crosses the gate row early in its lob. Going through the glass uses the gate up. */
+  /** A thrown ball crosses the gate row early in its lob. Going through the field uses the gate up. */
   private passGates() {
     const gate = this.gate;
     const { now } = this.frame;
@@ -686,13 +692,22 @@ export class DodgeFight {
       const k = flight.homed ? GATE_K * GATE_K : GATE_K;
       const x = flight.x + (flight.tx - flight.x) * k;
       const crossed = flight.at + GATE_K * FLIGHT;
-      if (crossed < gate.start || Math.abs(gatePath(gate, crossed).x - x) > GATE_HALF) continue;
+      if (crossed < gate.start) continue;
+      const off = x - gatePath(gate, crossed).x;
+      if (Math.abs(off) > GATE_EDGE) continue;
+      if (Math.abs(off) > GATE_HALF) {
+        // A cap: a clink and a spark, and the ball flies on untouched.
+        gate.clinkAt = now;
+        gate.clinkSide = off < 0 ? -1 : 1;
+        this.version++;
+        continue;
+      }
       gate.usedAt = now;
       this.version++;
       const { split } = GATES[gate.kind];
       this.flights = this.flights.filter((f) => f !== flight);
       if (!split) {
-        // −1: the glass bounces the ball back down into the lane under the gate. Step aside or jump before it lands.
+        // −1: the field bounces the ball back down into the lane under the gate. Step aside or jump before it lands.
         const lane = [0, 1, 2].sort((a, b) => Math.abs(LANES[a] - x) - Math.abs(LANES[b] - x))[0];
         this.shots = [...this.shots, { at: now, warning: 0, travel: BOUNCE_TIME, kind: "shot", lanes: [lane], fromX: x, fromY: GATE_Y, bounce: flight.ball }];
         continue;

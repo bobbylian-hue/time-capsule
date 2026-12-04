@@ -1,13 +1,13 @@
 import React from "react";
 import { Animated as RNAnimated, Image, Platform, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
-import Svg, { Circle, Defs, Ellipse, Path, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Pattern, RadialGradient, Rect, Stop, Text as SvgText } from "react-native-svg";
 import { gameArt, vesselParts } from "../../art/manifest";
 import { crackOverlays } from "../../art/crackOverlays";
 import type { VesselKind } from "../../components/Vessel";
 import type { BallKind } from "../../services/game";
 import { C, sans, serif } from "../../theme";
-import { BOSS_SIZE, BOSS_Y, FLIGHT, GATE_FADE, GATE_HALF, GATE_K, GATE_Y, gatePath, GROUND, LANES, type Attack, type FightFrame, type Flight, type Gate, type Pool, type Skill, type Tier } from "./dodgeFightRules";
+import { BOSS_SIZE, BOSS_Y, FLIGHT, GATE_CAP, GATE_EDGE, GATE_FADE, GATE_HALF, GATE_K, GATE_Y, gatePath, GROUND, LANES, type Attack, type FightFrame, type Flight, type Gate, type Pool, type Skill, type Tier } from "./dodgeFightRules";
 import { fightHandPoint, RELEASE_ANGLE, RIG_CANVAS, RIG_FEET, RIG_WIDTH, throwPose, type FightRig } from "./fightRigs";
 import { RestoreLightBurst } from "./RestoreResult";
 
@@ -408,61 +408,167 @@ export function PoisonPool({ width, height, motion, reduced, pool }: Scene & { p
   </Animated.View>;
 }
 
+/** Gates follow the arcade look Roy picked (2026-12-04): two dark posts hold a glowing field of light between them, like
+ * a force field. The field has no frame: it is pale in the middle, coloured at its edges and glows outward. The posts
+ * are taller than the field and clamp its ends with a lip above and below. The label is white with a thick dark
+ * outline. ×3 is cyan, ×2 gold and −1 plum. The arrow on each post shows which way the ball goes: up through a bonus
+ * gate, back down at you from the −1. */
 const GATE_LOOK = {
-  bonus: { frame: ["#F6E3AA", "#C9A15A", "#8E6A2C"], glass: ["rgba(214,236,255,.62)", "rgba(120,170,215,.5)", "rgba(70,120,175,.58)"],
-    text: "#FFF8E6", shade: "#1C3D60", glow: "rgba(233,201,106,.55)" },
-  minus: { frame: ["#9A7484", "#5A2A3F", "#2A1020"], glass: ["rgba(150,90,115,.62)", "rgba(90,42,63,.66)", "rgba(55,23,38,.72)"],
-    text: "#F3E6EA", shade: "#2A1020", glow: "rgba(22,38,63,.35)" },
+  x3: { core: "#F2FDFF", edge: "#5CD3F2", deep: "#2A9CC6", glow: "rgba(80,205,255,.85)", arrow: "#8BEBFF", ring: "#D2F6FF", rim: "#2A8FC0" },
+  x2: { core: "#FFFBE6", edge: "#F7CB4D", deep: "#D99A1E", glow: "rgba(255,196,64,.8)", arrow: "#FFB347", ring: "#FFE6A0", rim: "#B8862F" },
+  minus: { core: "#FCE6EE", edge: "#D2648D", deep: "#9C3560", glow: "rgba(200,80,125,.7)", arrow: "#FF92B4", ring: "#F2BCD0", rim: "#6E2B3F" },
 } as const;
+const GATE_POST = { light: "#5A4C45", mid: "#3D332E", dark: "#2A2320", line: "#1A1513" };
 export const GATE_LABEL = { x2: "×2", x3: "×3", minus: "−1" } as const;
 
-/** A gate: a pane of glass in a frame bouncing like Pong across the front row. Bonus gates are clear blue glass in brass,
- * the −1 gate smoky plum glass in a dark frame. It squashes against each wall, and pops (or shatters) when a ball goes through. */
-export function FightGate({ width, height, motion, reduced, kind, start, usedAt }: Scene & Gate) {
+/** A gate: a field of light between two posts, bouncing like Pong across the front row. Only the field counts: a ball
+ * through it sets off a ring, a flash and sparks (a plum ring and a crack for −1); a ball on a post throws a small
+ * spark off that post. Under Reduce Motion the burst is one still flash that fades. */
+export function FightGate({ width, height, motion, reduced, kind, start, usedAt, clinkAt = null, clinkSide = 1 }: Scene & Gate) {
   // Plain values, not the engine's gate object: a phone's animation thread keeps its own copy of what it reads.
   const gate: Gate = { kind, start, usedAt };
-  const w = width * GATE_HALF * 2, h = w / 1.5;
-  const look = GATE_LOOK[gate.kind === "minus" ? "minus" : "bonus"];
-  const id = `gate-${Math.round(gate.start * 1000)}`;
-  const style = useAnimatedStyle(() => {
+  const minus = kind === "minus";
+  const w = width * GATE_HALF * 2, h = w / 1.5, cap = width * GATE_CAP, whole = w + cap * 2;
+  const look = GATE_LOOK[kind];
+  // Light core with a darker edge, so the burst reads on a pale park and on a dark sky alike.
+  const { ring, rim } = look;
+  const id = `gate-${Math.round(start * 1000)}`;
+  // The whole gate rides the Pong path; what's inside it squashes, pops and fades on its own.
+  const ride = useAnimatedStyle(() => {
+    const { x } = gatePath(gate, motion.value.now);
+    const edge = Math.max(0, Math.min(1, (x + GATE_EDGE) / (1.6 * GATE_EDGE), (1 + GATE_EDGE - x) / (1.6 * GATE_EDGE)));
+    return { opacity: gate.usedAt === null ? edge : 1, transform: [{ translateX: x * width - whole / 2 }] };
+  });
+  const body = useAnimatedStyle(() => {
     const now = motion.value.now;
-    const { x, since } = gatePath(gate, now);
+    const { since } = gatePath(gate, now);
     const q = reduced || since > .16 ? 0 : 1 - since / .16;
     const used = gate.usedAt === null ? -1 : (now - gate.usedAt) / GATE_FADE;
-    const pop = used < 0 || reduced ? 1 : gate.kind === "minus" ? 1 + .25 * used : used < .4 ? 1 + .16 * used / .4 : 1.16 - .16 * (used - .4) / .6;
-    const squashY = used >= 0 && gate.kind === "minus" && !reduced ? 1 - .3 * used : 1 + .1 * q;
-    // Fade in as it slides in from the left, fade out as it leaves on the right, or fade once used up.
-    const edge = Math.max(0, Math.min(1, (x + GATE_HALF) / (1.6 * GATE_HALF), (1 + GATE_HALF - x) / (1.6 * GATE_HALF)));
+    const pop = used < 0 || reduced ? 1 : minus ? 1 + .2 * used : used < .3 ? 1 + .22 * used / .3 : 1.22 - .22 * (used - .3) / .7;
+    const squashY = used >= 0 && minus && !reduced ? 1 - .3 * used : 1 + .1 * q;
     return {
-      opacity: used >= 0 ? Math.max(0, 1 - used) : edge,
-      transform: [{ translateX: x * width - w / 2 }, { scaleX: (1 - .16 * q) * pop }, { scaleY: squashY * (used >= 0 && gate.kind !== "minus" ? pop : 1) }],
+      opacity: used >= 0 ? Math.max(0, 1 - used * used) : 1,
+      transform: [{ scaleX: (1 - .12 * q) * pop }, { scaleY: squashY * (used >= 0 && !minus ? pop : 1) }],
     };
   });
-  const value = useAnimatedStyle(() => {
-    const t = gate.usedAt === null ? -1 : (motion.value.now - gate.usedAt) / .6;
-    return { opacity: t < 0 || t > 1 ? 0 : 1 - t * t, transform: [{ translateY: reduced ? 0 : -t * height * .06 }] };
+  // The glass breathes while it slides, and blazes for a moment when a ball goes through.
+  const glow = useAnimatedStyle(() => {
+    const now = motion.value.now;
+    const used = gate.usedAt === null ? -1 : (now - gate.usedAt) / GATE_FADE;
+    if (used >= 0) return { opacity: Math.max(0, 1 - used) };
+    return { opacity: reduced ? .85 : .7 + .3 * Math.sin((now - gate.start) * 5) };
   });
-  return <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: height * GATE_Y - h / 2, width: w, height: h }, style]}>
-    <View style={{ position: "absolute", top: -6, left: -6, right: -6, bottom: -6, borderRadius: 16, backgroundColor: look.glow, opacity: .6 }} />
-    <Svg width={w} height={h}>
-      <Defs>
-        <RadialGradient id={`${id}-f`} cx="25%" cy="10%" r="120%">
-          <Stop offset="0" stopColor={look.frame[0]} /><Stop offset=".42" stopColor={look.frame[1]} /><Stop offset="1" stopColor={look.frame[2]} />
-        </RadialGradient>
-        <RadialGradient id={`${id}-g`} cx="40%" cy="0%" r="130%">
-          <Stop offset="0" stopColor={look.glass[0]} /><Stop offset=".6" stopColor={look.glass[1]} /><Stop offset="1" stopColor={look.glass[2]} />
-        </RadialGradient>
-      </Defs>
-      <Rect x={0} y={0} width={w} height={h} rx={12} fill={`url(#${id}-f)`} />
-      <Rect x={5} y={5} width={w - 10} height={h - 10} rx={7} fill={`url(#${id}-g)`} />
-      <Path d={`M${w * .2} ${h - 6} L${w * .38} 6 L${w * .46} 6 L${w * .28} ${h - 6} Z`} fill="rgba(255,255,255,.4)" />
-      <Path d={`M${w * .6} ${h - 6} L${w * .72} 6 L${w * .76} 6 L${w * .64} ${h - 6} Z`} fill="rgba(255,255,255,.22)" />
-      <Rect x={5.5} y={5.5} width={w - 11} height={h - 11} rx={7} fill="none" stroke="rgba(255,255,255,.5)" strokeWidth={1} />
-    </Svg>
-    <Text allowFontScaling={false} style={[styles.gate, { fontSize: Math.min(31, Math.max(21, width * .074)), lineHeight: h, color: look.text, textShadowColor: look.shade }]}>
-      {GATE_LABEL[gate.kind]}</Text>
-    <Animated.Text allowFontScaling={false} style={[styles.gateValue, { top: -h * .7, color: gate.kind === "minus" ? C.plum : gate.kind === "x3" ? "#B8862F" : C.blue }, value]}>
-      {GATE_LABEL[gate.kind]}</Animated.Text>
+  const burst = useAnimatedStyle(() => {
+    const t = gate.usedAt === null ? -1 : (motion.value.now - gate.usedAt) / GATE_FADE;
+    if (t < 0 || t > 1) return { opacity: 0 };
+    return { opacity: 1 - t, transform: [{ scale: reduced ? 1 : .3 + .75 * Math.sqrt(t) }] };
+  });
+  const flash = useAnimatedStyle(() => {
+    const t = gate.usedAt === null ? -1 : (motion.value.now - gate.usedAt) / GATE_FADE;
+    if (t < 0 || t > .7) return { opacity: 0 };
+    // Blooms out fast, holds bright for a beat, then fades.
+    return { opacity: t < .25 ? 1 : 1 - (t - .25) / .45, transform: [{ scale: reduced ? 1 : .45 + .75 * Math.min(1, t / .3) }] };
+  });
+  const sparks = useAnimatedStyle(() => {
+    const t = gate.usedAt === null ? -1 : (motion.value.now - gate.usedAt) / GATE_FADE;
+    if (reduced || t < 0 || t > 1) return { opacity: 0 };
+    return { opacity: 1 - t * t, transform: [{ scale: .9 + .1 * t }, { rotate: `${t * 18}deg` }] };
+  });
+  const clink = useAnimatedStyle(() => {
+    const t = clinkAt === null ? -1 : (motion.value.now - clinkAt) / .28;
+    if (t < 0 || t > 1) return { opacity: 0 };
+    return { opacity: 1 - t, transform: [{ scale: reduced ? 1 : .6 + .8 * t }] };
+  });
+  const value = useAnimatedStyle(() => {
+    const t = gate.usedAt === null ? -1 : (motion.value.now - gate.usedAt) / .7;
+    return { opacity: t < 0 || t > 1 ? 0 : 1 - t * t, transform: [{ translateY: reduced ? 0 : -t * height * .07 }, { scale: reduced ? 1 : 1 + .25 * Math.min(1, t * 4) }] };
+  });
+  const B = h * 2.6, F = h * 3;
+  const rays = Array.from({ length: 8 }, (_, i) => {
+    const a = (i / 8) * Math.PI * 2 + .2, r0 = B * .37, r1 = B * (i % 2 ? .45 : .5);
+    return `M${B / 2 + Math.cos(a) * r0} ${B / 2 + Math.sin(a) * r0} L${B / 2 + Math.cos(a) * r1} ${B / 2 + Math.sin(a) * r1}`;
+  }).join(" ");
+  // The field runs between the posts; each post is a solid block the gate's full height, with a short lip above and
+  // below that reaches over the field's end and clamps it.
+  const fy = h * .19, fh = h - fy * 2, fx = cap * .7, fw = whole - fx * 2, reach = cap * .32, lip = fy + h * .07, r = Math.min(8, cap * .3);
+  const lips = `M${cap - 2} ${fy - 3} H${cap + reach} V${lip} H${cap - 2} Z M${cap - 2} ${h - lip} H${cap + reach} V${h - fy + 3} H${cap - 2} Z`;
+  const up = !minus, ax = cap / 2, as = cap * .24;
+  const arrow = up ? `M${ax} ${h / 2 - as} L${ax + as} ${h / 2 + as * .7} L${ax - as} ${h / 2 + as * .7} Z`
+    : `M${ax} ${h / 2 + as} L${ax + as} ${h / 2 - as * .7} L${ax - as} ${h / 2 - as * .7} Z`;
+  const posts = (side: -1 | 1) => <Svg width={cap + reach} height={h} style={{ position: "absolute", top: 0, [side < 0 ? "left" : "right"]: 0, transform: [{ scaleX: side }] }}>
+    <Defs>
+      <LinearGradient id={`${id}-p`} x1="0" y1="0" x2="0" y2="1">
+        <Stop offset="0" stopColor={GATE_POST.light} /><Stop offset=".45" stopColor={GATE_POST.mid} /><Stop offset="1" stopColor={GATE_POST.dark} />
+      </LinearGradient>
+    </Defs>
+    <Rect x={1} y={1} width={cap - 2} height={h - 2} rx={r} fill={`url(#${id}-p)`} stroke={GATE_POST.line} strokeWidth={2.2} />
+    <Path d={lips} fill={GATE_POST.mid} stroke={GATE_POST.line} strokeWidth={2} strokeLinejoin="round" />
+    <Rect x={3.5} y={3.5} width={cap - 7} height={h * .16} rx={r * .6} fill="rgba(255,255,255,.14)" />
+    <Path d={arrow} fill={look.arrow} stroke={GATE_POST.line} strokeWidth={.8} strokeLinejoin="round" />
+  </Svg>;
+  const fs = Math.round(h * .6);
+  return <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: height * GATE_Y - h / 2, width: whole, height: h }, ride]}>
+    {/* The ring and sparks spread behind the gate. */}
+    <Animated.View style={[{ position: "absolute", left: whole / 2 - B / 2, top: h / 2 - B / 2, width: B, height: B }, burst]}>
+      <Svg width={B} height={B}>
+        <Circle cx={B / 2} cy={B / 2} r={B * .42} fill="none" stroke={rim} strokeWidth={B * .055} />
+        <Circle cx={B / 2} cy={B / 2} r={B * .42} fill="none" stroke={ring} strokeWidth={B * .028} />
+      </Svg>
+    </Animated.View>
+    <Animated.View style={[{ position: "absolute", left: whole / 2 - B / 2, top: h / 2 - B / 2, width: B, height: B }, sparks]}>
+      <Svg width={B} height={B}>
+        <Path d={rays} stroke={rim} strokeWidth={5.5} strokeLinecap="round" />
+        <Path d={rays} stroke={ring} strokeWidth={2.4} strokeLinecap="round" />
+      </Svg>
+    </Animated.View>
+    <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: whole, height: h }, body]}>
+      {/* The field's glow spills past its edges. */}
+      <Animated.View style={[{ position: "absolute", top: fy - 4, left: fx + 4, width: fw - 8, height: fh + 8, borderRadius: fh, backgroundColor: look.glow,
+        shadowColor: look.glow, shadowOpacity: 1, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } }, glow]} />
+      <Svg width={whole} height={h} style={{ position: "absolute", left: 0, top: 0 }}>
+        <Defs>
+          <LinearGradient id={`${id}-f`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={look.deep} /><Stop offset=".14" stopColor={look.edge} /><Stop offset=".42" stopColor={look.core} />
+            <Stop offset=".62" stopColor={look.core} /><Stop offset="1" stopColor={look.edge} />
+          </LinearGradient>
+          <RadialGradient id={`${id}-r`} cx="50%" cy="50%" rx="50%" ry="50%">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={.85} /><Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x={fx} y={fy} width={fw} height={fh} fill={`url(#${id}-f)`} />
+        <Rect x={fx} y={fy} width={fw} height={fh} fill={`url(#${id}-r)`} />
+        {minus && usedAt !== null && <Path d={`M${whole * .5} ${h * .5} L${whole * .34} ${fy + 2} M${whole * .5} ${h * .5} L${whole * .7} ${fy + fh * .2} M${whole * .5} ${h * .5} L${whole * .4} ${fy + fh - 2} M${whole * .5} ${h * .5} L${whole * .64} ${fy + fh - 3}`}
+          stroke={look.deep} strokeWidth={1.8} strokeLinecap="round" />}
+      </Svg>
+      {posts(-1)}
+      {posts(1)}
+      <Svg width={whole} height={h} style={{ position: "absolute", left: 0, top: 0 }}>
+        <SvgText x={whole / 2} y={h / 2 + fs * .36} textAnchor="middle" fontSize={fs} fontWeight="900" fontFamily={sans}
+          fill="#FFFFFF" stroke={GATE_POST.line} strokeWidth={fs * .26} strokeLinejoin="round">{GATE_LABEL[kind]}</SvgText>
+        <SvgText x={whole / 2} y={h / 2 + fs * .36} textAnchor="middle" fontSize={fs} fontWeight="900" fontFamily={sans} fill="#FFFFFF">{GATE_LABEL[kind]}</SvgText>
+      </Svg>
+    </Animated.View>
+    {/* The hit: a bright bloom from the middle of the field washes over the gate for a moment, like the arcade
+     * reference. It covers the label while it lasts; the value floats up above it. */}
+    <Animated.View style={[{ position: "absolute", left: whole / 2 - F / 2, top: h / 2 - F / 2, width: F, height: F }, flash]}>
+      <Svg width={F} height={F}>
+        <Defs>
+          <RadialGradient id={`${id}-x`} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={1} /><Stop offset=".32" stopColor="#FFFFFF" stopOpacity={.95} />
+            <Stop offset=".6" stopColor={ring} stopOpacity={.6} /><Stop offset="1" stopColor={ring} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={F / 2} cy={F / 2} r={F / 2} fill={`url(#${id}-x)`} />
+      </Svg>
+    </Animated.View>
+    {/* A ball on a post: a small spark off that post. */}
+    <Animated.View style={[{ position: "absolute", top: h / 2 - h * .45, width: h * .9, height: h * .9, [clinkSide < 0 ? "left" : "right"]: cap / 2 - h * .45 }, clink]}>
+      <Svg width={h * .9} height={h * .9} viewBox="0 0 24 24">
+        <Path d="M12 1 L14 10 L23 12 L14 14 L12 23 L10 14 L1 12 L10 10 Z" fill="#FFF3C4" stroke="#8E6A2C" strokeWidth={1.2} strokeLinejoin="round" />
+      </Svg>
+    </Animated.View>
+    <Animated.Text allowFontScaling={false} style={[styles.gateValue, { top: -h * .85, left: 0, right: 0, color: look.rim }, value]}>
+      {GATE_LABEL[kind]}</Animated.Text>
   </Animated.View>;
 }
 
@@ -528,9 +634,7 @@ const styles = StyleSheet.create({
   praise: { position: "absolute", width: "100%", textAlign: "center", fontFamily: serif, fontSize: 28, fontWeight: "700",
     textShadowColor: "rgba(255,255,255,.95)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 },
   streak: { position: "absolute", borderRadius: 3, backgroundColor: "rgba(255,255,255,.85)" },
-  gate: { position: "absolute", left: 0, right: 0, top: 0, textAlign: "center", fontFamily: serif, fontWeight: "700",
-    textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 4 },
-  gateValue: { position: "absolute", left: -20, right: -20, textAlign: "center", fontFamily: serif, fontSize: 24, fontWeight: "700",
+  gateValue: { position: "absolute", textAlign: "center", fontFamily: serif, fontSize: 30, fontWeight: "700",
     textShadowColor: "rgba(255,255,255,.95)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
   hurt: { position: "absolute", left: 0, top: 0, textAlign: "center", fontFamily: serif, fontSize: 22, fontWeight: "700", color: C.wax,
     textShadowColor: "rgba(255,255,255,.95)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 },
