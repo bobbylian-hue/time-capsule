@@ -16,7 +16,8 @@ export type Rarity = "common" | "uncommon" | "rare";
 export type BallKind = "wax" | "gold";
 export type Coords = { lat: number; lng: number; accuracy?: number };
 export type GameState = { xp: number; level: number; xp_to_next: number; wax_balls: number; gold_balls: number };
-export type CorruptedCapsule = { id: string; vessel: string; rarity: Rarity; lat: number; lng: number; expires_at: string; attempts_left: number };
+/** `tier` (F5): 1 a blue elite, 2 a yellow elite; missing or 0 a plain capsule. */
+export type CorruptedCapsule = { id: string; vessel: string; rarity: Rarity; lat: number; lng: number; expires_at: string; attempts_left: number; tier?: 0 | 1 | 2 };
 /** What one spin dropped. `vessel` is a vessel id when the Waypost's level drop list gave a copy (WL1). */
 export type SpinResult = { wax: number; gold: number; vessel?: string | null; state: GameState };
 export type Waypost = { id: string; kind: "common" | "landmark"; name_zh: string; name_en: string; lat: number; lng: number; cooldown_until: string | null; place?: string | null; scene?: string | null;
@@ -73,7 +74,7 @@ async function liveState(): Promise<GameState> {
   return { xp: row.xp, level: row.level, xp_to_next: row.xp_to_next, wax_balls: row.wax_balls, gold_balls: row.gold_balls };
 }
 type NearbyPayload = {
-  spawns: { spawn_id: string; vessel: string; rarity: Rarity; lat: number; lng: number; expires_at: string; attempts_left: number; already_caught: boolean }[];
+  spawns: { spawn_id: string; vessel: string; rarity: Rarity; lat: number; lng: number; expires_at: string; attempts_left: number; already_caught: boolean; tier?: 0 | 1 | 2 | null }[];
   wayposts: { id: string; kind: "common" | "landmark"; name_zh: string; name_en: string; place: string | null; scene?: string | null; photo?: string | null; lat: number; lng: number; cooldown_end: string | null;
     monument?: Monument | null; vessel?: string | null; stamp?: string | null }[];
 };
@@ -133,9 +134,11 @@ function refreshDevWave(at: Coords) {
     const point = offset(at, Math.cos(angle) * distance, Math.sin(angle) * distance);
     if (dev.corrupted.some((c) => meters(c, point) < 28)) continue;
     const i = devNext++, kind = i % DEV_VESSELS.length;
+    // F5 practice: the first capsule of a wave is a blue elite and the one placed next to it a yellow one (a pack).
+    const n = dev.corrupted.length;
     dev.corrupted.push({
       id: `dev-${wave}-${i}`, vessel: DEV_VESSELS[kind], rarity: DEV_RARITY[kind], ...point,
-      expires_at: new Date((wave + 1) * waveMs).toISOString(), attempts_left: 3,
+      expires_at: new Date((wave + 1) * waveMs).toISOString(), attempts_left: 3, tier: n === 0 ? 1 : n === 1 ? 2 : 0,
     });
   }
 }
@@ -163,7 +166,7 @@ export const game = {
       payload.wayposts.forEach((w) => posts.set(w.id, { lat: w.lat, lng: w.lng }));
       return {
         corrupted: payload.spawns.filter((c) => !c.already_caught && c.attempts_left > 0)
-          .map((c) => ({ id: c.spawn_id, vessel: c.vessel, rarity: c.rarity, lat: c.lat, lng: c.lng, expires_at: c.expires_at, attempts_left: c.attempts_left })),
+          .map((c) => ({ id: c.spawn_id, vessel: c.vessel, rarity: c.rarity, lat: c.lat, lng: c.lng, expires_at: c.expires_at, attempts_left: c.attempts_left, tier: c.tier ?? 0 })),
         wayposts: payload.wayposts.map((w) => ({ id: w.id, kind: w.kind, name_zh: w.name_zh, name_en: w.name_en, lat: w.lat, lng: w.lng, cooldown_until: w.cooldown_end, place: w.place, scene: w.scene, photo: w.photo ?? null,
           ...(w.kind === "landmark" && "monument" in w ? { monument: w.monument ?? null, vessel: w.vessel ?? null, stamp: w.stamp ?? null } : {}) })),
       };
@@ -192,7 +195,8 @@ export const game = {
     const capsule = dev.corrupted.find((c) => c.id === id);
     if (!capsule) return null;
     capsule.attempts_left = 0;
-    const copies = (dev.copies.get(capsule.vessel) ?? 0) + 1;
+    // An elite gives more copies: blue 6 and yellow 9 against a plain catch's 3 (here 1, 2 and 3 practice copies).
+    const copies = (dev.copies.get(capsule.vessel) ?? 0) + 1 + (capsule.tier ?? 0);
     dev.copies.set(capsule.vessel, copies);
     const xp_gained = 100 + (copies === 1 ? 500 : 0);
     dev.xp += xp_gained;
@@ -291,9 +295,11 @@ export const dodgeFights = {
     const row = await dodgeRow(supabase.rpc("corrupted_fight_start", { p_spawn: target.capsule.id, ...coords() }));
     return { id: row.fight_id, health: row.health, maxHealth: row.max_health, expiresAt: Date.parse(row.expires_at), attemptsLeft: row.attempts_left };
   },
-  async finish(target: DodgeTarget, session: DodgeSession, result: DodgeFinish["result"], used: Record<BallKind, number>) {
+  /** `cards` (F4 raid): the cards picked in this attempt, stored with it for tuning. Sent only while the raid is on. */
+  async finish(target: DodgeTarget, session: DodgeSession, result: DodgeFinish["result"], used: Record<BallKind, number>, cards?: Partial<Record<string, number>>) {
     const args = {
       p_fight: session.id, p_result: result, p_wax_used: used.wax, p_gold_used: used.gold, ...coords(),
+      ...(cards ? { p_cards: cards } : {}),
     };
     const { data, error, status } = await supabase.rpc(target.landmark ? "landmark_finish" : "corrupted_fight_finish", args);
     if (error && (status === 0 || status === 502 || status === 503 || status === 504)) throw new GameError("network");

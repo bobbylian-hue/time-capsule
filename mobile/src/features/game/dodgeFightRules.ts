@@ -100,8 +100,18 @@ export function targetFor(enemies: readonly Enemy[], lane: number): number | nul
   return best;
 }
 
-export const fightHealth = (mode: FightMode, rarity: Rarity) =>
-  mode === "landmark" ? 40 : mode === "home" ? 10 : { common: 10, uncommon: 12, rare: 14 }[rarity];
+/** Elite health (F2 dungeon, and F5 elite Corrupted Capsules on Journey): blue 14, yellow 21, whatever the rarity. */
+export const ELITE_HP: Record<1 | 2, number> = { 1: 14, 2: 21 };
+export const fightHealth = (mode: FightMode, rarity: Rarity, tier: Tier = 0) =>
+  mode === "landmark" ? 40 : mode === "home" ? 10 : tier ? ELITE_HP[tier] : { common: 10, uncommon: 12, rare: 14 }[rarity];
+
+/** Different skills, picked at random: an elite has one per tier, a raid boss two (F4, F5). */
+export function pickSkills(count: number, random: () => number): Skill[] {
+  const pool = [...SKILLS];
+  const out: Skill[] = [];
+  while (out.length < count && pool.length) out.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
+  return out;
+}
 
 export type AttackKind = "shot" | "double" | "wave" | "triple";
 type Weights = Record<AttackKind, number>;
@@ -252,6 +262,9 @@ export const HASTE = { speed: .72, gap: .65 } as const;
 export const SUMMON_AT = 2.45;
 /** A fight set up from outside: a dungeon stage's line-up, the lives carried into it, the run's cards and whether gates run. */
 export type FightSetup = { enemies: Enemy[]; lives: number; maxLives: number; cards?: Cards; gates?: boolean };
+/** A located fight made harder (F4 raid, F5 map elite). The leader takes the tier and skills; gates run if asked; and a
+ * card pick comes up each time the leader's health first drops to one of `picks` (fractions of its health). */
+export type Boost = { tier?: Tier; skills?: Skill[]; gates?: boolean; picks?: readonly number[] };
 export type FightFrame = {
   now: number; x: number; jump: number; moving: number;
   hurtAt: number; throwAt: number; nextThrowAt: number; hitAt: number; spikeAt: number;
@@ -287,6 +300,9 @@ export class DodgeFight {
   /** Hits the Shield card still blocks this fight. */
   guard = 0;
   private nextGateAt = Infinity;
+  /** Raid card picks still to come (leader health fractions), and whether one is waiting for the player now. */
+  private picks: number[] = [];
+  pickDue = false;
   private nextFlightId = 1;
   readonly used: BallStock = { wax: 0, gold: 0 };
   damage = 0;
@@ -313,7 +329,8 @@ export class DodgeFight {
   private readonly dungeon: boolean;
 
   constructor(readonly mode: FightMode, private readonly rarity: Rarity, stock: BallStock,
-    private readonly random = Math.random, remote?: { health: number; maxHealth: number; seconds?: number }, troops = false, setup?: FightSetup) {
+    private readonly random = Math.random, remote?: { health: number; maxHealth: number; seconds?: number }, troops = false, setup?: FightSetup,
+    boost?: Boost) {
     // A hosted attempt brings its own length (admin sets 60–600 s per Landmark); 150 s is only the local default.
     this.timer = remote?.seconds ?? LANDMARK_SECONDS;
     this.dungeon = !!setup;
@@ -324,9 +341,17 @@ export class DodgeFight {
       this.maxLives = setup.maxLives;
       if (setup.gates) this.nextGateAt = 1.4 + random() * 1.9;
     } else {
-      this.maxHp = remote?.maxHealth ?? fightHealth(mode, rarity);
-      this.enemies = lineUp(this.maxHp, troops ? { rarity, random } : null);
+      const tier = boost?.tier ?? 0;
+      this.maxHp = remote?.maxHealth ?? fightHealth(mode, rarity, tier);
+      // An elite on Journey comes alone (its Summon can still bring crabs), drawn at the lone-enemy size.
+      this.enemies = lineUp(this.maxHp, troops && !tier ? { rarity, random } : null);
+      const leader = this.enemies[0];
+      if (tier) Object.assign(leader, { tier, wide: false, size: LONE_SIZE });
+      if (boost?.skills?.length) Object.assign(leader, { skills: [...boost.skills], shield: boost.skills.includes("shield") ? SHIELD_HP : 0 });
       this.hp = remote?.health ?? this.maxHp;
+      if (boost?.gates) this.nextGateAt = 1.4 + random() * 1.9;
+      // A resumed attempt skips the picks it has already passed.
+      this.picks = [...(boost?.picks ?? [])].sort((a, b) => b - a).filter((at) => leader.hp / leader.max > at);
     }
     this.cards = { ...setup?.cards };
     this.guard = cardLevel(this.cards, "shield");
@@ -498,6 +523,17 @@ export class DodgeFight {
       : attack.lanes.some((lane) => Math.abs(this.frame.x - LANES[lane]) < .14);
   }
 
+  /** A raid card was picked: it works from now on. Shield guards that many hits again and Restore gives lives back,
+   * never above the fight's maximum; the other cards are read as they are used. */
+  addCard(id: CardId) {
+    if (!this.pickDue) return;
+    this.pickDue = false;
+    this.cards[id] = Math.min(CARD_MAX, cardLevel(this.cards, id) + 1);
+    if (id === "shield") this.guard = cardLevel(this.cards, "shield");
+    if (id === "restore") this.lives = Math.min(this.maxLives, this.lives + cardLevel(this.cards, "restore"));
+    this.version++;
+  }
+
   /** Lose a life unless still protected from the last hit. Returns true when the fight just ran out of lives. */
   private hurt() {
     const frame = this.frame;
@@ -523,7 +559,8 @@ export class DodgeFight {
 
   /** Only advance while visible and playing. No timestamp from outside the fight enters these rules. */
   advance(delta: number) {
-    if (this.end) return;
+    // Play holds while a raid card pick is open.
+    if (this.end || this.pickDue) return;
     const frame = this.frame;
     const now = frame.now += Math.min(delta, .05);
     const move = Math.min(1, (now - this.moveAt) / MOVE);
@@ -555,6 +592,14 @@ export class DodgeFight {
         frame.hitAt = now;
       }
       if (this.hp === 0) { this.finish("won"); return; }
+    }
+    // A raid pauses for a card pick when the boss first drops to 2/3 and to 1/3 of its health.
+    const boss = this.enemies[0];
+    if (this.picks.length && boss.hp > 0 && boss.hp / boss.max <= this.picks[0]) {
+      while (this.picks.length && boss.hp / boss.max <= this.picks[0]) this.picks.shift();
+      this.pickDue = true;
+      this.version++;
+      return;
     }
     if (arriving.length && this.lives === 0 && !this.flights.length) { this.finish("lost"); return; }
     if (this.lives === 0) return;

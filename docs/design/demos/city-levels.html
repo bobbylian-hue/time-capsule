@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>City Levels</title>
+<!-- Throwaway demo (2026-11-25): the real Journey map, restyled by city level. Same tiles, MapLibre and toy heights
+     as the app. People, traffic and trees are three.js inside the map so buildings hide them properly. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js"></script>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<style>
+:root{--blue:#2F5D8A;--plum:#6E2B3F;--brass:#C9A15A;--wax:#A3364F;--ink:#16263F;--paper:#F6F8FB;--muted:#6B7686}
+html,body,#map{margin:0;height:100%;width:100%;overflow:hidden;background:var(--paper)}
+body{font-family:"Noto Sans TC",-apple-system,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+.maplibregl-ctrl-attrib{font-size:9px;background:rgba(246,248,251,.7)!important}
+#wash{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none;z-index:1}
+#ring{position:absolute;width:0;height:0;border-radius:50%;pointer-events:none;z-index:2;
+  box-shadow:0 0 0 2px rgba(201,161,90,.55),0 0 28px 10px rgba(255,236,190,.55);transform:translate(-50%,-50%);display:none}
+.you{width:46px;height:62px;pointer-events:none}
+.you .me{position:absolute;inset:0;background:url(../../../public/art/characters/figure-04.webp) center bottom/contain no-repeat;filter:drop-shadow(0 3px 4px rgba(22,38,63,.25))}
+.you.walking .me{animation:stride .36s ease-in-out infinite}
+@keyframes stride{0%,100%{translate:0 0}50%{translate:0 -3px}}
+.target{width:14px;height:14px;border-radius:50%;border:2px solid var(--blue);background:rgba(47,93,138,.15);pointer-events:none}
+.top{position:absolute;top:calc(12px + env(safe-area-inset-top));left:16px;right:16px;display:flex;gap:8px;align-items:center;z-index:5;pointer-events:none}
+.top>*{pointer-events:auto}
+.chip{background:rgba(255,255,255,.94);border-radius:20px;padding:7px 12px;font-size:13px;box-shadow:0 2px 10px rgba(22,38,63,.12);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.chip b{font-family:"Noto Serif TC",serif;font-size:15px}
+select.chip{border:0;min-width:0;max-width:40vw;font:inherit;font-size:13px;color:var(--blue);appearance:none;-webkit-appearance:none;cursor:pointer}
+.coin{display:inline-block;width:15px;height:15px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#F4DE9C,var(--brass) 60%,#9C7A3A);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+.sp{flex:1}
+button{font:inherit;cursor:pointer;border:0}
+.ghost{background:rgba(255,255,255,.94);color:var(--blue);border-radius:20px;padding:7px 12px;font-size:13px;box-shadow:0 2px 10px rgba(22,38,63,.12)}
+#fps{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
+.card{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100% - 32px));
+  background:#fff;border-radius:20px;box-shadow:0 8px 30px rgba(22,38,63,.18);padding:12px 14px;z-index:5;box-sizing:border-box}
+.row{display:flex;gap:12px;align-items:center;padding:6px 0}
+.row+.row{border-top:1px solid #EEF2F7}
+.ico{width:52px;height:52px;flex:none;position:relative;display:flex;align-items:center;justify-content:center}
+.ico img{width:100%;height:100%;object-fit:contain}
+.ico.pop img{animation:pop .7s ease-out}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.25) rotate(-6deg)}70%{transform:scale(.95)}100%{transform:scale(1)}}
+.city{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#D9D6CF,#EFEDE8);transition:background .6s}
+.city svg{width:26px;height:26px}
+.lv{position:absolute;right:-6px;bottom:-4px;background:var(--blue);color:#fff;font-family:"Noto Serif TC",serif;font-size:11px;border-radius:10px;padding:0 6px;border:2px solid #fff;line-height:16px}
+.txt{flex:1;min-width:0}
+.title{font-family:"Noto Serif TC",serif;font-size:16px;font-weight:700}
+.sub{font-size:12px;color:var(--muted);margin-top:1px}
+.sub.warn{color:var(--wax)}
+.up{background:var(--blue);color:#fff;border-radius:12px;padding:9px 12px;font-weight:500;font-size:14px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.up:disabled{background:#B8C4D3}
+.foot{display:flex;gap:8px;align-items:center;margin-top:6px}
+.second{background:#EEF2F7;color:var(--blue);border-radius:12px;padding:8px 10px;font-size:13px;white-space:nowrap}
+.levels{display:flex;gap:4px;flex:1}
+.levels button{flex:1;background:none;border:1.5px solid #DCE3EC;color:var(--muted);border-radius:10px;padding:3px 0;font-size:11px;line-height:1.2}
+.levels button b{display:block;font-family:"Noto Serif TC",serif;font-size:13px;color:var(--ink)}
+.levels button.on{border-color:var(--blue);background:#EEF3F9}
+.levels button.on b{color:var(--blue)}
+.toast{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.9);background:rgba(22,38,63,.86);color:#fff;border-radius:16px;padding:12px 18px;
+  font-family:"Noto Serif TC",serif;font-size:18px;opacity:0;transition:opacity .35s,transform .35s;z-index:6;pointer-events:none;text-align:center;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-family:"Noto Sans TC",sans-serif;font-size:12px;opacity:.8;margin-top:2px}
+#err{position:absolute;top:100px;left:16px;z-index:9;color:var(--wax);font-size:12px;white-space:pre-wrap;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="top">
+  <div class="chip"><span class="coin"></span><b id="coins"></b><span id="sample" style="color:var(--muted);font-size:11px"></span></div>
+  <select class="chip" id="spot"></select>
+  <div class="sp"></div>
+  <span class="chip" id="fps">– fps</span>
+  <button class="ghost" id="lang">EN</button>
+</div>
+<pre id="err"></pre>
+<div class="toast" id="toast"></div>
+<div class="card">
+  <div class="row">
+    <div class="ico" id="capIco"><img src="../../../public/art/vessels/vessel-pineapple-cake.webp" alt=""><span class="lv" id="capLv"></span></div>
+    <div class="txt"><div class="title" id="capTitle"></div><div class="sub" id="capSub"></div></div>
+    <button class="up" id="capUp"></button>
+  </div>
+  <div class="row">
+    <div class="ico"><div class="city" id="cityIco"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M3 20h18M5 20V10l4-2v12M9 20V5l6 3v12M15 20v-8l4 2v6"/></svg></div><span class="lv" id="cityLv"></span></div>
+    <div class="txt"><div class="title" id="cityTitle"></div><div class="sub" id="citySub"></div></div>
+    <button class="up" id="cityUp"></button>
+  </div>
+  <div class="foot">
+    <button class="second" id="play"></button>
+    <div class="levels" id="levels"></div>
+  </div>
+</div>
+
+<script>
+window.onerror = (m, u, l, c) => { document.getElementById("err").textContent += m + " @" + l + ":" + c + "\n"; };
+
+// ---------- words ----------
+const T = {
+  zh: { sample: "示意", capsule: "台北膠囊", city: "台北", capUp: "升級膠囊", cityUp: "升級城市", play: "去玩 +150", max: "最高",
+        capNext: (n) => `下一級：城市可升到 ${n} 級`, capMax: "膠囊已滿級", cityNeed: (n) => `膠囊先升到 ${n} 級`, cityMax: "城市已滿級",
+        names: ["素描", "淡彩", "上色", "綠意", "熱鬧"], walk: "點地圖走路 · 方向鍵",
+        capToast: (n) => `台北膠囊升到 ${n} 級`, cityToast: (n) => `台北升到 ${n} 級`, lang: "EN",
+        spots: ["市府廣場", "台北101", "國父紀念館", "大安森林公園", "西門町"] },
+  en: { sample: "sample", capsule: "Taipei capsule", city: "Taipei", capUp: "Level up", cityUp: "Level up", play: "Play +150", max: "Max",
+        capNext: (n) => `Next: lets the city reach level ${n}`, capMax: "Capsule at max level", cityNeed: (n) => `Capsule must reach level ${n} first`, cityMax: "City at max level",
+        names: ["Sketch", "Light", "Colour", "Green", "Busy"], walk: "Tap the map to walk · arrow keys",
+        capToast: (n) => `Taipei capsule reached level ${n}`, cityToast: (n) => `Taipei reached level ${n}`, lang: "中文",
+        spots: ["Civic Square", "Taipei 101", "Sun Yat-sen Hall", "Daan Park", "Ximending"] },
+};
+let lang = location.hash === "#en" ? "en" : "zh";
+
+// ---------- sample progress: the capsule levels first, then you pay again to bring the city up to it ----------
+const MAX = 5;
+const CAP_COST = [0, 100, 250, 500, 900];      // capsule level n → n+1
+const CITY_COST = [0, 150, 300, 600, 1000];    // city level n → n+1 (needs capsule level ≥ n+1)
+const START = Math.max(1, Math.min(MAX, +(new URLSearchParams(location.search).get("level") || 1)));
+let capLv = START, cityLv = START, coins = 1000;
+
+// ---------- map ----------
+const PMTILES = "https://pub-be241edeef89474b860a7180130c5daa.r2.dev/sea-cities.pmtiles";
+const SPOTS = [[121.56275, 25.03755], [121.5652, 25.0359], [121.5600, 25.0402], [121.5357, 25.0302], [121.5068, 25.0425]];
+const TOY = 0.35, TOY_MAX = 40;          // the app's toy heights
+const OSM_TREES = {"t":[[121.551068,25.042525],[121.551163,25.043091],[121.551085,25.043066],[121.555058,25.046907],[121.557153,25.028199],[121.563726,25.026789],[121.559147,25.034252],[121.556635,25.033883],[121.562168,25.037222],[121.562169,25.037267],[121.562093,25.037281],[121.562093,25.037236],[121.562092,25.03719],[121.562091,25.037145],[121.562091,25.0371],[121.562089,25.037009],[121.562089,25.036964],[121.562088,25.036919],[121.562088,25.036875],[121.562087,25.036828],[121.562086,25.036783],[121.562094,25.037326],[121.562314,25.037352],[121.562364,25.037352],[121.562414,25.037351],[121.562463,25.03735],[121.562512,25.03735],[121.562563,25.037349],[121.562265,25.037353],[121.562309,25.03732],[121.562259,25.037321],[121.56221,25.037321],[121.562168,25.037312],[121.562677,25.037316],[121.562276,25.036044],[121.562326,25.036043],[121.562375,25.036043],[121.562425,25.036042],[121.562474,25.036041],[121.562524,25.036041],[121.562573,25.03604],[121.562623,25.036039],[121.562672,25.036039],[121.562723,25.036038],[121.562226,25.036044],[121.562709,25.036509],[121.562674,25.036392],[121.562626,25.036381],[121.562627,25.036408],[121.562578,25.036378],[121.562529,25.036389],[121.56249,25.036413],[121.562519,25.036425],[121.562473,25.036458],[121.562473,25.0365],[121.56068,25.03734],[121.562559,25.037785],[121.5609,25.03799],[121.560762,25.038023],[121.559687,25.037994],[121.559573,25.038024],[121.559507,25.037993],[121.560667,25.037783],[121.560799,25.037774],[121.561031,25.037766],[121.561182,25.037765],[121.561296,25.037761],[121.561365,25.037768],[121.561391,25.037822],[121.561396,25.037889],[121.561398,25.037968],[121.559615,25.037864],[121.559559,25.037867],[121.559491,25.037872],[121.55941,25.03789],[121.559362,25.037884],[121.559296,25.037882],[121.559223,25.037882],[121.559162,25.037881],[121.559108,25.037887],[121.559009,25.03789],[121.558936,25.037891],[121.558868,25.0379],[121.558828,25.0379],[121.558777,25.037901],[121.558728,25.037904],[121.558665,25.037915],[121.558622,25.037914],[121.558576,25.037912],[121.558527,25.03791],[121.558468,25.037909],[121.558403,25.037915],[121.558318,25.037927],[121.558248,25.03793],[121.558201,25.03792],[121.558165,25.037967],[121.557698,25.037981],[121.55769,25.037931],[121.557829,25.037945],[121.558054,25.037966],[121.55812,25.037921],[121.557967,25.037922],[121.55758,25.037959],[121.557804,25.038006],[121.557877,25.037918],[121.558053,25.037917],[121.563203,25.037059],[121.563107,25.037062],[121.563098,25.036978],[121.563011,25.036984],[121.562727,25.037316],[121.562776,25.037315],[121.562824,25.037315],[121.562891,25.037314],[121.562824,25.03723],[121.562875,25.037229],[121.562927,25.037229],[121.562977,25.037228],[121.563011,25.037142],[121.563061,25.037141],[121.56311,25.037141],[121.56316,25.03714],[121.563209,25.03714],[121.563258,25.037139],[121.563308,25.037139],[121.56296,25.037142],[121.563027,25.037228],[121.562776,25.03723],[121.562941,25.037314],[121.563358,25.036196],[121.563359,25.03624],[121.56336,25.036286],[121.563361,25.036331],[121.563362,25.036377],[121.563363,25.036422],[121.563364,25.036466],[121.563365,25.036512],[121.563366,25.036557],[121.563367,25.036603],[121.563357,25.036129],[121.563283,25.036026],[121.562747,25.037769],[121.563304,25.037926],[121.574444,25.026895],[121.557975,25.04176],[121.557975,25.041803],[121.557977,25.041874],[121.557978,25.04192],[121.557979,25.041964],[121.55798,25.042014],[121.557981,25.04206],[121.557982,25.042105],[121.557983,25.042151],[121.557985,25.042196],[121.557986,25.04224],[121.557986,25.042285],[121.557988,25.042332],[121.557989,25.042376],[121.55799,25.042424],[121.557991,25.042467],[121.557992,25.042511],[121.557993,25.042558],[121.557994,25.042602],[121.557995,25.042648],[121.557973,25.041714],[121.558272,25.041553],[121.558223,25.041554],[121.558173,25.041555],[121.558125,25.041555],[121.558073,25.041556],[121.558324,25.041552],[121.558805,25.041501],[121.558755,25.041502],[121.558705,25.041504],[121.558656,25.041505],[121.558606,25.041507],[121.558557,25.041508],[121.558507,25.04151],[121.558458,25.041511],[121.558408,25.041513],[121.55836,25.041514],[121.558309,25.041516],[121.55826,25.041517],[121.558211,25.041518],[121.55816,25.04152],[121.558111,25.041522],[121.558061,25.041523],[121.558852,25.0415],[121.558943,25.041497],[121.558992,25.041496],[121.559043,25.041495],[121.559093,25.041494],[121.559141,25.041492],[121.559192,25.041491],[121.559239,25.04149],[121.559289,25.041489],[121.55934,25.041488],[121.559388,25.041487],[121.559437,25.041485],[121.559488,25.041484],[121.559538,25.041483],[121.559588,25.041482],[121.559635,25.041481],[121.559685,25.04148],[121.559735,25.041478],[121.559785,25.041477],[121.559834,25.041479],[121.559883,25.041481],[121.559935,25.041484],[121.559983,25.041486],[121.559937,25.041522],[121.559885,25.041519],[121.559836,25.041517],[121.559737,25.041516],[121.559687,25.041517],[121.559636,25.041519],[121.559589,25.04152],[121.55954,25.041521],[121.559489,25.041522],[121.559439,25.041523],[121.55939,25.041524],[121.559342,25.041525],[121.559291,25.041527],[121.559241,25.041528],[121.559194,25.041529],[121.559143,25.04153],[121.559095,25.041531],[121.559045,25.041532],[121.558993,25.041534],[121.558879,25.041537],[121.55883,25.041538],[121.558783,25.04154],[121.558731,25.041541],[121.558683,25.041543],[121.558635,25.041544],[121.558584,25.041546],[121.558536,25.041547],[121.558486,25.041549],[121.558944,25.041535],[121.559787,25.041515],[121.559985,25.041524],[121.560473,25.04148],[121.560423,25.04148],[121.560374,25.04148],[121.560324,25.04148],[121.560274,25.041481],[121.560225,25.041481],[121.560176,25.041481],[121.560125,25.041481],[121.560519,25.04148],[121.56131,25.041511],[121.561258,25.041513],[121.561211,25.041514],[121.561159,25.041516],[121.561111,25.041517],[121.561062,25.041518],[121.561013,25.04152],[121.560962,25.041521],[121.560913,25.041523],[121.560862,25.041524],[121.560716,25.041519],[121.560666,25.041519],[121.560616,25.041519],[121.560765,25.041518],[121.560814,25.041525],[121.56136,25.04151],[121.561254,25.041563],[121.561205,25.041563],[121.561155,25.041564],[121.561104,25.041565],[121.561302,25.041562],[121.560737,25.041567],[121.560788,25.041566],[121.560836,25.041565],[121.560886,25.041564],[121.560927,25.041564],[121.560976,25.041563],[121.561027,25.041562],[121.560688,25.041568],[121.560141,25.041524],[121.560191,25.041524],[121.560241,25.041524],[121.560289,25.041524],[121.560339,25.041524],[121.560388,25.041525],[121.560438,25.041525],[121.560488,25.041525],[121.56009,25.041524],[121.560143,25.041576],[121.560192,25.041575],[121.560241,25.041574],[121.560292,25.041574],[121.560341,25.041573],[121.56039,25.041572],[121.56044,25.041571],[121.560489,25.04157],[121.560538,25.04157],[121.560589,25.041569],[121.560638,25.041568],[121.560092,25.041577],[121.557999,25.042824],[121.558,25.042869],[121.558001,25.042914],[121.558002,25.04296],[121.558003,25.043004],[121.558004,25.04305],[121.558005,25.043095],[121.558005,25.043141],[121.558006,25.043185],[121.558007,25.04323],[121.558008,25.043276],[121.558009,25.043321],[121.55801,25.043366],[121.558011,25.043411],[121.558012,25.043457],[121.558013,25.043502],[121.558014,25.043547],[121.558015,25.043592],[121.558016,25.043637],[121.557998,25.04278],[121.55792,25.042068],[121.557921,25.042111],[121.557923,25.042158],[121.557924,25.042202],[121.557926,25.042247],[121.557928,25.042292],[121.557929,25.042339],[121.55793,25.042382],[121.557932,25.042428],[121.557934,25.042474],[121.557935,25.04252],[121.557918,25.042022],[121.557936,25.042562],[121.557936,25.042683],[121.557935,25.042773],[121.557937,25.042821],[121.557938,25.042865],[121.557939,25.04291],[121.55794,25.042955],[121.557941,25.042999],[121.557942,25.043045],[121.557943,25.04309],[121.557944,25.043136],[121.557945,25.043179],[121.557946,25.043224],[121.557947,25.043271],[121.557948,25.043315],[121.557949,25.043361],[121.55795,25.043407],[121.558298,25.03881],[121.558257,25.03878],[121.558292,25.038764],[121.558268,25.038753],[121.558063,25.038732],[121.558173,25.038596],[121.55822,25.03857],[121.558203,25.038723],[121.558138,25.038685],[121.558095,25.03871],[121.557975,25.038643],[121.558056,25.038659],[121.557996,25.038508],[121.558086,25.038559],[121.558017,25.038553],[121.558032,25.038607],[121.559677,25.044488],[121.562706,25.038199],[121.562655,25.038772],[121.562707,25.038853],[121.562307,25.038925],[121.562415,25.038955],[121.562674,25.039029],[121.561593,25.039057],[121.561584,25.038988],[121.561585,25.038863],[121.561583,25.038771],[121.561596,25.038668],[121.561576,25.038589],[121.561571,25.038525],[121.561565,25.038465],[121.561574,25.038359],[121.561263,25.040027],[121.561001,25.041884],[121.561012,25.041927],[121.561023,25.041974],[121.561025,25.042034],[121.561013,25.042092],[121.561104,25.042022],[121.561047,25.042241],[121.561046,25.042475],[121.561044,25.042418],[121.561043,25.042375],[121.561043,25.042337],[121.561045,25.042295],[121.561104,25.042241],[121.56166,25.042392],[121.561663,25.042311],[121.561077,25.041738],[121.561016,25.041734],[121.560991,25.041685],[121.560959,25.041649],[121.56089,25.041647],[121.560824,25.041642],[121.560368,25.041672],[121.560397,25.04169],[121.56045,25.041716],[121.560505,25.041747],[121.560565,25.041785],[121.560624,25.041799],[121.560706,25.041708],[121.560691,25.041685],[121.560646,25.041656],[121.560602,25.041648],[121.56053,25.041646],[121.560499,25.041645],[121.560446,25.041641],[121.560849,25.041013],[121.560789,25.041022],[121.56071,25.041027],[121.560645,25.041027],[121.560542,25.041027],[121.560507,25.041027],[121.559888,25.041094],[121.559956,25.041094],[121.560011,25.041093],[121.56008,25.04109],[121.560125,25.041089],[121.560217,25.041089],[121.559781,25.041007],[121.559777,25.040909],[121.561127,25.040561],[121.561278,25.040271],[121.561151,25.040256],[121.561233,25.03993],[121.561103,25.039868],[121.561086,25.039679],[121.561134,25.039669],[121.558182,25.038916],[121.558262,25.038902],[121.558391,25.038833],[121.558604,25.038811],[121.55875,25.03874],[121.558848,25.038682],[121.558956,25.03867],[121.559036,25.038695],[121.559156,25.038702],[121.559803,25.038631],[121.559762,25.038655],[121.559727,25.038591],[121.559726,25.038525],[121.55976,25.038427],[121.559719,25.038322],[121.55974,25.038249],[121.559751,25.03818],[121.559727,25.038102],[121.561395,25.0381],[121.561395,25.038158],[121.561394,25.038237],[121.561405,25.038298],[121.5614,25.038368],[121.561397,25.03844],[121.561407,25.0385],[121.561411,25.03857],[121.561417,25.039117],[121.561417,25.039039],[121.561412,25.038973],[121.561407,25.038907],[121.561407,25.038831],[121.561409,25.038695],[121.560946,25.03853],[121.560969,25.038224],[121.560721,25.038241],[121.560788,25.038261],[121.56075,25.038305],[121.560694,25.038296],[121.557826,25.038262],[121.557973,25.038145],[121.557723,25.038521],[121.557723,25.038404],[121.557709,25.038329],[121.557719,25.038274],[121.557694,25.038049],[121.557582,25.038042],[121.557584,25.038121],[121.557591,25.038232],[121.558197,25.038109],[121.558056,25.038225],[121.557897,25.03837],[121.557868,25.038696],[121.557831,25.038894],[121.557853,25.038966],[121.557833,25.039066],[121.557841,25.039266],[121.55784,25.039208],[121.557758,25.0392],[121.557755,25.039128],[121.557767,25.039072],[121.557741,25.039012],[121.557733,25.03891],[121.557733,25.038808],[121.557723,25.038685],[121.557723,25.038591],[121.55748,25.038812],[121.55748,25.038737],[121.557483,25.038679],[121.557608,25.039244],[121.557604,25.039182],[121.557601,25.039123],[121.557597,25.039072],[121.557597,25.038997],[121.557593,25.038947],[121.557597,25.038876],[121.557597,25.038802],[121.557608,25.038758],[121.557599,25.038685],[121.557598,25.0386],[121.5627,25.04263],[121.562702,25.042472],[121.561944,25.041386],[121.562315,25.041463],[121.562351,25.041371],[121.562095,25.041382],[121.562017,25.041382],[121.561838,25.041463],[121.561832,25.041526],[121.561832,25.041583],[121.560927,25.04299],[121.560794,25.042958],[121.560398,25.043084],[121.560556,25.043078],[121.560673,25.043079],[121.561049,25.043053],[121.560937,25.043046],[121.560793,25.04303],[121.560031,25.043203],[121.560139,25.043203],[121.56027,25.0432],[121.560724,25.04321],[121.560664,25.04321],[121.560585,25.043195],[121.560493,25.043198],[121.56041,25.043198],[121.560198,25.043206],[121.559965,25.043213],[121.559761,25.043212],[121.559585,25.043214],[121.559244,25.043519],[121.559331,25.043303],[121.55932,25.044583],[121.559342,25.044465],[121.559245,25.04439],[121.559057,25.044441],[121.559014,25.044335],[121.559038,25.044142],[121.558961,25.044068],[121.558963,25.043936],[121.558982,25.043814],[121.559102,25.043698],[121.559248,25.043896],[121.559225,25.044089],[121.559397,25.044085],[121.559613,25.043792],[121.559482,25.043768],[121.559494,25.043621],[121.559599,25.043571],[121.559962,25.043426],[121.559848,25.043861],[121.559962,25.043887],[121.561364,25.044054],[121.561362,25.043885],[121.561362,25.043791],[121.561362,25.043707],[121.561362,25.043597],[121.561368,25.043521],[121.561379,25.043457],[121.561515,25.043999],[121.56149,25.043888],[121.561482,25.043753],[121.561485,25.043641],[121.561489,25.043516],[121.561483,25.043402],[121.561476,25.04329],[121.561069,25.043453],[121.560942,25.043452],[121.56082,25.043452],[121.560372,25.043464],[121.5602,25.043486],[121.560234,25.043601],[121.560201,25.043773],[121.560331,25.043698],[121.560346,25.043856],[121.56044,25.043812],[121.560556,25.043784],[121.560739,25.043776],[121.560892,25.043815],[121.564123,25.043702],[121.562765,25.038167],[121.56337,25.038098],[121.563386,25.038475],[121.563385,25.038407],[121.563388,25.038347],[121.563297,25.038163],[121.563306,25.038251],[121.563309,25.038315],[121.563308,25.038365],[121.563367,25.038918],[121.563145,25.039033],[121.563007,25.038953],[121.563026,25.038834],[121.563324,25.038623],[121.563238,25.038685],[121.562784,25.038863],[121.562779,25.039011],[121.562732,25.038963],[121.559682,25.0448],[121.559112,25.044877],[121.559203,25.044773]],"r":[[[121.552265,25.030352],[121.552352,25.030434],[121.55237,25.030456],[121.552387,25.030486],[121.552399,25.03052],[121.552404,25.030555],[121.552411,25.030821]],[[121.5519,25.030024],[121.552188,25.030285]],[[121.551003,25.029222],[121.551505,25.029671]],[[121.555072,25.033194],[121.557092,25.033147]],[[121.555596,25.033103],[121.556298,25.033085]],[[121.552417,25.031088],[121.552432,25.031632]],[[121.555679,25.037861],[121.557358,25.037827]],[[121.555667,25.037612],[121.557365,25.037571]],[[121.555654,25.037712],[121.55732,25.037676]],[[121.555655,25.037738],[121.557321,25.037703]],[[121.551098,25.033276],[121.551355,25.03327]],[[121.555071,25.033112],[121.555436,25.033104]],[[121.554572,25.033119],[121.554933,25.033111]],[[121.553202,25.033234],[121.55402,25.03322]],[[121.552789,25.033157],[121.553538,25.033146]],[[121.551583,25.033265],[121.552197,25.033253]],[[121.551397,25.0375],[121.552243,25.036428],[121.552276,25.036391],[121.552398,25.036291]],[[121.552792,25.037904],[121.551577,25.03793]],[[121.551598,25.037687],[121.552787,25.037671]],[[121.551656,25.037798],[121.552805,25.037777]],[[121.549917,25.037853],[121.551011,25.037833]],[[121.549876,25.03796],[121.551014,25.037936]],[[121.552437,25.031834],[121.55245,25.032379]],[[121.552532,25.035543],[121.552539,25.036027]],[[121.552513,25.034766],[121.552522,25.035309]],[[121.552494,25.034165],[121.552484,25.033779]],[[121.552508,25.034571],[121.552502,25.034374]],[[121.553105,25.037899],[121.555281,25.037857]],[[121.553105,25.037652],[121.555293,25.037605]],[[121.553099,25.037791],[121.555289,25.037746]],[[121.553098,25.037764],[121.555288,25.037719]],[[121.552802,25.037796],[121.552113,25.037809]],[[121.555385,25.032974],[121.555626,25.032969]],[[121.550405,25.038919],[121.55113,25.038252],[121.551168,25.038212],[121.551198,25.038169],[121.551222,25.038123]],[[121.550739,25.041479],[121.552217,25.04145]],[[121.568439,25.028593],[121.568434,25.028932]],[[121.568434,25.029024],[121.568421,25.02988]],[[121.568421,25.029987],[121.568416,25.030321]],[[121.568416,25.030454],[121.568413,25.030833]],[[121.568242,25.028615],[121.568193,25.030279]],[[121.568177,25.030486],[121.56818,25.031117]],[[121.568426,25.038922],[121.568419,25.038595],[121.568428,25.038424],[121.568409,25.03763]],[[121.568568,25.038089],[121.568564,25.037887]],[[121.565617,25.038394],[121.565611,25.037995]],[[121.565655,25.038389],[121.565649,25.037993]],[[121.568408,25.030933],[121.56841,25.031779]],[[121.568201,25.031237],[121.56818,25.031795]],[[121.568776,25.035788],[121.569535,25.035785]],[[121.558274,25.03311],[121.559145,25.033097]],[[121.556551,25.033079],[121.556832,25.033071]],[[121.560584,25.037525],[121.557876,25.037609]],[[121.557786,25.037745],[121.560573,25.037664]],[[121.561228,25.037505],[121.560668,25.037522]],[[121.560695,25.03766],[121.561289,25.037642]],[[121.556233,25.037824],[121.55725,25.037802]],[[121.559744,25.037775],[121.557935,25.03782]],[[121.568421,25.037344],[121.568392,25.035964]],[[121.568385,25.035063],[121.568375,25.034804]],[[121.568372,25.034683],[121.568323,25.033051]],[[121.568559,25.037372],[121.568547,25.036677]],[[121.568525,25.036517],[121.56852,25.03592]],[[121.568502,25.035349],[121.56849,25.034878]],[[121.568482,25.034695],[121.568463,25.033738]],[[121.565644,25.037816],[121.565638,25.037507]],[[121.565636,25.037382],[121.56563,25.037101]],[[121.565609,25.037812],[121.565605,25.037506]],[[121.565605,25.03738],[121.565603,25.037104]],[[121.565627,25.036963],[121.565617,25.036036]],[[121.565588,25.036952],[121.565574,25.036046]],[[121.565568,25.035645],[121.565554,25.034931]],[[121.565554,25.034819],[121.565543,25.034125]],[[121.56841,25.032016],[121.568408,25.032586]],[[121.568163,25.032291],[121.568167,25.031985]],[[121.568123,25.032278],[121.568124,25.032001]],[[121.563523,25.034806],[121.563515,25.034395]],[[121.563498,25.03391],[121.563492,25.033295]],[[121.56355,25.035644],[121.563545,25.035485]],[[121.556866,25.039116],[121.556804,25.039269]],[[121.556713,25.039926],[121.556722,25.039767],[121.556732,25.039634],[121.556746,25.039534],[121.556759,25.039447]],[[121.556676,25.040022],[121.556675,25.040178],[121.55668,25.040197],[121.556692,25.04021],[121.556708,25.040216],[121.556741,25.040216]],[[121.556731,25.040354],[121.556736,25.040669]],[[121.557377,25.038487],[121.557263,25.038598]],[[121.568483,25.040834],[121.568476,25.040651]],[[121.568479,25.040342],[121.568463,25.039286]],[[121.568628,25.038828],[121.568623,25.038352]],[[121.568584,25.03894],[121.568573,25.038356]],[[121.565622,25.038957],[121.565616,25.038586]],[[121.565661,25.038948],[121.565659,25.038595]],[[121.56561,25.043468],[121.565389,25.043099]],[[121.564133,25.044033],[121.564131,25.043899],[121.564131,25.043867],[121.564123,25.043702]],[[121.564123,25.043702],[121.563771,25.0437]],[[121.560436,25.044843],[121.560425,25.044288]],[[121.566597,25.044995],[121.566368,25.044652],[121.566282,25.044523],[121.566058,25.044187],[121.565919,25.043978]],[[121.576836,25.045469],[121.575673,25.045501]],[[121.569462,25.045674],[121.570057,25.045659]],[[121.572255,25.045596],[121.574088,25.045545]],[[121.574358,25.045537],[121.575299,25.045512]]]};             // natural=tree points and tree_row lines from OSM near Civic Square (our tiles leave them out)
+const protocol = new pmtiles.Protocol();
+maplibregl.addProtocol("pmtiles", protocol.tile);
+
+const PARK_KINDS = ["park", "garden", "grass", "wood", "forest", "recreation_ground", "nature_reserve", "playground", "cemetery"];
+const height = ["min", ["*", ["coalesce", ["get", "height"], 9], TOY], TOY_MAX];
+const pastel = (cs) => ["match", ["%", ["to-number", ["id"], 0], cs.length], ...cs.flatMap((c, i) => [i, c]), cs[0]];
+const RICH = ["#F1D2BB", "#C8D9EB", "#ECC8C1", "#CDE0BF", "#F3DEAC", "#D7CBE7"];
+const WALLS = ["#F4D9C2", "#CFDDEB", "#EFCFC8", "#D3E3C5", "#F5E2B4", "#DCD1EA"];
+const ROOFS = ["#D49E80", "#9DB4CB", "#C4958D", "#A3BC97", "#D4B67E", "#B1A3C8"];
+
+const style = {
+  version: 8, transition: { duration: 0, delay: 0 },
+  glyphs: "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf",
+  sources: { base: { type: "vector", url: `pmtiles://${PMTILES}`, attribution: "© OpenStreetMap · Protomaps" } },
+  layers: [
+    { id: "bg", type: "background", paint: {} },
+    { id: "earth", type: "fill", source: "base", "source-layer": "earth", paint: {} },
+    { id: "parks", type: "fill", source: "base", "source-layer": "landuse", filter: ["in", ["get", "kind"], ["literal", PARK_KINDS]], paint: {} },
+    { id: "parks-hatch", type: "fill", source: "base", "source-layer": "landuse", filter: ["in", ["get", "kind"], ["literal", PARK_KINDS]], paint: { "fill-pattern": "hatch" } },
+    { id: "water", type: "fill", source: "base", "source-layer": "water", paint: {} },
+    { id: "water-hatch", type: "fill", source: "base", "source-layer": "water", paint: { "fill-pattern": "ripple" } },
+    { id: "waterline", type: "line", source: "base", "source-layer": "water", paint: {} },
+    { id: "water-glint", type: "line", source: "base", "source-layer": "water", paint: { "line-color": "#FFFFFF", "line-width": 2, "line-opacity": .85, "line-offset": 3, "line-dasharray": [0, 4, 3] } },
+    { id: "road-case", type: "line", source: "base", "source-layer": "roads", filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road", "minor_road"]]],
+      layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-width": ["interpolate", ["linear"], ["zoom"], 13, 2, 17, 12, 19, 22] } },
+    { id: "roads", type: "line", source: "base", "source-layer": "roads", filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road", "minor_road", "path"]]],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1, 17, ["match", ["get", "kind"], "path", 2, 9], 19, ["match", ["get", "kind"], "path", 4, 18]] } },
+    { id: "footprint", type: "line", source: "base", "source-layer": "buildings", minzoom: 15, paint: {} },
+    { id: "buildings", type: "fill-extrusion", source: "base", "source-layer": "buildings", minzoom: 15,
+      paint: { "fill-extrusion-height": height, "fill-extrusion-vertical-gradient": true } },
+    // Level 5: walls with windows, and a thin solid cap so the windows don't show on the roofs.
+    { id: "buildings-win", type: "fill-extrusion", source: "base", "source-layer": "buildings", minzoom: 15,
+      paint: { "fill-extrusion-height": height, "fill-extrusion-pattern": pastel(WALLS.map((_, i) => "win" + i)), "fill-extrusion-vertical-gradient": false } },
+    { id: "roofs", type: "fill-extrusion", source: "base", "source-layer": "buildings", minzoom: 15,
+      paint: { "fill-extrusion-base": ["max", 0, ["-", height, .3]], "fill-extrusion-height": ["+", height, .25], "fill-extrusion-color": pastel(ROOFS), "fill-extrusion-vertical-gradient": false } },
+    { id: "places", type: "symbol", source: "base", "source-layer": "places", filter: ["in", ["get", "kind"], ["literal", ["neighbourhood", "locality", "macrohood"]]],
+      layout: { "text-field": ["coalesce", ["get", "name:zh-Hant"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-letter-spacing": .08 },
+      paint: { "text-halo-width": 1.6 } },
+  ],
+};
+
+// ---------- level looks ----------
+const LOOK = {
+  1: { bg: "#E8E5DD", earth: "#F7F4ED", parks: "#F7F4ED", water: "#ECE9E2", wl: "#80858B", case: "#A9ACAF", road: "#FDFCF8", major: "#FDFCF8",
+       bld: "#EFEDE8", op: .94, foot: ["#6F757C", .8], label: "#6E737A", halo: "#F7F4ED", sky: ["#F1EEE6", "#F7F4ED"], hatch: true, icon: ["#D9D6CF", "#EFEDE8"] },
+  // the map the app has today
+  2: { bg: "#BCD3E6", earth: "#F3EFE6", parks: "#DCE6CF", water: "#BCD3E6", wl: "#9DBBD6", case: "#D5DDE7", road: "#FFFFFF", major: "#F1E2BF",
+       bld: "#E6E0D3", op: .82, label: "#2F5D8A", halo: "#F6F8FB", sky: ["#E4EDF6", "#F3EFE6"], icon: ["#BCD3E6", "#E6E0D3"] },
+  3: { bg: "#9FC4E3", earth: "#F5EEDD", parks: "#C6DCAA", water: "#9FC4E3", wl: "#7FA9CF", case: "#CCD6E2", road: "#FFFFFF", major: "#F3DCA6",
+       bld: pastel(RICH), op: .9, label: "#2F5D8A", halo: "#FBF7EE", sky: ["#BFD9EE", "#F8E8CF"], icon: ["#F1D2BB", "#C8D9EB"] },
+};
+LOOK[4] = Object.assign({}, LOOK[3], { trees: true, glint: true, icon: ["#CDE0BF", "#93B97A"] });
+LOOK[5] = Object.assign({}, LOOK[4], { windows: true, movers: true, icon: ["#F3DEAC", "#ECC8C1"] });
+
+function look(n) {
+  const L = LOOK[n], out = [], P = (id, k, v) => out.push([id, "paint", k, v]), V = (id, on) => out.push([id, "layout", "visibility", on ? "visible" : "none"]);
+  P("bg", "background-color", L.bg); P("earth", "fill-color", L.earth); P("parks", "fill-color", L.parks);
+  P("water", "fill-color", L.water); P("waterline", "line-color", L.wl); P("waterline", "line-width", n === 1 ? 1 : 1.2);
+  P("road-case", "line-color", L.case);
+  P("roads", "line-color", ["match", ["get", "kind"], ["highway", "major_road"], L.major, L.road]);
+  P("buildings", "fill-extrusion-color", L.bld); P("buildings", "fill-extrusion-opacity", L.op);
+  if (L.foot) { P("footprint", "line-color", L.foot[0]); P("footprint", "line-width", L.foot[1]); }
+  P("places", "text-color", L.label); P("places", "text-halo-color", L.halo);
+  V("footprint", !!L.foot); V("parks-hatch", !!L.hatch); V("water-hatch", !!L.hatch); V("water-glint", !!L.glint);
+  V("buildings", !L.windows); V("buildings-win", !!L.windows); V("roofs", !!L.windows);
+  return out;
+}
+function sky(n) { return { "sky-color": LOOK[n].sky[0], "horizon-color": LOOK[n].sky[1], "sky-horizon-blend": .6, "horizon-fog-blend": .4, "fog-color": LOOK[n].sky[1] }; }
+for (const [id, kind, k, v] of look(START)) { const ly = style.layers.find((l) => l.id === id); (ly[kind] = ly[kind] || {})[k] = v; }
+style.sky = sky(START);
+
+const map = new maplibregl.Map({
+  container: "map", style, center: SPOTS[0], zoom: innerWidth < 600 ? 16.3 : 16.8, pitch: 55, bearing: -18, maxPitch: 70,
+  attributionControl: { compact: true }, canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true },
+  localIdeographFontFamily: '"PingFang TC","Noto Sans TC",sans-serif',
+});
+map.on("error", (e) => { const m = e.error && e.error.message; if (m && !/pattern|image/i.test(m)) document.getElementById("err").textContent += "map: " + m + "\n"; });
+
+function applyLook(n) {
+  for (const [id, kind, k, v] of look(n)) kind === "paint" ? map.setPaintProperty(id, k, v) : map.setLayoutProperty(id, k, v);
+  map.setSky(sky(n));
+  if (n >= 4) build();
+  world.trees.forEach((m) => (m.visible = n >= 4));
+  world.movers.forEach((m) => (m.visible = n >= 5));
+  map.triggerRepaint();
+}
+
+// ---------- patterns, drawn in code ----------
+let iconsMade = false;
+function icon(name, w, h, draw) {
+  const r = 2, c = document.createElement("canvas"); c.width = w * r; c.height = h * r;
+  const g = c.getContext("2d"); g.scale(r, r); draw(g, w, h);
+  map.addImage(name, g.getImageData(0, 0, w * r, h * r), { pixelRatio: r });
+}
+function makeIcons() {
+  if (iconsMade) return; iconsMade = true;
+  icon("hatch", 12, 12, (g) => { g.strokeStyle = "rgba(110,117,124,.45)"; g.lineWidth = .8; g.beginPath(); g.moveTo(-2, 14); g.lineTo(14, -2); g.moveTo(-8, 14); g.lineTo(8, -2); g.moveTo(4, 14); g.lineTo(20, -2); g.stroke(); });
+  icon("ripple", 22, 10, (g) => { g.strokeStyle = "rgba(110,117,124,.4)"; g.lineWidth = .8; g.beginPath(); g.moveTo(3, 5); g.quadraticCurveTo(6, 3, 9, 5); g.stroke(); });
+  // A wall tile: two windows with shutters, one sometimes lit.
+  WALLS.forEach((wall, i) => icon("win" + i, 16, 12, (g) => {
+    g.fillStyle = wall; g.fillRect(0, 0, 16, 12);
+    g.fillStyle = "rgba(22,38,63,.06)"; g.fillRect(0, 11, 16, 1);
+    for (const [x, lit] of [[2.5, i % 3 === 0], [9.5, i % 2 === 1]]) {
+      g.fillStyle = "rgba(22,38,63,.18)"; g.fillRect(x - .4, 2.6, 4.8, 6.2);
+      g.fillStyle = lit ? "#F6E3A8" : "#AEBFD2"; g.fillRect(x, 3, 4, 5.4);
+      g.fillStyle = "rgba(255,255,255,.55)"; g.fillRect(x, 3, 4, .8);
+      g.fillStyle = "rgba(22,38,63,.25)"; g.fillRect(x + 1.8, 3, .4, 5.4);
+    }
+  }));
+}
+
+// ---------- the world near the player: trees and movers in metres around ORIGIN ----------
+let ORIGIN = SPOTS[0].slice(), KX, KY = 110540;
+const setOrigin = (ll) => { ORIGIN = ll.slice(); KX = 111320 * Math.cos(ORIGIN[1] * Math.PI / 180); };
+setOrigin(ORIGIN);
+const toXY = ([lng, lat]) => [(lng - ORIGIN[0]) * KX, (lat - ORIGIN[1]) * KY];
+const toLL = (x, y) => [ORIGIN[0] + x / KX, ORIGIN[1] + y / KY];
+const R = 700, CELL = 30;
+const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
+let built = false, lines = [], ends = new Map(), agents = [];
+
+// a coarse grid so "is this point inside a building / on a road" stays fast
+function grid() {
+  const g = new Map(), key = (i, j) => i + "," + j;
+  return {
+    add(x0, y0, x1, y1, v) { for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(y0 / CELL); j <= Math.floor(y1 / CELL); j++) { const k = key(i, j); if (!g.has(k)) g.set(k, []); g.get(k).push(v); } },
+    at(x, y) { return g.get(key(Math.floor(x / CELL), Math.floor(y / CELL))) || []; },
+  };
+}
+const inRing = (x, y, ring) => { let ins = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j];
+  if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; };
+const segDist = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L));
+  return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); };
+const polys = (g) => g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+const plines = (g) => g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
+const HALF = { highway: 9, major_road: 7.5, minor_road: 4.5, path: 1.5 };
+
+function build() {
+  if (built || !map.isSourceLoaded("base")) return;
+  built = true; lines = []; ends = new Map(); agents = [];
+  const near = (pts) => pts.some(([x, y]) => x * x + y * y < R * R);
+
+  // roads as polylines in metres, joined where they share an end
+  const roadGrid = grid(), seen = new Set();
+  for (const f of map.querySourceFeatures("base", { sourceLayer: "roads" })) {
+    const kind = f.properties.kind; if (!(kind in HALF)) continue;
+    for (const c of plines(f.geometry)) {
+      const pts = c.map(toXY); if (!near(pts)) continue;
+      const key = pts.map((p) => p.map(Math.round).join(",")).join(";"); if (seen.has(key)) continue; seen.add(key);
+      const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], h = HALF[kind];
+        roadGrid.add(Math.min(a[0], b[0]) - h, Math.min(a[1], b[1]) - h, Math.max(a[0], b[0]) + h, Math.max(a[1], b[1]) + h, { a, b, h }); }
+      if (cum[cum.length - 1] >= 8) lines.push({ kind, pts, cum, len: cum[cum.length - 1] });
+    }
+  }
+  const k3 = (p) => Math.round(p[0] / 3) + "," + Math.round(p[1] / 3);
+  lines.forEach((l, i) => { for (const p of [l.pts[0], l.pts[l.pts.length - 1]]) { const s = k3(p); if (!ends.has(s)) ends.set(s, []); ends.get(s).push(i); } });
+
+  // building footprints, so no tree grows inside a building
+  const bGrid = grid();
+  for (const f of map.querySourceFeatures("base", { sourceLayer: "buildings" })) for (const poly of polys(f.geometry)) {
+    const ring = poly[0].map(toXY); if (!near(ring)) continue;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    bGrid.add(x0, y0, x1, y1, ring);
+  }
+  const inBuilding = (x, y) => bGrid.at(x, y).some((r) => inRing(x, y, r));
+  const onRoad = (x, y, pad = 0) => roadGrid.at(x, y).some((s) => segDist(x, y, s.a, s.b) < s.h + pad);
+
+  // Trees, in this order:
+  // 1. real OSM trees (natural=tree) and tree rows (natural=tree_row), where OSM has them;
+  // 2. made-up trees inside parks and gardens, kept off paths and out of buildings;
+  // 3. made-up street trees along the kerb, only where OSM has no trees nearby.
+  const trees = [], tGrid = grid(), plant = (x, y, real) => { trees.push([x, y, real]); tGrid.add(x, y, x, y, [x, y]); };
+  const crowded = (x, y, r) => tGrid.at(x, y).some(([a, b]) => Math.hypot(a - x, b - y) < r);
+  for (const t of OSM_TREES.t) { const [x, y] = toXY(t); if (x * x + y * y < R * R) plant(x, y, true); }
+  for (const row of OSM_TREES.r) { const pts = row.map(toXY); for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], L = Math.hypot(bx - ax, by - ay);
+    for (let s = 0; s < L; s += 8) { const x = ax + (bx - ax) * s / L, y = ay + (by - ay) * s / L; if (x * x + y * y < R * R) plant(x, y, true); } } }
+  for (const f of map.querySourceFeatures("base", { sourceLayer: "landuse" })) {
+    if (!PARK_KINDS.includes(f.properties.kind)) continue;
+    for (const poly of polys(f.geometry)) {
+      const ring = poly[0].map(toXY); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const [x, y] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      if (x1 < -R || x0 > R || y1 < -R || y0 > R) continue;
+      const holes = poly.slice(1).map((h) => h.map(toXY)), n = Math.min(500, Math.round((x1 - x0) * (y1 - y0) / 160));
+      for (let i = 0; i < n; i++) { const x = rnd(x0, x1), y = rnd(y0, y1);
+        if (x * x + y * y < R * R && inRing(x, y, ring) && !holes.some((h) => inRing(x, y, h)) && !onRoad(x, y, 1) && !inBuilding(x, y) && !crowded(x, y, 5)) plant(x, y, false); }
+    }
+  }
+  for (const l of lines) {
+    if (l.kind !== "major_road" && l.kind !== "minor_road") continue;
+    const off = HALF[l.kind] + 1.8;
+    for (let s = 6; s < l.len; s += 11) { const p = at(l, s);
+      for (const side of [1, -1]) { const x = p.x + p.rx * off * side, y = p.y + p.ry * off * side;
+        if (Math.random() < .75 && !crowded(x, y, 25) && !onRoad(x, y, .5) && !inBuilding(x, y)) plant(x, y, false); } }
+  }
+  world.setTrees(trees.slice(0, 5000));
+
+  // Movers: Taipei streets are mostly scooters. People walk on paths and pavements, never inside buildings.
+  const by = (ks) => { const ls = lines.filter((l) => ks.includes(l.kind)); const tot = ls.reduce((a, l) => a + l.len, 0);
+    return () => { let r = Math.random() * tot; for (const l of ls) { r -= l.len; if (r <= 0) return l; } return ls[0]; }; };
+  const road = by(["highway", "major_road", "minor_road"]), major = by(["highway", "major_road"]), walk = by(["path", "minor_road", "major_road"]);
+  const add = (n, choose, make) => { for (let i = 0; i < n && lines.length; i++) { const l = choose(); if (l) agents.push(Object.assign({ l, s: rnd(0, l.len), d: Math.random() < .5 ? 1 : -1 }, make(l))); } };
+  add(260, road, () => ({ kind: "scoot", v: rnd(5, 9), off: rnd(2, HALF.minor_road - 1) }));
+  add(80, road, () => ({ kind: "car", v: rnd(6, 10), off: 2.4 }));
+  add(8, major, () => ({ kind: "bus", v: rnd(5, 7), off: 3.2 }));
+  add(460, walk, (l) => ({ kind: "ped", v: rnd(.9, 1.5), off: l.kind === "path" ? rnd(-.8, .8) : (Math.random() < .5 ? 1 : -1) * (HALF[l.kind] + rnd(.8, 1.6)) }));
+  world.setMovers(agents);
+}
+function at(l, s) {
+  let i = 1; while (i < l.cum.length - 1 && l.cum[i] < s) i++;
+  const [ax, ay] = l.pts[i - 1], [bx, by] = l.pts[i], seg = l.cum[i] - l.cum[i - 1] || 1, t = (s - l.cum[i - 1]) / seg;
+  const dx = (bx - ax) / seg, dy = (by - ay) / seg;
+  return { x: ax + (bx - ax) * t, y: ay + (by - ay) * t, rx: dy, ry: -dx, dx, dy };
+}
+function step(m, dt) {
+  m.s += m.v * dt * m.d;
+  if (m.s < 0 || m.s > m.l.len) {
+    const endPt = m.s < 0 ? m.l.pts[0] : m.l.pts[m.l.pts.length - 1];
+    const next = (ends.get(Math.round(endPt[0] / 3) + "," + Math.round(endPt[1] / 3)) || []).filter((j) => lines[j] !== m.l && (m.kind === "ped" || lines[j].kind !== "path"));
+    if (next.length) { const n = lines[pick(next)], d0 = Math.hypot(n.pts[0][0] - endPt[0], n.pts[0][1] - endPt[1]);
+      m.l = n; if (d0 < 5) { m.d = 1; m.s = 0; } else { m.d = -1; m.s = n.len; } }
+    else { m.d = -m.d; m.s = Math.max(0, Math.min(m.l.len, m.s)); }
+  }
+}
+
+// ---------- three.js inside the map (shares its depth, so buildings hide what's behind them) ----------
+const world = (() => {
+  const W = { trees: [], movers: [] };
+  let renderer, scene, camera;
+  const K = 1.5;                                          // toy exaggeration for people and vehicles
+  const mat = () => new THREE.MeshLambertMaterial({ flatShading: true });
+  const box = (w, d, h, z) => new THREE.BoxGeometry(w * K, d * K, h * K).translate(0, 0, (z + h / 2) * K);
+  const inst = (geo, n, color) => { const m = new THREE.InstancedMesh(geo, color ? new THREE.MeshLambertMaterial({ color, flatShading: true }) : mat(), n);
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; scene.add(m); return m; };
+  const PAINT = ["#A3364F", "#2F5D8A", "#F2F2EE", "#C9A15A", "#4F8A7A", "#E07A4F", "#6E2B3F", "#7A8899"].map((c) => new THREE.Color(c));
+  const SKIN = ["#E9C9A8", "#D9AE86", "#C08D66", "#F0D2B6"].map((c) => new THREE.Color(c));
+  const GREEN = ["#7FAA6A", "#93B97A", "#6E9E70", "#8DB36F"].map((c) => new THREE.Color(c));
+  let mesh = {}, list = [];
+  const o = new THREE.Object3D();
+  W.layer = {
+    id: "world", type: "custom", renderingMode: "3d",
+    onAdd(map, gl) {
+      renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true }); renderer.autoClear = false;
+      scene = new THREE.Scene(); camera = new THREE.Camera();
+      scene.add(new THREE.HemisphereLight(0xffffff, 0xb9ab90, 1.15));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(-.6, -1, 1.6); scene.add(sun);
+      const cyl = (r, h, z) => new THREE.CylinderGeometry(r, r, h, 6).rotateX(Math.PI / 2).translate(0, 0, z + h / 2);
+      mesh.trunk = inst(cyl(.28, 2.2, 0), 5000, "#8A6B4E");
+      mesh.canopy = inst(new THREE.IcosahedronGeometry(2.3, 0).translate(0, 0, 3.6), 5000);
+      mesh.pedBody = inst(box(.7, .45, 1.15, .45), 600); mesh.pedLegs = inst(box(.6, .35, .45, 0), 600, "#3A3F46"); mesh.pedHead = inst(new THREE.IcosahedronGeometry(.32 * K, 0).translate(0, 0, 1.95 * K), 600);
+      mesh.scoot = inst(box(.6, 1.8, .7, .1), 300, "#3A3F46"); mesh.scootRider = inst(box(.6, .5, .9, .7), 300); mesh.scootHead = inst(new THREE.IcosahedronGeometry(.34 * K, 0).translate(0, 0, 1.95 * K), 300, "#F2F2EE");
+      mesh.car = inst(box(1.8, 4.3, .8, .25), 100); mesh.carTop = inst(box(1.6, 2.2, .6, 1.05), 100, "#DCE3EA");
+      mesh.bus = inst(box(2.4, 11, 2.6, .3), 12, "#3F7FB8"); mesh.busBand = inst(box(2.45, 10.6, .8, 1.6), 12, "#F6F8FB");
+      W.trees = [mesh.trunk, mesh.canopy];
+      W.movers = [mesh.pedBody, mesh.pedLegs, mesh.pedHead, mesh.scoot, mesh.scootRider, mesh.scootHead, mesh.car, mesh.carTop, mesh.bus, mesh.busBand];
+      W.trees.forEach((m) => (m.visible = cityLv >= 4)); W.movers.forEach((m) => (m.visible = cityLv >= 5));
+    },
+    render(gl, args) {
+      const pm = args && args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : (args.modelViewProjectionMatrix || args);
+      const oc = maplibregl.MercatorCoordinate.fromLngLat(ORIGIN, 0), s = oc.meterInMercatorCoordinateUnits();
+      camera.projectionMatrix = new THREE.Matrix4().fromArray(pm).multiply(new THREE.Matrix4().makeTranslation(oc.x, oc.y, oc.z).scale(new THREE.Vector3(s, -s, s)));
+      renderer.resetState(); renderer.render(scene, camera);
+    },
+  };
+  W.setTrees = (trees) => {
+    trees.forEach(([x, y], i) => { const k = rnd(.8, 1.25); o.position.set(x, y, 0); o.rotation.set(0, 0, rnd(0, 6)); o.scale.set(k, k, k * rnd(.9, 1.2)); o.updateMatrix();
+      mesh.trunk.setMatrixAt(i, o.matrix); mesh.canopy.setMatrixAt(i, o.matrix); mesh.canopy.setColorAt(i, pick(GREEN)); });
+    for (const m of W.trees) { m.count = trees.length; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  };
+  W.setMovers = (agents) => {
+    list = { ped: [], scoot: [], car: [], bus: [] };
+    for (const a of agents) list[a.kind].push(a);
+    list.ped.forEach((a, i) => { mesh.pedBody.setColorAt(i, pick(PAINT)); mesh.pedHead.setColorAt(i, pick(SKIN)); });
+    list.scoot.forEach((a, i) => mesh.scootRider.setColorAt(i, pick(PAINT)));
+    list.car.forEach((a, i) => mesh.car.setColorAt(i, pick(PAINT)));
+    [["pedBody", "ped"], ["pedLegs", "ped"], ["pedHead", "ped"], ["scoot", "scoot"], ["scootRider", "scoot"], ["scootHead", "scoot"], ["car", "car"], ["carTop", "car"], ["bus", "bus"], ["busBand", "bus"]]
+      .forEach(([m, k]) => { mesh[m].count = list[k].length; if (mesh[m].instanceColor) mesh[m].instanceColor.needsUpdate = true; });
+  };
+  W.moveAll = (dt) => {
+    const put = (meshes, arr, bob) => arr.forEach((a, i) => {
+      step(a, dt); const p = at(a.l, a.s), side = a.kind === "ped" ? a.off : a.off * a.d;
+      o.position.set(p.x + p.rx * side, p.y + p.ry * side, bob ? Math.abs(Math.sin(a.s * 3)) * .12 : 0);
+      o.rotation.set(0, 0, Math.atan2(p.dy * a.d, p.dx * a.d) - Math.PI / 2); o.scale.set(1, 1, 1); o.updateMatrix();
+      for (const m of meshes) m.setMatrixAt(i, o.matrix);
+    });
+    put([mesh.pedBody, mesh.pedLegs, mesh.pedHead], list.ped, true);
+    put([mesh.scoot, mesh.scootRider, mesh.scootHead], list.scoot);
+    put([mesh.car, mesh.carTop], list.car); put([mesh.bus, mesh.busBand], list.bus);
+    W.movers.forEach((m) => (m.instanceMatrix.needsUpdate = true));
+  };
+  return W;
+})();
+
+// ---------- the player: tap the map to walk there, or use the arrow keys / WASD (Shift runs) ----------
+let me = SPOTS[0].slice(), target = null, follow = true;
+const youEl = Object.assign(document.createElement("div"), { className: "you", innerHTML: '<div class="me"></div>' });
+const you = new maplibregl.Marker({ element: youEl, anchor: "bottom", pitchAlignment: "viewport" }).setLngLat(me).addTo(map);
+const tgt = new maplibregl.Marker({ element: Object.assign(document.createElement("div"), { className: "target" }) });
+const keys = new Set();
+addEventListener("keydown", (e) => { if (e.target.tagName === "SELECT") return; const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "shift"].includes(k)) { keys.add(k); e.preventDefault(); target = null; tgt.remove(); follow = true; } });
+addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+addEventListener("blur", () => keys.clear());
+map.on("click", (e) => { target = [e.lngLat.lng, e.lngLat.lat]; tgt.setLngLat(target).addTo(map); follow = true; });
+map.on("dragstart", () => (follow = false));
+function walk(dt) {
+  const kx = 111320 * Math.cos(me[1] * Math.PI / 180);
+  let vx = 0, vy = 0, run = keys.has("shift") ? 3 : 1;
+  if (keys.size) {
+    const f = (keys.has("arrowup") || keys.has("w") ? 1 : 0) - (keys.has("arrowdown") || keys.has("s") ? 1 : 0);
+    const r = (keys.has("arrowright") || keys.has("d") ? 1 : 0) - (keys.has("arrowleft") || keys.has("a") ? 1 : 0);
+    const b = map.getBearing() * Math.PI / 180;
+    vx = f * Math.sin(b) + r * Math.cos(b); vy = f * Math.cos(b) - r * Math.sin(b);
+    const n = Math.hypot(vx, vy) || 1; vx /= n; vy /= n;
+  } else if (target) {
+    const dx = (target[0] - me[0]) * kx, dy = (target[1] - me[1]) * KY, d = Math.hypot(dx, dy);
+    if (d < .5) { target = null; tgt.remove(); } else { vx = dx / d; vy = dy / d; run = d > 120 ? 3 : 1; }
+  }
+  const moving = vx || vy;
+  youEl.classList.toggle("walking", !!moving);
+  if (!moving) return;
+  const v = 5 * run * dt;                                  // 5 m/s walking for testing, 15 with Shift or far taps
+  me = [me[0] + vx * v / kx, me[1] + vy * v / KY];
+  you.setLngLat(me);
+  if (follow) map.setCenter(me);
+  const [ox, oy] = toXY(me); if (Math.hypot(ox, oy) > 350) recentre();
+}
+function recentre() { setOrigin(me); built = false; if (cityLv >= 4) build(); }
+let spotIdx = 0;
+function jump(i) { spotIdx = i; me = SPOTS[i].slice(); target = null; tgt.remove(); you.setLngLat(me); follow = true; map.jumpTo({ center: me }); setOrigin(me); built = false; waitBuild = true; }
+let waitBuild = false;
+
+// ---------- one loop: walking, movers, water glint, fps ----------
+let last = performance.now(), frames = 0, fpsT = last, dash = 0;
+const GLINT = [[0, 4, 3], [.5, 4, 2.5], [1, 4, 2], [1.5, 4, 1.5], [2, 4, 1], [2.5, 4, .5], [3, 4, 0], [0, .5, 3, 3.5], [0, 1, 3, 3], [0, 1.5, 3, 2.5], [0, 2, 3, 2], [0, 2.5, 3, 1.5], [0, 3, 3, 1], [0, 3.5, 3, .5]];
+function tick(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now; frames++;
+  if (now - fpsT > 1000) { document.getElementById("fps").textContent = Math.round(frames * 1000 / (now - fpsT)) + " fps"; frames = 0; fpsT = now; }
+  walk(dt);
+  if (cityLv >= 5 && built) { world.moveAll(dt); map.triggerRepaint(); }
+  if (cityLv >= 4 && (dash += dt) > .12) { dash = 0; GLINT.push(GLINT.shift()); map.setPaintProperty("water-glint", "line-dasharray", GLINT[0]); }
+  requestAnimationFrame(tick);
+}
+
+// ---------- colour wash between city levels, spreading from the player ----------
+const wash = Object.assign(document.createElement("img"), { id: "wash" });
+const ring = Object.assign(document.createElement("div"), { id: "ring" });
+let washing = false;
+function setCity(n, celebrate) {
+  if (washing || n === cityLv) return;
+  washing = true;
+  wash.src = map.getCanvas().toDataURL(); wash.style.display = "block"; wash.style.webkitMaskImage = wash.style.maskImage = "none";
+  const goingUp = n > cityLv; cityLv = n; applyLook(n); render();
+  const pt = map.project(me), W = innerWidth, H = innerHeight, cx = pt.x, cy = pt.y - 30;
+  const maxR = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) + 140, t0 = performance.now() + 220, dur = goingUp ? 1700 : 900;
+  ring.style.left = cx + "px"; ring.style.top = cy + "px"; ring.style.display = goingUp ? "block" : "none";
+  if (celebrate) toast(T[lang].cityToast(n), T[lang].names[n - 1]);
+  (function grow(now) {
+    const t = Math.max(0, Math.min(1, (now - t0) / dur)), e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, r = e * maxR;
+    wash.style.webkitMaskImage = wash.style.maskImage = `radial-gradient(circle at ${cx}px ${cy}px, transparent ${r}px, #000 ${r + 110}px)`;
+    ring.style.width = ring.style.height = (r + 55) * 2 + "px"; ring.style.opacity = 1 - t;
+    if (t < 1) requestAnimationFrame(grow); else { wash.style.display = ring.style.display = "none"; washing = false; }
+  })(performance.now());
+}
+
+// ---------- the card ----------
+function toast(a, b) { const el = document.getElementById("toast"); el.innerHTML = `${a}<small>${b}</small>`; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2200); }
+const $ = (id) => document.getElementById(id);
+function render() {
+  const t = T[lang];
+  document.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
+  $("sample").textContent = t.sample; $("coins").textContent = coins.toLocaleString(); $("lang").textContent = t.lang;
+  $("spot").innerHTML = t.spots.map((s, i) => `<option value="${i}">${s}</option>`).join(""); $("spot").value = spotIdx;
+  $("capLv").textContent = "Lv " + capLv; $("capTitle").textContent = t.capsule;
+  $("capSub").textContent = capLv < MAX ? t.capNext(capLv + 1) : t.capMax;
+  const cu = $("capUp"); cu.innerHTML = capLv < MAX ? `${t.capUp} <span class="coin"></span> ${CAP_COST[capLv]}` : t.max; cu.disabled = capLv >= MAX || coins < CAP_COST[capLv];
+  $("cityLv").textContent = "Lv " + cityLv; $("cityTitle").textContent = `${t.city} · ${t.names[cityLv - 1]}`;
+  const blocked = cityLv < MAX && capLv <= cityLv, cs = $("citySub");
+  cs.textContent = cityLv >= MAX ? t.cityMax : blocked ? t.cityNeed(cityLv + 1) : `→ ${t.names[cityLv]}`; cs.classList.toggle("warn", blocked);
+  const ku = $("cityUp"); ku.innerHTML = cityLv < MAX ? `${t.cityUp} <span class="coin"></span> ${CITY_COST[cityLv]}` : t.max; ku.disabled = cityLv >= MAX || blocked || coins < CITY_COST[cityLv];
+  const ic = LOOK[cityLv].icon; $("cityIco").style.background = `linear-gradient(135deg,${ic[0]},${ic[1]})`;
+  $("play").textContent = t.play;
+  $("levels").innerHTML = t.names.map((nm, i) => `<button data-l="${i + 1}" class="${i + 1 === cityLv ? "on" : ""}"><b>${i + 1}</b>${nm}</button>`).join("");
+}
+$("capUp").onclick = () => { if (capLv < MAX && coins >= CAP_COST[capLv]) { coins -= CAP_COST[capLv]; capLv++; render();
+  const ic = $("capIco"); ic.classList.remove("pop"); void ic.offsetWidth; ic.classList.add("pop"); toast(T[lang].capToast(capLv), "→ " + T[lang].names[capLv - 1]); } };
+$("cityUp").onclick = () => { const c = CITY_COST[cityLv]; if (cityLv < MAX && capLv > cityLv && coins >= c) { coins -= c; setCity(cityLv + 1, true); } };
+$("play").onclick = () => { coins += 150; render(); };
+// Preview: jump the city straight to a level (the capsule comes along if it's behind).
+$("levels").onclick = (e) => { const b = e.target.closest("button[data-l]"); if (b) { const n = +b.dataset.l; capLv = Math.max(capLv, n); setCity(n, false); render(); } };
+$("lang").onclick = () => { lang = lang === "zh" ? "en" : "zh"; history.replaceState(null, "", (location.search || "") + (lang === "en" ? "#en" : "")); render(); };
+$("spot").onchange = (e) => jump(+e.target.value);
+
+map.on("styleimagemissing", makeIcons);
+map.on("load", () => {
+  makeIcons();
+  map.addLayer(world.layer, "places");
+  const cc = map.getCanvasContainer(); cc.insertBefore(wash, cc.firstChild.nextSibling); $("map").appendChild(ring);
+  applyLook(cityLv); render(); requestAnimationFrame(tick);
+});
+map.on("idle", () => { if ((!built || waitBuild) && cityLv >= 4) { waitBuild = false; built = false; build(); } });
+render();
+</script>
+</body>
+</html>
