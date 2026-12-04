@@ -2,10 +2,10 @@
 import type { CorruptedCapsule } from "../../services/game";
 import { pickSkills, type Boost, type Tier } from "./dodgeFightRules";
 
-/** F4: Landmark fights become raids. On in development; Codex turns it on for production after its migration. */
-export const FIGHT_RAID = typeof __DEV__ !== "undefined" && __DEV__;
-/** F5: elite Corrupted Capsules on Journey. On in development; Codex turns it on once the waves spawn them. */
-export const FIGHT_MAP_ELITES = typeof __DEV__ !== "undefined" && __DEV__;
+/** F4: Landmark fights become raids. Enabled after the raid settlement migration. */
+export const FIGHT_RAID = true;
+/** F5: elite Corrupted Capsules on Journey. Enabled after the map wave tier migration. */
+export const FIGHT_MAP_ELITES = true;
 /** A raid deals cards when the boss first drops to 2/3 and to 1/3 of its health. */
 export const RAID_PICKS = [2 / 3, 1 / 3] as const;
 export const RAID_SKILLS = 2;

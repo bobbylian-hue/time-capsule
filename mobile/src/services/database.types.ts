@@ -801,6 +801,7 @@ export type Database = {
           expires_at: string
           id: string
           max_health: number
+          raid_cards: Json | null
           started_at: string
           user_id: string
           waypost_id: string
@@ -812,6 +813,7 @@ export type Database = {
           expires_at: string
           id?: string
           max_health: number
+          raid_cards?: Json | null
           started_at?: string
           user_id: string
           waypost_id: string
@@ -822,6 +824,7 @@ export type Database = {
           expires_at?: string
           id?: string
           max_health?: number
+          raid_cards?: Json | null
           started_at?: string
           user_id?: string
           waypost_id?: string
@@ -1953,18 +1956,32 @@ export type Database = {
           name: string
         }[]
       }
-      landmark_finish: {
-        Args: {
-          p_accuracy: number
-          p_fight: string
-          p_gold_used: number
-          p_lat: number
-          p_lng: number
-          p_result: string
-          p_wax_used: number
-        }
-        Returns: Json
-      }
+      landmark_finish:
+        | {
+            Args: {
+              p_accuracy: number
+              p_fight: string
+              p_gold_used: number
+              p_lat: number
+              p_lng: number
+              p_result: string
+              p_wax_used: number
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_accuracy: number
+              p_cards: Json
+              p_fight: string
+              p_gold_used: number
+              p_lat: number
+              p_lng: number
+              p_result: string
+              p_wax_used: number
+            }
+            Returns: Json
+          }
       landmark_hit: {
         Args: {
           p_accuracy: number
