@@ -490,18 +490,18 @@ export function FightGate({ width, height, motion, reduced, kind, start, usedAt,
   }).join(" ");
   // The field runs between the posts; each post is a solid block the gate's full height, with a short lip above and
   // below that reaches over the field's end and clamps it.
-  const fy = h * .19, fh = h - fy * 2, fx = cap * .7, fw = whole - fx * 2, reach = cap * .32, lip = fy + h * .07, r = Math.min(8, cap * .3);
+  const fy = h * .19, fh = h - fy * 2, fx = cap - 1, fw = whole - fx * 2, reach = cap * .32, lip = fy + h * .07, r = Math.min(8, cap * .3);
   const lips = `M${cap - 2} ${fy - 3} H${cap + reach} V${lip} H${cap - 2} Z M${cap - 2} ${h - lip} H${cap + reach} V${h - fy + 3} H${cap - 2} Z`;
   const up = !minus, ax = cap / 2, as = cap * .24;
   const arrow = up ? `M${ax} ${h / 2 - as} L${ax + as} ${h / 2 + as * .7} L${ax - as} ${h / 2 + as * .7} Z`
     : `M${ax} ${h / 2 + as} L${ax + as} ${h / 2 - as * .7} L${ax - as} ${h / 2 - as * .7} Z`;
-  const posts = (side: -1 | 1) => <Svg width={cap + reach} height={h} style={{ position: "absolute", top: 0, [side < 0 ? "left" : "right"]: 0, transform: [{ scaleX: side }] }}>
+  const posts = (side: -1 | 1) => <Svg width={cap + reach} height={h} style={{ position: "absolute", top: 0, [side < 0 ? "left" : "right"]: 0, transform: [{ scaleX: -side }] }}>
     <Defs>
-      <LinearGradient id={`${id}-p`} x1="0" y1="0" x2="0" y2="1">
+      <LinearGradient id={`${id}-p${side}`} x1="0" y1="0" x2="0" y2="1">
         <Stop offset="0" stopColor={GATE_POST.light} /><Stop offset=".45" stopColor={GATE_POST.mid} /><Stop offset="1" stopColor={GATE_POST.dark} />
       </LinearGradient>
     </Defs>
-    <Rect x={1} y={1} width={cap - 2} height={h - 2} rx={r} fill={`url(#${id}-p)`} stroke={GATE_POST.line} strokeWidth={2.2} />
+    <Rect x={1} y={1} width={cap - 2} height={h - 2} rx={r} fill={`url(#${id}-p${side})`} stroke={GATE_POST.line} strokeWidth={2.2} />
     <Path d={lips} fill={GATE_POST.mid} stroke={GATE_POST.line} strokeWidth={2} strokeLinejoin="round" />
     <Rect x={3.5} y={3.5} width={cap - 7} height={h * .16} rx={r * .6} fill="rgba(255,255,255,.14)" />
     <Path d={arrow} fill={look.arrow} stroke={GATE_POST.line} strokeWidth={.8} strokeLinejoin="round" />
