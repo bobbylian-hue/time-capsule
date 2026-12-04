@@ -109,3 +109,15 @@ The original local database was restored at migration `20261122225909` with zero
 ### R2 upload verification — 2026-12-04
 
 Uploaded `time-capsule-cities-20261203.pmtiles` through Cloudflare’s native Chrome file picker. Public range reads returned HTTP 206, the full size 279,572,298 bytes, and CORS headers. Downloading the full public object reproduced SHA-256 `e912000487f8e2878faea9a5f7833da70a93bbf0cb3ca7b12d61bc3984779618`. Public URL https://pub-be241edeef89474b860a7180130c5daa.r2.dev/time-capsule-cities-20261203.pmtiles. The previous `sea-cities.pmtiles` object remains available for rollback.
+
+### Release checkpoint — 2026-12-04
+
+R4 #237 was rebased onto `c8f1a0a`; Decisions-log-only conflicts kept both entries. CI `47257451299` passed and Roy's owner account squash-merged the PR as `eb58b65c6fb6fd886e854158b7ead857823731d4`. Vercel deployment `dpl_9RQEg7ky1tW9nAZ4zgcuEdY534rg` is READY with R4 off and the combined archive configured. Journey maps rendered for Taipei, Hong Kong, Macau, Singapore and Tokyo; the four live admin city maps were checked. Tokyo's Staff-only card remains part of enabled production acceptance.
+
+The new CUA browser comparison against `c8f1a0a` passed all 52 checks (13 views × 2 widths × 2 languages), using the real local Supabase stack and no RPC mocks. Only the wave timer and relative Activity times were normalized. TypeScript, 348 Vitest tests (9 skipped) and web export passed. The current-production R4 migration and complete city-flow test passed inside a transaction ending in rollback. A subsequent hosted query verified zero release migration versions, zero test users and no R4 RPC.
+
+The hosted CLI dry run is held at macOS Keychain access for its saved Supabase credential. The computer-use tool refuses control of Apple's SecurityAgent, so Roy was asked to allow the existing credential request. No hosted migration or feature-switch activation was performed. R5 and R6 release work has not started.
+
+The activation commit removes R4's `__DEV__` condition so the explicitly requested production environment switch can work. This change passed TypeScript, 348 tests and a production-mode local export; the local city editor saved a real draft. It remains on the activation branch until the migration gate passes.
+
+After testing, the original local database was restored to migration `20261122225909`; auth users, profiles, admin members and private hunts verified at zero. All Time Capsule containers were verified stopped, preserving their volume.

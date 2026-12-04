@@ -248,3 +248,5 @@ Done: `d92f13f`, green CI 42366748860 on `b7b02b5`. Roy verified actual iPhone E
 - City Orienteering private-hunt art: Roy approved the park quest template. PR #115 now includes all six [quest templates](../design/art/_checks/private-hunt-quest-templates-review.png) for review. The new `oldStreet` key needs backend allowlist support. The brass Passport stamp and park cover still await approval.
 
 - Roy approved all six quest templates, the Passport stamp and the park hunt cover in PR #115 at `bfdde0e`.
+
+Map Builder release checkpoint (2026-12-04): R4 #237 merged as `eb58b65`, combined tiles deployed, all 52 switch-off comparisons passed. Hosted rollback passed; migration application is held at macOS Keychain access. R4 remains off, R5/R6 not started. Activation guard correction is held with the R4 review report. Local fixtures removed and stack stopped.

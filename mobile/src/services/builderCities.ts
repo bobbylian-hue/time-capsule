@@ -4,8 +4,6 @@ import type { Border } from "./border";
 import { supabase } from "./supabase";
 
 export const MAP_BUILDER_R4_BACKEND =
-  typeof __DEV__ !== "undefined" &&
-  __DEV__ &&
   process.env.EXPO_PUBLIC_MAP_BUILDER_R4_BACKEND === "1";
 export const MAP_BUILDER_R4 = MAP_BUILDER_R4_BACKEND || ADMIN_SAMPLE;
 export type CitySettings = {
