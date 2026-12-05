@@ -10,7 +10,7 @@ Context for any AI agent working in this folder. Read this before doing anything
 - **Today's Hunt** is each city's daily hunt of 3 blue quest pins around its Landmark, played from anywhere. A **route** is a capsule's 1–5 brass quest pins the recipient walks before opening.
 - **Corrupted Capsule** is a system capsule. **Public capsule** is a capsule dropped for whoever passes by (being removed, to be replaced by stickers on Wayposts).
 - A **Trail (尋寶路線)** is the capsule route above: what the recipient walks before opening. Not "route" in on-screen text.
-- A **group capsule (一起寫)** has several writers. Writers × recipients gives 1→1, n→1 (many write to one friend) and n→n (to 我們每一個人, everyone who wrote). It has a **name** (e.g. CES 2026), is **寫信中 / Writing** until sealed, and has a **writing deadline (… 前寫好)**. Status: demo only (`docs/design/demos/group-capsule.html`, PR #269); not built.
+- A **group capsule (集體 / Group; writing it together is 一起寫)** has several writers. Writers × recipients gives 1→1, n→1 (many write to one friend) and n→n (to **所有人 / Everyone**, everyone who wrote). It has a **name** (e.g. CES 2026), is writing until sealed, and has a **writing deadline (寫信截止)**. Live since 2026-12-06; plan in `docs/design/group-capsules.md`.
 - Apply this vocabulary to code and comments. Retire the terms “mission”, “關卡”, “waypoint”, “城市尋寶”, and the former public-capsule terms “sea”, “bottle”, and “shore”. Name quest locations as optional fields on the quest.
 
 ## Owner and working style
