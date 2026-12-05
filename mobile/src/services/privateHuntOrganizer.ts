@@ -89,7 +89,7 @@ export const nextOrdinal = (quests: { ordinal: number }[]) =>
   quests.reduce((top, w) => Math.max(top, w.ordinal), 0) + 1;
 
 /** What still has to be filled in before a hunt can go out. Empty means it is ready. */
-export type Problem = "name" | "quests" | "window" | "tooManyQuests" | "guideArea";
+export type Problem = "name" | "quests" | "window" | "pastEnd" | "tooManyQuests" | "guideArea";
 export function huntProblems(draft: HuntDraft, quests: Pick<QuestDraft, "location_lat" | "location_lng">[]): Problem[] {
   const problems: Problem[] = [];
   if (!draft.name.trim()) problems.push("name");
@@ -100,6 +100,8 @@ export function huntProblems(draft: HuntDraft, quests: Pick<QuestDraft, "locatio
   // A private hunt always ends: the server refuses "infinity" (only daily City Hunts run without an end).
   const end = new Date(draft.ends_at).getTime();
   if (!Number.isFinite(end) || end <= new Date(draft.starts_at).getTime()) problems.push("window");
+  // The server keeps an end that has already passed only on a hunt nobody can edit any more.
+  else if (end <= Date.now()) problems.push("pastEnd");
   return problems;
 }
 export type QuestProblem = "name" | "place" | "answer" | "choices" | "points" | "catches" | "pool" | "landmark";

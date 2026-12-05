@@ -26,6 +26,11 @@ describe("what blocks publishing", () => {
     expect(huntProblems(draft(), Array.from({ length: LIMITS.quests + 1 }, () => spot))).toContain("tooManyQuests"));
   it("refuses an end before the start", () =>
     expect(huntProblems(draft({ starts_at: "2026-12-01T00:00:00Z", ends_at: "2026-11-01T00:00:00Z" }), [spot])).toContain("window"));
+  it("refuses an end that has already passed", () => {
+    const p = huntProblems(draft({ starts_at: "2020-01-01T00:00:00Z", ends_at: "2020-01-02T00:00:00Z" }), [spot]);
+    expect(p).toContain("pastEnd");
+    expect(p).not.toContain("window");
+  });
   it("refuses a hunt that never ends", () =>
     expect(huntProblems(draft({ ends_at: "infinity" }), [spot])).toContain("window"));
   it("needs a quest with a spot when the guide appears near players", () => {

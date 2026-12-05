@@ -120,8 +120,9 @@ export default function HuntEditScreen() {
     editRevision.current++;
     setDraft(next);
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    // The server refuses an end before the start, so that save waits until the times make sense.
-    if (huntProblems(next, quests).includes("window")) { unsaved.current = null; return; }
+    // The server refuses an end before the start, or one already past, so that save waits until the times make sense.
+    const times = huntProblems(next, quests);
+    if (times.includes("window") || (!locked && times.includes("pastEnd"))) { unsaved.current = null; return; }
     unsaved.current = next;
     saveTimer.current = setTimeout(() => void flush.current().catch(() => {}), 600);
   };
@@ -207,6 +208,7 @@ export default function HuntEditScreen() {
 
   const problems = huntProblems(draft, quests);
   const ready = canPublish(draft, quests);
+  const timeProblem = problems.find((p): p is "window" | "pastEnd" => p === "window" || p === "pastEnd");
   const orderedQuests = [...quests].sort((a, b) => a.ordinal - b.ordinal);
   const placedQuests = orderedQuests.filter(hasSpot);
   const mapNumber = (w: QuestDraft) => placedQuests.findIndex((q) => q.id === w.id) + 1 || w.ordinal;
@@ -282,7 +284,7 @@ export default function HuntEditScreen() {
       <Field label={o.endLabel2}>
         <PickerRow label={o.endLabel2} icon={<Glyph><ToolIcon kind="calendar" /></Glyph>}
           title={o.timeAt(dateText(draft.ends_at), timeText(draft.ends_at))} onPress={() => setSheet("end")} />
-        {problems.includes("window") && <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax }}>{o.problems.window}</Text>}
+        {timeProblem && !locked && status !== "closed" && <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax }}>{o.problems[timeProblem]}</Text>}
       </Field>
 
       <PickerRow label={o.routeLabel} icon={<Glyph><ToolIcon kind="landmark" /></Glyph>}
@@ -349,7 +351,7 @@ export default function HuntEditScreen() {
     </>}
 
     {section === "share" && <>
-      {!ready && <View style={{ gap: 4 }}>
+      {!ready && status !== "closed" && <View style={{ gap: 4 }}>
         {problems.map((p) => <Text key={p} style={{ fontFamily: sans, fontSize: 13, color: C.wax }}>· {o.problems[p]}</Text>)}
       </View>}
       {!!code && <View style={{ alignItems: "center", gap: spacing.md, backgroundColor: C.white, borderRadius: radii.md, borderWidth: 1, borderColor: C.line, padding: spacing.lg, ...shadows.card }}>
@@ -434,7 +436,7 @@ export default function HuntEditScreen() {
     <Sheet open={sheet === "end"} title={o.endLabel2} onClose={() => setSheet(null)}>
       <WhenPicker language={language} value={draft.ends_at}
         onChange={(v) => edit({ ends_at: v })} o={o} />
-      {huntProblems(draft, quests).includes("window") && <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax, paddingHorizontal: spacing.lg }}>{o.problems.window}</Text>}
+      {!!timeProblem && <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax, paddingHorizontal: spacing.lg }}>{o.problems[timeProblem]}</Text>}
     </Sheet>
 
     <Sheet open={!!qrQuest?.qr_token} title={o.viewQuestQr} onClose={() => setQrQuest(null)}>
