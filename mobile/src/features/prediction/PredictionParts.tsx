@@ -35,10 +35,11 @@ export function PredictionInput({ value, onChange }: { value: string; onChange: 
       <Text style={kicker}>{p("label")}</Text>
       <TextInput value={value} onChangeText={onChange} placeholder={p("placeholder")} placeholderTextColor="#A8946A" maxLength={PREDICTION_MAX} multiline textAlignVertical="top"
         accessibilityLabel={p("label")} style={{ minHeight: 84, fontFamily: handwriting, fontSize: 20, lineHeight: 30, color: C.ink, borderBottomWidth: 1, borderStyle: "dashed", borderColor: "#D2B57A", paddingVertical: 4 }} />
-      <Text style={{ color: "#8A7550", textAlign: "right", fontSize: 12 }}>{value.length} / {PREDICTION_MAX}</Text>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
+        <Text style={{ flex: 1, color: "#8A7550", fontFamily: sans, fontSize: 12 }}>{p("sealedNote")}</Text>
+        <Text style={{ color: "#8A7550", fontSize: 12 }}>{value.length} / {PREDICTION_MAX}</Text>
+      </View>
     </View>
-    <Text style={{ color: C.muted, fontFamily: sans, fontSize: 12 }}>{p("sealedNote")}</Text>
-    <Text style={{ color: C.muted, fontFamily: sans, fontSize: 12 }}>{p("noAi")}</Text>
   </View>;
 }
 
