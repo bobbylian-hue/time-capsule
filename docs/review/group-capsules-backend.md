@@ -1,6 +1,6 @@
 # Group capsules backend (GC1)
 
-The migration `20261205145102_group_capsules.sql` is held for review. The screen plan and demo are in [#269](https://github.com/royai202600-cyber/time-capsule/pull/269). `GROUP_CAPSULES_BACKEND` is false. GC-U1 builds the screens against the development mock.
+The screen plan and demo are in [#269](https://github.com/royai202600-cyber/time-capsule/pull/269). [#273](https://github.com/royai202600-cyber/time-capsule/pull/273) shipped the screens with the switch off. Hosted Supabase applied `20261205145102_group_capsules.sql` after the CLI dry run listed it alone. The owner activation uses regenerated hosted types and enables `GROUP_CAPSULES_BACKEND`.
 
 ## RPC contract
 
@@ -19,7 +19,7 @@ All calls require a signed-in user. A null or omitted `p_recipient_id` means eve
 | `remove_group_capsule_writer` | `p_id`, `p_writer_id`. The organizer deletes the page and releases the slot. Only the organizer can re-invite that writer. Returns `{ id }`. |
 | `cancel_group_capsule` | `p_id`. The organizer cancels, deletes all pages and releases the vessel hold. Returns `{ id, status }`. |
 | `seal_group_capsule` | `p_id`. Returns the id, status and sealed timestamp. Retries return the original timestamp. In n→n, a joined writer may seal once at least one page has been written. |
-| `list_group_capsules` | Returns `{ writing, inbox, sent }`. Pending invitees see the writing card. The roster sees sealed cards in Sent, and n→n contributors see their card in Inbox. |
+| `list_group_capsules` | Returns `{ writing, inbox, sent }`. Pending invitees see writing cards. The RPC returns sealed Sent cards to the roster. Home shows those cards only to contributors. In n→n, contributors also see their card in Inbox. |
 | `open_group_capsule` | `p_id`. Returns `{ id, opened_at, opened_by, pages }`. Each page includes `writer_id` and `writer`. In n→n, `opened_by` contains profiles and timestamps for writers who have opened it. |
 
 Page inputs are `p_message`, `p_drawing`, `p_photo`, `p_voice_path`, and `p_voice_ms`. Returned pages use the same names without the `p_` prefix. Use the existing `voice-notes` upload path and sign the returned voice path after opening. The page limit is 500 characters for text, 800,000 for the drawing data URL and 1,500,000 for the photo data URL. The existing bucket limits and 500–60,000 ms duration range apply.
@@ -38,4 +38,4 @@ Authorized room, invite and Home calls settle overdue rooms under a row lock, as
 
 - Hosted transaction ran the migration and `supabase/tests/group-capsules-rollback.sql`, then rolled back and verified the group tables and RPCs were absent.
 - `node supabase/tests/group-capsules-api.mjs` uses disposable GoTrue sessions through local PostgREST. It covers both group modes, privacy and Home, deadlines, voice access, concurrent attempts, and 1→1 letter, prediction and Trail behavior. The existing local Storage container uses HMAC, so requests to it use the same GoTrue claims signed with the local Storage key.
-- `supabase gen types --schema public` generated the 13 RPC entries copied into the tracked public types. Regenerate the full production types after Roy approves the hosted migration.
+- `supabase gen types --schema public` generated the 13 RPC entries copied into the tracked public types. The owner activation replaced the tracked file with the regenerated hosted public types.

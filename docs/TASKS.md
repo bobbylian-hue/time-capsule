@@ -2,7 +2,7 @@ CE1 Macau correction (2026-11-20): PR #166 merged as `1ef5d61` after CI 44426566
 
 # Task board
 
-GC1 group capsules (一起寫) — ready for Claude’s backend review. The [RPC contract](review/group-capsules-backend.md) accompanies held migration `20261205145102` and `GROUP_CAPSULES_BACKEND = false`. GC-U1 uses the development mock from [the plan and demo in #269](https://github.com/royai202600-cyber/time-capsule/pull/269). Roy approves the release after the screens are ready.
+Group capsules (一起寫) — Roy approved the release. #268 shipped Trail. #273 passed production with the switch off. Reviewed #272 applied migration `20261205145102`, regenerated the hosted public types and enabled `GROUP_CAPSULES_BACKEND` in the owner activation. The [RPC contract](review/group-capsules-backend.md) covers the screens and the held-backend checks.
 
 Map Builder R6 — live in owner build `4692e45`, migration `20261204012506`, production switch on. [Production acceptance](review/map-builder-r6.md#production-release--2026-12-05) passed for the three roles, Questions and city-map question creation. All 57 cleanup checks returned zero.
 
