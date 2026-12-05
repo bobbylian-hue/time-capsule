@@ -19,6 +19,7 @@ import { C, handwriting, sans, serif, shadows } from "../../theme";
 import type { VesselKind } from "../../vesselArt";
 import { formatDate } from "../capsule/model";
 import { RitualHold } from "../capsule/RitualHold";
+import { LetterVoice } from "../voice/LetterVoice";
 import { Sheet, SheetOption } from "../create/CreateParts";
 import { useTogetherText, pickName } from "./strings";
 import { AvatarStack, ConfirmBox, Hourglass, WaxTick } from "./parts";
@@ -85,6 +86,7 @@ export default function TogetherScreen() {
         {!!p.message && <Text style={{ fontFamily: serif, fontSize: 18, lineHeight: 30, color: C.ink }}>{p.message}</Text>}
         {!!p.drawing && <Image source={{ uri: p.drawing }} style={{ width: "100%", aspectRatio: 1.4 }} resizeMode="contain" />}
         {!!p.photo && <Image source={{ uri: p.photo }} style={{ width: "100%", height: 220, borderRadius: 8 }} resizeMode="cover" />}
+        {p.voice_path && p.voice_ms !== null && <LetterVoice key={p.writer} capsuleId={cap.id} content={{ voice_path: p.voice_path, voice_ms: p.voice_ms }} name={who ? name(who.name) : ""} self={false} />}
       </View>}
       <PagerDots count={pages.length} index={page} position={dot} onSelect={go} label={n => g.page(n, pages.length)} />
       <View style={{ flexDirection: "row", gap: 10 }}>
@@ -174,4 +176,3 @@ export default function TogetherScreen() {
     </Sheet>
   </>);
 }
-

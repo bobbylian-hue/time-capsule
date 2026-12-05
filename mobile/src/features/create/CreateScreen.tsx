@@ -39,7 +39,7 @@ import { openingCoordinates, useForegroundLocation } from '../journey/location';
 import { RouteError, routes, ROUTES_BACKEND, stopForSend, stopProblems, type RouteStop } from '../../services/routes';
 import { useQuestText } from '../quests/strings';
 import { RouteBuilder } from './RouteBuilder';
-import { DEADLINES, deadlineDate, GROUP_CAPSULES, GROUP_LIMITS, GroupError, groups, type Deadline, type GroupCapsule, type GroupPerson } from '../../services/groupCapsules';
+import { DEADLINES, deadlineDate, GROUP_CAPSULES, GROUP_LIMITS, GroupError, groups, type Deadline, type GroupCapsule, type GroupPage, type GroupPerson } from '../../services/groupCapsules';
 import { pickName, useTogetherText } from '../together/strings';
 import { AvatarStack, WaxTick } from '../together/parts';
 
@@ -87,6 +87,7 @@ export default function CreateScreen() {
   const [stepIndex, setStepIndex] = useState(1), [recipient, setRecipient] = useState<string | null>(((params.to ?? params.recipient) === 'future' ? session?.user.id : (params.to ?? params.recipient)) ?? session?.user.id ?? null);
   const [message, setMessage] = useState(''), [hint, setHint] = useState(''), [drawingData, setDrawingData] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null), [photoChoices, setPhotoChoices] = useState(false), [voice, setVoice] = useState<VoiceClip | null>(null);
+  const [savedPage, setSavedPage] = useState<GroupPage | null>(null);
   const voicePath = useRef<{ uri: string; path: string } | null>(null);
   const [vessel, setVessel] = useState<VesselKind | null>(null);
   const hasText = blocks.includes('text'), hasHand = blocks.includes('hand');
@@ -176,8 +177,15 @@ export default function CreateScreen() {
     groups.get(groupId, me).then(found => { setGroup(found); setVessel(found.vessel as VesselKind); }).catch(e => setError(g.err[e instanceof GroupError ? e.code : 'unknown']));
     if (pageFor) groups.myPage(pageFor, me).then(mine => {
       if (!mine) return;
-      setMessage(mine.message); if (mine.photo) setPhoto(mine.photo);
-      setBlocks(['text', ...(mine.photo ? ['photo' as Block] : [])]);
+      setSavedPage(mine);
+      setMessage(mine.message);
+      setPhoto(mine.photo);
+      const existing: Block[] = [];
+      if (mine.message) existing.push('text');
+      if (mine.drawing) existing.push('hand');
+      if (mine.photo) existing.push('photo');
+      if (mine.voice_path) existing.push('voice');
+      setBlocks(existing);
     }).catch(() => {});
   }, [sealFor, pageFor, id]);
   // 所有人 (everyone) only exists with 一起寫; future me becomes everyone, and back.
@@ -206,7 +214,7 @@ export default function CreateScreen() {
     if (step >= 4 && toPublicCapsule && rackWaypost && lockMode === 'own' && !(lockQuestion.trim() && lockAnswer.trim())) return rk.needQuestion;
     // Text and handwriting can sit together; one of them (or a prediction) must have content.
     const inked = hasHand && (step === 2 ? !!drawing.current?.hasInk() : !!drawingData);
-    if (step >= 2 && !predicting && !(hasText && message.trim()) && !inked && !together) return t('create.needMessage');
+    if (step >= 2 && !predicting && !(hasText && message.trim()) && !inked && !together && !pageFor) return t('create.needMessage');
     if (step >= 3 && !vessel) return t('create.chooseFirst');
     if (step >= 3 && chosenVessel && !canUseVessel(chosenVessel)) return t('create.notOwned');
     if (step >= 3 && chosenVessel && !sendable(chosenVessel)) return cp.noCopies;
@@ -252,12 +260,17 @@ export default function CreateScreen() {
   };
   // The page as Create holds it: text, handwriting, photo and voice, like a 1→1 letter.
   const pageNow = async () => {
-    const ink = hasHand ? (drawing.current?.hasInk() ? await drawing.current.png() ?? null : drawingData) : null;
+    const ink = hasHand ? (drawing.current?.hasInk() ? await drawing.current.png() : drawingData ?? savedPage?.drawing) : null;
     const typed = hasText ? message.trim() : '';
-    if (!typed && !ink && !photo && !voice) return null;
-    let voice_path: string | null = null;
-    if (voice) { voice_path = voicePath.current?.uri === voice.uri ? voicePath.current.path : await uploadVoice(id, voice); voicePath.current = { uri: voice.uri, path: voice_path }; }
-    return { message: typed, drawing: ink, photo, voice_path, voice_ms: voice ? Math.round(voice.durationMs) : null };
+    let voice_path = savedPage?.voice_path ?? null;
+    let voice_ms = savedPage?.voice_ms ?? null;
+    if (voice) {
+      voice_path = voicePath.current?.uri === voice.uri ? voicePath.current.path : await uploadVoice(id, voice);
+      voicePath.current = { uri: voice.uri, path: voice_path };
+      voice_ms = Math.round(voice.durationMs);
+    }
+    if (!typed && !ink && !photo && !voice_path) return null;
+    return { message: typed, drawing: ink ?? null, photo, voice_path, voice_ms };
   };
   const startGroup = async () => {
     if (busy || !vessel || !openAt) return;
@@ -474,9 +487,9 @@ export default function CreateScreen() {
   const removeBlock = (b: Block) => {
     setBlocks(blocks.filter(x => x !== b)); void haptics.tap();
     if (b === 'text') setMessage('');
-    if (b === 'hand') { drawing.current?.clear(); drawingStrokes.current = []; setDrawingData(null); }
+    if (b === 'hand') { drawing.current?.clear(); drawingStrokes.current = []; setDrawingData(null); setSavedPage(old => old && ({ ...old, drawing: null })); }
     if (b === 'photo') { setPhoto(null); setPhotoChoices(false); }
-    if (b === 'voice') setVoice(null);
+    if (b === 'voice') { setVoice(null); setSavedPage(old => old && ({ ...old, voice_path: null, voice_ms: null })); }
     if (b === 'predict') setPrediction('');
   };
   const quickList: Quick[] = toPublicCapsule ? PUBLIC_CAPSULE_QUICK : ['d1', 'm1', 'm6', 'y1', 'y5', 'custom', ...(__DEV__ ? ['dev' as Quick] : [])];
@@ -560,9 +573,9 @@ export default function CreateScreen() {
             <Pressable accessibilityRole='button' accessibilityLabel={t('create2.remove', t(BLOCK_LABEL[b]))} onPress={() => removeBlock(b)} hitSlop={8} style={{ paddingHorizontal: 6 }}><Text style={{ color: C.muted, fontSize: 14 }}>✕</Text></Pressable>
           </View>
           {b === 'text' && <><TextInput value={message} onChangeText={setMessage} placeholder={predicting ? p('letterPlaceholder') : t('create.message')} placeholderTextColor={PLACEHOLDER} maxLength={toPublicCapsule ? PUBLIC_CAPSULE_MESSAGE_MAX : 500} multiline textAlignVertical='top' style={{ minHeight: 120, fontFamily: serif, fontSize: 18, lineHeight: 30, color: C.ink, padding: 0 }} /><Text style={{ color: C.muted, textAlign: 'right', fontSize: 12 }}>{message.length} / {toPublicCapsule ? PUBLIC_CAPSULE_MESSAGE_MAX : 500}</Text></>}
-          {b === 'hand' && <><DrawingPad initialStrokes={drawingStrokes.current} scrollGesture={drawScrollGesture} ref={drawing} label={t('create.pad')} /><Pressable onPress={() => { drawing.current?.clear(); void haptics.tap(); }}><Text style={{ color: C.blue }}>{t('create.clear')}</Text></Pressable></>}
+          {b === 'hand' && (savedPage?.drawing ? <Image source={{ uri: savedPage.drawing }} style={{ width: '100%', height: 220 }} resizeMode='contain' /> : <><DrawingPad initialStrokes={drawingStrokes.current} scrollGesture={drawScrollGesture} ref={drawing} label={t('create.pad')} /><Pressable onPress={() => { drawing.current?.clear(); void haptics.tap(); }}><Text style={{ color: C.blue }}>{t('create.clear')}</Text></Pressable></>)}
           {b === 'predict' && <><PredictionInput value={prediction} onChange={setPrediction} /><Text style={{ fontFamily: sans, fontSize: 12, color: C.plum }}>{t('create2.predictNote')}</Text></>}
-          {b === 'voice' && <VoiceRecorder value={voice} onChange={setVoice} active={step === 2 && phase === 'steps'} />}
+          {b === 'voice' && (savedPage?.voice_path ? <Text style={muted}>{t('voice.ready')}</Text> : <VoiceRecorder value={voice} onChange={setVoice} active={step === 2 && phase === 'steps'} />)}
           {b === 'photo' && (photo ? <Image source={{ uri: photo }} style={{ width: '100%', height: 220, borderRadius: 6 }} resizeMode='cover' /> : <View style={{ gap: 8, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.line, borderRadius: 10, padding: 14, alignItems: 'center' }}>
             <ToolIcon kind="photo" /><Text style={{ fontFamily: sans, color: C.blue }}>{t('create2.photoPick')}</Text>
             {photoChoices && <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}><View style={{ flex: 1 }}><Button title={t('create.camera')} onPress={() => void choosePhoto('camera')} /></View><View style={{ flex: 1 }}><Button title={t('create.library')} onPress={() => void choosePhoto('library')} /></View></View>}
