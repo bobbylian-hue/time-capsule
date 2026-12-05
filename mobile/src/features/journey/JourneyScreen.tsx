@@ -62,10 +62,11 @@ import { usePrivateQuestPins } from "./usePrivateQuestPins";
 import { usePinQuests, type PinQuest } from "./usePinQuests";
 import { QuestPlay } from "../quests/QuestPlay";
 import { QUEST_DUNGEON, questDungeon } from "../../services/questDungeon";
-import { QuestError } from "../../services/cityHuntQuests";
 import { routes } from "../../services/routes";
-import { cityHuntQuests, HUNT_QUESTS } from "../../services/cityHuntQuests";
+import { cityHuntQuests, HUNT_QUESTS, QuestError } from "../../services/cityHuntQuests";
 import type { QuestAnswer } from "../../services/quests";
+
+const NO_GAME_STATE: GameState = { xp: 0, level: 1, xp_to_next: 0, wax_balls: 0, gold_balls: 0 };
 
 const FALLBACK = { lat: 22.19358, lng: 113.53917 };
 export default function JourneyScreen() {
@@ -730,9 +731,10 @@ export default function JourneyScreen() {
       }}
       // The catch releases or the Landmark fight show up through the usual game refresh.
       onStarted={() => void loadGame()}
-      dungeon={QUEST_DUNGEON && pinQuest.quest.type === "catch" && gameState ? {
+      dungeon={QUEST_DUNGEON && pinQuest.quest.type === "catch" ? {
         vessels: HOME_CATCH_VESSELS[here?.id ?? ""] ?? HOME_CATCH_VESSELS.taipei,
-        state: gameState, onState: setGameState, avatar: profile?.avatar,
+        // The dungeon spends no balls, so it opens before the game state loads (a new player has none anyway).
+        state: gameState ?? NO_GAME_STATE, onState: setGameState, avatar: profile?.avatar,
         start: () => {
           if (!fix) return Promise.reject(new QuestError("too_far"));
           const at = { quest_id: pinQuest.quest.quest_id, lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy ?? null };

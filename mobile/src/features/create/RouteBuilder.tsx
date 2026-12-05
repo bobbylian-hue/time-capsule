@@ -1,7 +1,7 @@
 // Create step 4, Walk a route (docs/design/hunt-loop.md, section 4): 1–5 brass quest stops built like a private
 // hunt's quests. A city template fills three stops in one tap; each stop can change type, swap its question or
 // price, take the sender's own question, or go. Places the sender taps on the map start as Arrive.
-import { QUEST_DUNGEON } from "../../services/questDungeon";
+import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import React, { useEffect, useRef, useState } from "react";
 import { Image, Pressable, Text, TextInput, View } from "react-native";
 import { haptics } from "../../components/haptics";

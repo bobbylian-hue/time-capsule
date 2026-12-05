@@ -4,9 +4,8 @@ import { supabase } from "./supabase";
 import { QuestError } from "./cityHuntQuests";
 import { QUEST_ERRORS, type QuestResult } from "./quests";
 
-/** Codex's held D2 migration adds quest_dungeon_start and quest_dungeon_finish; until then development uses a stand-in. */
-export const QUEST_DUNGEON_BACKEND = false;
-export const QUEST_DUNGEON = QUEST_DUNGEON_BACKEND || (typeof __DEV__ !== "undefined" && __DEV__);
+import { QUEST_DUNGEON_BACKEND } from "./questDungeonFlag";
+export { QUEST_DUNGEON, QUEST_DUNGEON_BACKEND } from "./questDungeonFlag";
 
 export type DungeonContext = "private_hunt" | "route" | "city_hunt";
 export type DungeonWhere = { context: DungeonContext; quest_id: string; capsule_id?: string; lat: number; lng: number; accuracy: number | null };

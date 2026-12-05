@@ -8,7 +8,7 @@ import { useForegroundLocation } from "../journey/location";
 import { searchPlaces, type PointPlace } from "../../services/places";
 import { LIMITS, hasSpot, questProblems, type QuestDraft } from "../../services/privateHuntOrganizer";
 import { HUNT_QUESTS } from "../../services/cityHuntQuests";
-import { QUEST_DUNGEON } from "../../services/questDungeon";
+import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import type { QuestKind } from "../../services/quests";
 import { cityAt, landmarkNear, ROUTE_LIMITS, routes } from "../../services/routes";
 import { PoolCard, QuestTypeChips, Stepper } from "../quests/QuestBits";

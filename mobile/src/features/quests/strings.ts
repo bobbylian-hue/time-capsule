@@ -1,4 +1,4 @@
-import { QUEST_DUNGEON } from "../../services/questDungeon";
+import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import { useLanguage } from "../../i18n";
 import type { QuestKind } from "../../services/quests";
 import type { StopProblem } from "../../services/routes";
