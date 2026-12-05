@@ -31,7 +31,7 @@ export const CITIES: ExplorerCity[] = [
   { id: "kyoto", name_zh: "京都", name_en: "Kyoto", lat: 34.9671, lng: 135.7727, playable: false },
   { id: "seoul", name_zh: "首爾", name_en: "Seoul", lat: 37.5796, lng: 126.977, playable: false, known_zh: "人生四格、愛情鎖、拍立得", known_en: "Photo booths, love locks, instant cameras", landmark_zh: "景福宮", landmark_en: "Gyeongbokgung" },
   { id: "bangkok", name_zh: "曼谷", name_en: "Bangkok", lat: 13.75, lng: 100.4913, playable: false },
-  { id: "beijing", name_zh: "北京", name_en: "Beijing", lat: 39.9129, lng: 116.3972, playable: false, landmark_zh: "午門", landmark_en: "Meridian Gate" },
+  { id: "beijing", name_zh: "北京", name_en: "Beijing", lat: 39.9129, lng: 116.3972, playable: false, known_zh: "糖葫蘆、京劇臉譜、景泰藍", known_en: "Tanghulu, opera masks, cloisonné", landmark_zh: "午門", landmark_en: "Meridian Gate" },
   { id: "kualalumpur", name_zh: "吉隆坡", name_en: "Kuala Lumpur", lat: 3.1579, lng: 101.7117, playable: false },
 ];
 
