@@ -26,7 +26,7 @@ import { supabase } from "../../services/supabase";
 import { C, radii, sans, serif, shadows, spacing } from "../../theme";
 import { CityExplorer, type HuntDays } from "../explorer/CityExplorer";
 import { TodaysHuntScreen, type HuntMap } from "../todaysHunt/TodaysHuntScreen";
-import { TODAYS_HUNT, todaysHunt } from "../../services/todaysHunt";
+import { HOME_CATCH_VESSELS, TODAYS_HUNT, todaysHunt } from "../../services/todaysHunt";
 import { PriceGuessScreen } from "../explorer/PriceGuessScreen";
 import { useExplorerText } from "../explorer/strings";
 import { RACK_SAMPLE, RACKS, racks } from "../../services/racks";
@@ -61,6 +61,8 @@ import { MAP_BUILDER_R2_BACKEND } from "../../services/mapBuilder";
 import { usePrivateQuestPins } from "./usePrivateQuestPins";
 import { usePinQuests, type PinQuest } from "./usePinQuests";
 import { QuestPlay } from "../quests/QuestPlay";
+import { QUEST_DUNGEON, questDungeon } from "../../services/questDungeon";
+import { QuestError } from "../../services/cityHuntQuests";
 import { routes } from "../../services/routes";
 import { cityHuntQuests, HUNT_QUESTS } from "../../services/cityHuntQuests";
 import type { QuestAnswer } from "../../services/quests";
@@ -728,6 +730,19 @@ export default function JourneyScreen() {
       }}
       // The catch releases or the Landmark fight show up through the usual game refresh.
       onStarted={() => void loadGame()}
+      dungeon={QUEST_DUNGEON && pinQuest.quest.type === "catch" && gameState ? {
+        vessels: HOME_CATCH_VESSELS[here?.id ?? ""] ?? HOME_CATCH_VESSELS.taipei,
+        state: gameState, onState: setGameState, avatar: profile?.avatar,
+        start: () => {
+          if (!fix) return Promise.reject(new QuestError("too_far"));
+          const at = { quest_id: pinQuest.quest.quest_id, lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy ?? null };
+          return questDungeon.start(pinQuest.kind === "route" ? { ...at, context: "route", capsule_id: pinQuest.capsuleId } : { ...at, context: "city_hunt" }, pinQuest.quest.points);
+        },
+        finish: (attemptId, won) => {
+          const at = fix ? { lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy ?? null } : { lat: pinQuest.quest.location_lat, lng: pinQuest.quest.location_lng, accuracy: null };
+          return questDungeon.finish(attemptId, won, at).finally(() => refreshPinQuests());
+        },
+      } : undefined}
       onClose={() => { setPinQuest(null); refreshPinQuests(); }} />}
     {openPrivateHunt && openQuest && <QuestScreen hunt={openPrivateHunt} quest={openQuest} result={questResult}
       meters={placed(openQuest) ? metersTo(openQuest.location_lat, openQuest.location_lng) : Infinity} busy={busy} error={questError}

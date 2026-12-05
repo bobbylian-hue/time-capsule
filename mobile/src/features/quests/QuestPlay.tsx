@@ -8,6 +8,9 @@ import { haptics } from "../../components/haptics";
 import { localPriceText, parseGuess, usdText, type GuessMark } from "../../services/cityPuzzle";
 import { GAME_ACTION_RADIUS_M } from "../../services/game";
 import { guessHint, type Quest, type QuestAnswer, type QuestResult } from "../../services/quests";
+import type { GameState } from "../../services/game";
+import type { DungeonStart } from "../../services/questDungeon";
+import { DungeonRun } from "../game/DungeonRun";
 import { C, radii, sans, serif, spacing } from "../../theme";
 import { useExplorerText } from "../explorer/strings";
 import { formatDistance } from "../journey/CapsuleMapPage";
@@ -15,7 +18,14 @@ import { Btn } from "../journey/JourneyControls";
 import { QuestCard, questCardStyle } from "./QuestCard";
 import { useQuestText } from "./strings";
 
-export function QuestPlay({ quest, zh, meters, onAttempt, onStarted, onClose }: {
+/** A catch quest played as the dungeon at its pin (Part D2): the context's start and finish, and what the fight needs. */
+export type PinDungeon = {
+  vessels: readonly string[]; state: GameState; onState: (s: GameState) => void; avatar?: Record<string, unknown> | null;
+  start: () => Promise<DungeonStart>;
+  finish: (attemptId: string, won: boolean) => Promise<QuestResult>;
+};
+
+export function QuestPlay({ quest, zh, meters, onAttempt, onStarted, onClose, dungeon }: {
   quest: Quest; zh: boolean;
   /** How far the player is from the pin; Infinity without a location. */
   meters: number;
@@ -24,6 +34,8 @@ export function QuestPlay({ quest, zh, meters, onAttempt, onStarted, onClose }: 
   /** A catch or Landmark has begun at the pin: the usual throw or fight finishes it. */
   onStarted?: () => void;
   onClose: () => void;
+  /** Given for a catch quest when the dungeon is on; otherwise the catch starts Corrupted Capsules at the pin. */
+  dungeon?: PinDungeon;
 }) {
   const q = useQuestText();
   const x = useExplorerText();
@@ -35,6 +47,7 @@ export function QuestPlay({ quest, zh, meters, onAttempt, onStarted, onClose }: 
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [started, setStarted] = useState(false);
+  const [running, setRunning] = useState<DungeonStart | null>(null);
   // Guesses left as the server last counted them; the quest only carries the count from when it opened.
   const [triesLeft, setTriesLeft] = useState<number | null>(null);
   const shown = quest.price && triesLeft != null ? { ...quest, price: { ...quest.price, tries_left: triesLeft } } : quest;
@@ -80,7 +93,25 @@ export function QuestPlay({ quest, zh, meters, onAttempt, onStarted, onClose }: 
     if (out.done) finish(out); else void haptics.tick();
   };
   const arrive = async () => { const out = await attempt(); if (out) finish(out); };
+  // The dungeon: the server opens an attempt at the pin, the fight runs here, and only a win is sent back as done.
+  const enter = async () => {
+    if (!dungeon || busy) return;
+    setBusy(true); setNote("");
+    try { setRunning(await dungeon.start()); }
+    catch (e) { void haptics.warn(); setNote(q.errors[(e as { code?: string }).code ?? "unknown"] ?? q.errors.unknown); }
+    finally { setBusy(false); }
+  };
+  const ended = async (won: boolean) => {
+    const run = running;
+    setRunning(null);
+    if (!run || !dungeon) return;
+    try {
+      const out = await dungeon.finish(run.attempt_id, won);
+      if (won && out.done) finish(out); else { void haptics.warn(); setNote(q.dungeonLost); }
+    } catch (e) { void haptics.warn(); setNote(q.errors[(e as { code?: string }).code ?? "unknown"] ?? q.errors.unknown); }
+  };
   const start = async () => {
+    if (dungeon && quest.type === "catch") { void enter(); return; }
     const out = await attempt();
     if (!out) return;
     if (out.done) finish(out); else { setStarted(true); void haptics.success(); onStarted?.(); }
@@ -92,6 +123,11 @@ export function QuestPlay({ quest, zh, meters, onAttempt, onStarted, onClose }: 
     if ("usd" in c) return `${usdText(c.usd)} · ${localPriceText(c.local_amount, quest.price?.currency ?? "")}`;
     return c.text;
   };
+
+  if (running && dungeon) return <Modal visible animationType="fade" onRequestClose={() => void ended(false)}>
+    <DungeonRun id={quest.quest_id} vessels={dungeon.vessels} lat={quest.location_lat} lng={quest.location_lng}
+      state={dungeon.state} onState={dungeon.onState} avatar={dungeon.avatar} onEnd={(won) => void ended(won)} />
+  </Modal>;
 
   return <Modal visible transparent animationType="slide" onRequestClose={onClose}>
     <View style={{ flex: 1, justifyContent: "flex-end" }}>
