@@ -1,3 +1,4 @@
+import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import { useLanguage } from "../../i18n";
 import type { QuestKind } from "../../services/quests";
 import type { StopProblem } from "../../services/routes";
@@ -6,12 +7,12 @@ import type { StopProblem } from "../../services/routes";
 // (docs/design/hunt-loop.md, "Five quest types").
 const strings = {
   zh: {
-    kind: { arrive: "抵達", question: "問答", price: "猜價格", catch: "抓破損膠囊", landmark: "地標" } satisfies Record<QuestKind, string>,
+    kind: { arrive: "抵達", question: "問答", price: "猜價格", catch: QUEST_DUNGEON ? "地城" : "抓破損膠囊", landmark: "地標" } satisfies Record<QuestKind, string>,
     sub: {
       arrive: "走到圖釘就完成。",
       question: "在圖釘回答一個問題：選擇題或自己打答案。",
       price: "在圖釘猜一個價格，用美元猜，三次機會。",
-      catch: "破損膠囊會在圖釘出現，抓到指定數量就完成。",
+      catch: QUEST_DUNGEON ? "在圖釘進入地城，打敗三關的破損膠囊就完成。" : "破損膠囊會在圖釘出現，抓到指定數量就完成。",
       landmark: "在地標打敗巨大膠囊。只有離地標 2 公里內才能選。",
     } satisfies Record<QuestKind, string>,
     fromPool: "城市題庫",
@@ -39,6 +40,8 @@ const strings = {
     startCatch: (n: number) => `開始抓（${n} 個）`,
     catchStarted: (n: number) => `破損膠囊出現在圖釘旁邊了。抓到 ${n} 個就完成。`,
     startFight: "開始地標挑戰",
+    enterDungeon: "進入地城",
+    dungeonLost: "這次沒打過，可以再挑戰。",
     fightStarted: "點地標的寶石開始挑戰。",
     answerPlaceholder: "打你的答案",
     submit: "送出",
@@ -86,12 +89,12 @@ const strings = {
     } satisfies Record<StopProblem, string>,
   },
   en: {
-    kind: { arrive: "Arrive", question: "Question", price: "Guess the price", catch: "Catch", landmark: "Landmark" } satisfies Record<QuestKind, string>,
+    kind: { arrive: "Arrive", question: "Question", price: "Guess the price", catch: QUEST_DUNGEON ? "Dungeon" : "Catch", landmark: "Landmark" } satisfies Record<QuestKind, string>,
     sub: {
       arrive: "Reach the pin and it's done.",
       question: "Answer a question at the pin: multiple choice or typed.",
       price: "Guess a price at the pin in US dollars, with three tries.",
-      catch: "Corrupted Capsules appear at the pin. Catch the set number to finish.",
+      catch: QUEST_DUNGEON ? "Enter the dungeon at the pin and beat its three stages of Corrupted Capsules." : "Corrupted Capsules appear at the pin. Catch the set number to finish.",
       landmark: "Beat the giant capsule at the Landmark. Only within 2 km of a Landmark.",
     } satisfies Record<QuestKind, string>,
     fromPool: "City questions",
@@ -118,6 +121,8 @@ const strings = {
     startCatch: (n: number) => `Start catching (${n})`,
     catchStarted: (n: number) => `Corrupted Capsules have appeared by the pin. Catch ${n} to finish.`,
     startFight: "Start the Landmark fight",
+    enterDungeon: "Enter the dungeon",
+    dungeonLost: "Not this time. You can try again.",
     fightStarted: "Tap the Landmark gem to start the fight.",
     answerPlaceholder: "Type your answer",
     submit: "Submit",

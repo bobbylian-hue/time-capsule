@@ -8,6 +8,7 @@ import { useForegroundLocation } from "../journey/location";
 import { searchPlaces, type PointPlace } from "../../services/places";
 import { LIMITS, hasSpot, questProblems, type QuestDraft } from "../../services/privateHuntOrganizer";
 import { HUNT_QUESTS } from "../../services/cityHuntQuests";
+import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import type { QuestKind } from "../../services/quests";
 import { cityAt, landmarkNear, ROUTE_LIMITS, routes } from "../../services/routes";
 import { PoolCard, QuestTypeChips, Stepper } from "../quests/QuestBits";
@@ -166,7 +167,7 @@ export function QuestEditor({ huntId, eventName, mapNumber, quest, busy, onClose
           {typed && (fromPool || (kind === "question" && poolMiss)) && <PoolCard item={w.pool ?? null} zh={zh} busy={poolBusy}
             empty={spotOf(w) ? (kind === "price" ? q.noPoolPrice : q.noPool) : q.poolNeedSpot}
             onAnother={w.pool ? () => void pickPool(w.pool!.type, { lat: w.pool!.location_lat, lng: w.pool!.location_lng }, [w.pool!.pool_id]) : undefined} />}
-          {typed && kind === "catch" && <>
+          {typed && kind === "catch" && !QUEST_DUNGEON && <>
             <Label text={q.catchCount} />
             <Stepper value={w.catch_count ?? 3} max={ROUTE_LIMITS.catches} label={q.catchCount} onChange={(catch_count) => set({ catch_count })} />
           </>}

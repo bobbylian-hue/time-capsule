@@ -1,5 +1,6 @@
 // The card that flips up out of a quest pin, shared by Today's Hunt (played from home), City Hunt quests and
 // route stops (played at the pin). It shows what the quest asks; whoever holds it keeps the answers and results.
+import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import React from "react";
 import { Image, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { localText, parseGuess, type GuessMark } from "../../services/cityPuzzle";
@@ -117,7 +118,7 @@ export function QuestCard({ quest, zh, result, picked, wrong = [], marks, text, 
         {pin.started ? (catching ? q.catchStarted(catchCount) : q.fightStarted) : q.sub[quest.type]}
       </Text>
       {awayLine}
-      {!result && !pin.started && action(catching ? q.startCatch(catchCount) : q.startFight, pin.onStart, C.wax)}
+      {!result && !pin.started && action(catching ? (QUEST_DUNGEON ? q.enterDungeon : q.startCatch(catchCount)) : q.startFight, pin.onStart, C.wax)}
     </>;
   }
 
