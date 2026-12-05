@@ -16,7 +16,7 @@ import { useLanguage } from '../../i18n';
 import { useReducedMotion } from '../../useReducedMotion';
 import { useAuth } from '../../services/auth';
 import { capsules } from '../../services/data';
-import { useFriends, useOwnedVessels, usePlaces, useVessels } from '../../services/hooks';
+import { useFriends, useOwnedVessels, useVessels } from '../../services/hooks';
 import { C, handwriting, motion, serif, sans, shadows } from '../../theme';
 import { DrawingPad, type DrawingHandle, type DrawingStrokes } from './DrawingPad';
 import { letterDropFor, paperLetter, scenes, sealWax } from '../../art/manifest';
@@ -36,8 +36,7 @@ import { useRackText } from '../racks/strings';
 import { canSend, copiesOf, COPIES, COPIES_SAMPLE, sampleUseCopy } from '../../services/copies';
 import { useCopiesText } from '../copies/strings';
 import { openingCoordinates, useForegroundLocation } from '../journey/location';
-import { placeLabel, pointPlaceArgs, reversePlace, searchPlaces, type PointPlace } from '../../services/places';
-import { RouteError, routes, ROUTES, ROUTES_BACKEND, stopForSend, stopProblems, type RouteStop } from '../../services/routes';
+import { RouteError, routes, ROUTES_BACKEND, stopForSend, stopProblems, type RouteStop } from '../../services/routes';
 import { useQuestText } from '../quests/strings';
 import { RouteBuilder } from './RouteBuilder';
 
@@ -72,13 +71,13 @@ export default function CreateScreen() {
   const kind: CapsuleKind = predicting ? 'prediction' : 'letter';
   const startsWithPublicCapsule = PUBLIC_CAPSULE_ENABLED && params.to === PUBLIC_CAPSULE_RECIPIENT;
   const id = session?.user.id ?? '';
-  const friends = useFriends(id), catalog = useVessels(), owned = useOwnedVessels(id), places = usePlaces();
+  const friends = useFriends(id), catalog = useVessels(), owned = useOwnedVessels(id);
   const reduced = useReducedMotion();
   const [stepIndex, setStepIndex] = useState(1), [recipient, setRecipient] = useState<string | null>(((params.to ?? params.recipient) === 'future' ? session?.user.id : (params.to ?? params.recipient)) ?? session?.user.id ?? null);
   const [message, setMessage] = useState(''), [hint, setHint] = useState(''), [drawingData, setDrawingData] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null), [photoChoices, setPhotoChoices] = useState(false), [voice, setVoice] = useState<VoiceClip | null>(null);
   const voicePath = useRef<{ uri: string; path: string } | null>(null);
-  const [vessel, setVessel] = useState<VesselKind | null>(null), [place, setPlace] = useState<string | null>(null);
+  const [vessel, setVessel] = useState<VesselKind | null>(null);
   const hasText = blocks.includes('text'), hasHand = blocks.includes('hand');
   const [quick, setQuick] = useState<Quick>(startsWithPublicCapsule ? 'd1' : 'y1'), [dateText, setDateText] = useState('');
   const driftDays: DriftDays = PUBLIC_CAPSULE_DELAY[quick] ?? 7;
@@ -87,27 +86,9 @@ export default function CreateScreen() {
   const rackWaypost = RACKS && startsWithPublicCapsule && params.waypost ? params.waypost : null;
   const rackName = (language === 'zh' ? params.waypostZh : params.waypostEn) ?? '';
   const [lockMode, setLockMode] = useState<'none' | 'own'>('none'), [lockQuestion, setLockQuestion] = useState(''), [lockAnswer, setLockAnswer] = useState('');
-  // Where: anywhere, the sender's current spot, or a specific place (one of our landmarks or a searched address).
-  const [placeMode, setPlaceMode] = useState<'anywhere' | 'current' | 'specific' | 'route'>('anywhere'), [stops, setStops] = useState<RouteStop[]>([]), q = useQuestText(), [point, setPoint] = useState<PointPlace | null>(null);
-  const [placeQuery, setPlaceQuery] = useState(''), [placeResults, setPlaceResults] = useState<PointPlace[]>([]), [searching, setSearching] = useState(false);
-  const location = useForegroundLocation(placeMode === 'current' || placeMode === 'route');
-  useEffect(() => {
-    if (placeMode !== 'current' || !location.fix || point) return;
-    const here = { lat: location.fix.lat, lng: location.fix.lng };
-    setPoint({ name: t('create2.findingName'), detail: `${here.lat.toFixed(4)}, ${here.lng.toFixed(4)}`, ...here });
-    // Name the spot from the map, so the card and the recipient read "Civic Square, Xinyi, Taipei" rather than "Where I am now".
-    reversePlace(here, language).then(found => {
-      if (found) setPoint(old => old && old.lat === here.lat && old.lng === here.lng ? found : old);
-    }).catch(() => {});
-  }, [placeMode, location.fix, point]);
-  useEffect(() => {
-    if (placeMode !== 'specific' || placeQuery.trim().length < 2) { setPlaceResults([]); setSearching(false); return; }
-    let live = true; setSearching(true);
-    const timer = setTimeout(() => {
-      searchPlaces(placeQuery, location.fix).then(r => { if (live) setPlaceResults(r); }).catch(() => { if (live) setPlaceResults([]); }).finally(() => { if (live) setSearching(false); });
-    }, 400);
-    return () => { live = false; clearTimeout(timer); };
-  }, [placeMode, placeQuery]);
+  // Where: anywhere, or a route of quests (hunt loop, section 4). A one-place capsule is a one-stop route.
+  const [placeMode, setPlaceMode] = useState<'anywhere' | 'route'>('anywhere'), [stops, setStops] = useState<RouteStop[]>([]), q = useQuestText();
+  const location = useForegroundLocation(placeMode === 'route');
   const [sheet, setSheet] = useState<'to' | 'when' | 'where' | 'lock' | null>(null), [vesselQuery, setVesselQuery] = useState(''), [vesselCat, setVesselCat] = useState<'all' | VesselCategory>('all');
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [phase, setPhase] = useState<'steps' | 'seal' | 'sealed'>('steps'), [sealedAt, setSealedAt] = useState<Date | null>(null), [stamped, setStamped] = useState(false);
   const drawing = useRef<DrawingHandle>(null);
@@ -173,7 +154,6 @@ export default function CreateScreen() {
   // With copies, a collected vessel at ×0 stays on the list but can't be sent until it's caught again.
   const copiesFor = (v: { id: string; price_mop: number }) => copiesOf(v, owned.data);
   const sendable = (v: { id: string; price_mop: number }) => !COPIES || canSend(copiesFor(v));
-  const selectedPlace = places.data?.find(p => p.id === place);
   const recipientRow = friends.data?.find(f => f.friend_id === recipient);
   // A public capsule is an ordinary capsule addressed to whoever passes by: typed only, available after its delay.
   const toPublicCapsule = PUBLIC_CAPSULE_ENABLED && recipient === PUBLIC_CAPSULE_RECIPIENT;
@@ -190,7 +170,6 @@ export default function CreateScreen() {
   const recipientName = toPublicCapsule ? st('toPublicCapsule') : recipient === id ? t('create.self') : ((recipientRow as any)?.profiles?.name ?? '');
   const openAt = toPublicCapsule ? new Date(Date.now() + driftDays * 86_400_000) : quick === 'custom' ? customDate(dateText) : quickDate(quick);
   const formatted = (sealedAt ?? openAt)?.toLocaleDateString(language === 'zh' ? 'zh-Hant' : 'en', { year: 'numeric', month: 'long', day: 'numeric', hour: quick === 'dev' ? 'numeric' : undefined, minute: quick === 'dev' ? '2-digit' : undefined }) ?? dateText;
-  const placeName = selectedPlace ? (language === 'zh' ? selectedPlace.name_zh : selectedPlace.name_en) : '';
   const validate = () => {
     if (!recipient) return t('create.needRecipient');
     if (step >= 2 && predicting && !prediction.trim()) return p('need');
@@ -204,8 +183,6 @@ export default function CreateScreen() {
     if (step >= 3 && chosenVessel && !canUseVessel(chosenVessel)) return t('create.notOwned');
     if (step >= 3 && chosenVessel && !sendable(chosenVessel)) return cp.noCopies;
     if (step >= 4 && !openAt) return t('create.badDate');
-    if (step >= 4 && !toPublicCapsule && placeMode === 'current' && !point) return t('create2.needHere');
-    if (step >= 4 && !toPublicCapsule && placeMode === 'specific' && !place && !point) return t('create2.needPlace');
     if (step >= 4 && !toPublicCapsule && placeMode === 'route' && !stops.length) return q.needRoute;
     if (step >= 4 && !toPublicCapsule && placeMode === 'route') { const bad = stops.flatMap(stopProblems)[0]; if (bad) return q.stopProblem[bad]; }
     return '';
@@ -294,12 +271,7 @@ export default function CreateScreen() {
         }
         voiceArgs = { p_voice: voicePath.current.path, p_voice_ms: Math.round(voice.durationMs) };
       }
-      // Never save a placeholder as the place: look the name up once more, or fall back to the coordinates.
-      let sendPoint = point;
-      if (placeMode === 'current' && point && point.name === t('create2.findingName')) {
-        sendPoint = await reversePlace(point, language).catch(() => null) ?? { ...point, name: `${point.lat.toFixed(4)}, ${point.lng.toFixed(4)}` };
-      }
-      const { data: capsuleId, error: rpcError } = await capsules.send({ p_recipient: recipient, p_vessel: vessel, p_message: hasText ? message.trim() : '', p_drawing: ink ?? undefined, p_photo: photo ?? undefined, p_hint: hint.trim() || t('create.hintDefault'), p_open_at: openAt.toISOString(), ...(placeMode === 'route' ? {} : placeMode !== 'anywhere' && sendPoint ? pointPlaceArgs(sendPoint) : { p_place: place ?? undefined }), ...(placeMode === 'route' && ROUTES_BACKEND ? { p_route: stops.map(s => stopForSend(s, language === 'zh')) } : {}), ...voiceArgs, ...predictionSendArgs(kind, prediction) } as Parameters<typeof capsules.send>[0]);
+      const { data: capsuleId, error: rpcError } = await capsules.send({ p_recipient: recipient, p_vessel: vessel, p_message: hasText ? message.trim() : '', p_drawing: ink ?? undefined, p_photo: photo ?? undefined, p_hint: hint.trim() || t('create.hintDefault'), p_open_at: openAt.toISOString(), ...(placeMode === 'route' && ROUTES_BACKEND ? { p_route: stops.map(s => stopForSend(s, language === 'zh')) } : {}), ...voiceArgs, ...predictionSendArgs(kind, prediction) } as Parameters<typeof capsules.send>[0]);
       if (rpcError) throw rpcError;
       // Until HL-C5 is live, the development sample keeps the route on this device.
       if (placeMode === 'route' && !ROUTES_BACKEND && capsuleId) await routes.keepSample(String(capsuleId), stops, language === 'zh');
@@ -421,7 +393,7 @@ export default function CreateScreen() {
     </View>
     <Toast message={error} /><Button title={t('create.back')} onPress={() => { setPhase('steps'); setError(''); }} disabled={busy || sentOnce.current} />
   </Screen>;
-  if (phase === 'sealed') return <Screen><View style={{ flex: 1, minHeight: 570, alignItems: 'center', justifyContent: 'center', gap: 18 }}><Image source={toPublicCapsule ? scenes.publicCapsuleSealed : scenes.sealed} style={{ width: '100%', height: 220 }} resizeMode="contain" /><Heading>{t('create.sealed')}</Heading><Body>{rackWaypost && publicCapsuleResult ? rk.sealed(rackName, shortDate(publicCapsuleResult.available_at, language)) : toPublicCapsule && publicCapsuleResult ? st('publicCapsuleSealed', language === 'zh' ? publicCapsuleResult.spot_zh : publicCapsuleResult.spot_en, shortDate(publicCapsuleResult.available_at, language)) : predicting ? p('sealedBody', formatted, recipientName) : t('create.sealedBody', formatted, recipientName, placeName)}</Body><Button title={t('create.done')} onPress={() => router.replace({ pathname: '/', params: { tab: 'sent' } })} /></View></Screen>;
+  if (phase === 'sealed') return <Screen><View style={{ flex: 1, minHeight: 570, alignItems: 'center', justifyContent: 'center', gap: 18 }}><Image source={toPublicCapsule ? scenes.publicCapsuleSealed : scenes.sealed} style={{ width: '100%', height: 220 }} resizeMode="contain" /><Heading>{t('create.sealed')}</Heading><Body>{rackWaypost && publicCapsuleResult ? rk.sealed(rackName, shortDate(publicCapsuleResult.available_at, language)) : toPublicCapsule && publicCapsuleResult ? st('publicCapsuleSealed', language === 'zh' ? publicCapsuleResult.spot_zh : publicCapsuleResult.spot_en, shortDate(publicCapsuleResult.available_at, language)) : predicting ? p('sealedBody', formatted, recipientName) : t('create.sealedBody', formatted, recipientName, '')}</Body><Button title={t('create.done')} onPress={() => router.replace({ pathname: '/', params: { tab: 'sent' } })} /></View></Screen>;
   const last = stepIndex === flow.length;
   const goTo = (n: number) => { saveDrawingDraft(); Keyboard.dismiss(); setStepIndex(n); setError(''); void haptics.tap(); };
   const blockOff = (b: Block) => blocks.includes(b) || (toPublicCapsule && b !== 'text') || (b === 'voice' && !VOICE_ENABLED) || (b === 'predict' && !PREDICTION_ENABLED);
@@ -447,12 +419,7 @@ export default function CreateScreen() {
   const title = (text: string) => <Text style={{ fontFamily: serif, color: C.ink, fontSize: 23 }}>{text}</Text>;
   const sectionLabel = (text: string) => <Text style={{ fontFamily: sans, color: C.muted, fontSize: 12, letterSpacing: .7, marginBottom: -8 }}>{text}</Text>;
 
-  const shownLandmarks = (places.data ?? []).filter(pl => { const q = placeQuery.trim().toLowerCase(); return !q || `${pl.name_zh} ${pl.name_en} ${pl.city_zh} ${pl.city_en}`.toLowerCase().includes(q); });
-  const whereLabel = placeMode === 'anywhere' ? '' : placeMode === 'route' ? (stops.length ? q.routeSummary(stops.length) : '') : selectedPlace ? placeName : point?.name ?? '';
-  const placeCard = (name: string, detail: string) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 12 }}>
-    <Glyph><ToolIcon kind="landmark" color={C.wax} /></Glyph>
-    <View style={{ flex: 1, gap: 2 }}><Text style={{ fontFamily: serif, color: C.ink, fontSize: 16 }}>{name}</Text>{!!detail && <Text style={muted}>{detail}</Text>}<Text style={{ fontFamily: sans, color: C.plum, fontSize: 12 }}>{t('create2.radius')}</Text></View>
-  </View>;
+  const whereLabel = placeMode === 'route' && stops.length ? q.routeSummary(stops.length) : '';
   const header = <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6, gap: 8, backgroundColor: C.paper }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
     <Pressable accessibilityRole='button' accessibilityLabel={stepIndex > 1 ? t('create.back') : t('create2.close')} onPress={() => { if (stepIndex > 1) goTo(stepIndex - 1); else goBack(); }}
       style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' }}>
@@ -467,7 +434,7 @@ export default function CreateScreen() {
       <WaxSteps step={stepIndex} label={t('create2.step', stepIndex, flow.length)} labels={flow.map(n => t(`create2.s${n}`))} onBack={goTo} labelSize={13} />
     </View>
     {/* Errors sit under the header, next to the Next / Send button that caused them. */}
-    <Toast message={error || ((friends.error || catalog.error || places.error) ? t('create.noData') : '')} />
+    <Toast message={error || ((friends.error || catalog.error) ? t('create.noData') : '')} />
   </View>;
 
   const self = <View pointerEvents='none'><Avatar avatar={profile?.avatar} size={44} future /></View>;
@@ -540,7 +507,7 @@ export default function CreateScreen() {
         <Pressable accessibilityRole='button' onPress={() => { setVessel('fortune-cookie'); void haptics.tick(); }}><Text style={{ color: C.blue, fontFamily: sans }}>{t('create2.use')}</Text></Pressable>
       </View>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {shownVessels.map(v => { const usable = canUseVessel(v), on = vessel === v.id, copies = COPIES && usable ? copiesFor(v) : undefined, empty = copies === 0; return <Pressable key={v.id} accessibilityRole='button' accessibilityState={{ selected: on, disabled: empty }} accessibilityHint={copies !== undefined ? cp.label(copies) : undefined} onPress={() => { if (empty) { setError(cp.noCopies); void haptics.warn(); return; } setVessel(v.id as VesselKind); if (selectedPlace?.brand_vessel && selectedPlace.brand_vessel !== v.id) setPlace(null); if (usable) void haptics.tick(); else router.push({ pathname: '/shop', params: { focus: v.id, returnTo: 'create' } }); }}
+        {shownVessels.map(v => { const usable = canUseVessel(v), on = vessel === v.id, copies = COPIES && usable ? copiesFor(v) : undefined, empty = copies === 0; return <Pressable key={v.id} accessibilityRole='button' accessibilityState={{ selected: on, disabled: empty }} accessibilityHint={copies !== undefined ? cp.label(copies) : undefined} onPress={() => { if (empty) { setError(cp.noCopies); void haptics.warn(); return; } setVessel(v.id as VesselKind); if (usable) void haptics.tick(); else router.push({ pathname: '/shop', params: { focus: v.id, returnTo: 'create' } }); }}
           style={{ width: '31.5%', alignItems: 'center', gap: 4, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 14, borderWidth: 1.5, borderColor: on ? C.blue : C.line, backgroundColor: C.white, opacity: usable && !empty ? 1 : .55 }}>
           {on && <View style={{ position: 'absolute', top: 6, right: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center', zIndex: 1 }}><ArtIcon name="check" size={12} color={C.white} /></View>}
           <Vessel kind={v.id as VesselKind} size={78} idle={on} />
@@ -575,26 +542,8 @@ export default function CreateScreen() {
         </>}
         <Text style={muted}>{st('rules')}</Text>
       </View> : <>
-        <PickerRow label={t('create.where')} icon={<Glyph><ToolIcon kind={placeMode === 'current' ? 'here' : placeMode === 'specific' || placeMode === 'route' ? 'landmark' : 'anywhere'} /></Glyph>} title={placeMode === 'route' ? q.whereRoute : t(`create2.where.${placeMode}`)} sub={placeMode === 'route' ? whereLabel || q.whereRouteSub : placeMode === 'anywhere' ? t('create2.anywhereSub') : placeMode === 'current' ? (point && point.name !== t('create2.findingName') ? placeLabel(point) : t('create2.where.currentSub')) : whereLabel || t('create2.where.specificSub')} onPress={() => setSheet('where')} />
-        {placeMode === 'current' && (point ? placeCard(point.name, point.detail) : <View style={{ gap: 8 }}>
-          <Text style={muted}>{location.status === 'denied' ? t('create2.locationDenied') : t('create2.locating')}</Text>
-          {location.status === 'denied' && <Button title={t('create2.openSettings')} onPress={() => void location.openSettings()} />}
-        </View>)}
+        <PickerRow label={t('create.where')} icon={<Glyph><ToolIcon kind={placeMode === 'route' ? 'landmark' : 'anywhere'} /></Glyph>} title={placeMode === 'route' ? q.whereRoute : t('create2.where.anywhere')} sub={placeMode === 'route' ? whereLabel || q.whereRouteSub : t('create2.anywhereSub')} onPress={() => setSheet('where')} />
         {placeMode === 'route' && <RouteBuilder stops={stops} onChange={setStops} zh={language === 'zh'} you={location.fix ? { lat: location.fix.lat, lng: location.fix.lng } : null} />}
-        {placeMode === 'specific' && <View style={{ gap: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingHorizontal: 12 }}>
-            <ToolIcon kind="search" color={C.muted} size={18} />
-            <TextInput value={placeQuery} onChangeText={setPlaceQuery} placeholder={t('create2.placeSearch')} placeholderTextColor={PLACEHOLDER} autoCorrect={false} style={{ flex: 1, paddingVertical: 11, fontFamily: sans, color: C.ink }} />
-          </View>
-          {(place || point) && !placeQuery.trim() ? placeCard(whereLabel, selectedPlace ? `${language === 'zh' ? selectedPlace.city_zh : selectedPlace.city_en}` : point?.detail ?? '') : <View style={{ backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 4 }}>
-            {shownLandmarks.length > 0 && <SheetGroup>{t('create2.landmarks')}</SheetGroup>}
-            {shownLandmarks.map(pl => { const disabled = !!pl.brand_vessel && pl.brand_vessel !== vessel; return <SheetOption key={pl.id} icon={<Glyph size={36}><ToolIcon kind="landmark" color={disabled ? C.muted : C.wax} size={18} /></Glyph>} title={language === 'zh' ? pl.name_zh : pl.name_en} sub={disabled ? t('create.brandPlace') : language === 'zh' ? pl.city_zh : pl.city_en} onPress={() => { if (disabled) return; setPlace(pl.id); setPoint(null); setPlaceQuery(''); void haptics.tick(); }} />; })}
-            {placeResults.length > 0 && <SheetGroup>{t('create2.mapResults')}</SheetGroup>}
-            {placeResults.map((r, i) => <SheetOption key={`${r.lat},${r.lng},${i}`} icon={<Glyph size={36}><ToolIcon kind="search" size={18} /></Glyph>} title={r.name} sub={r.detail} onPress={() => { setPoint(r); setPlace(null); setPlaceQuery(''); void haptics.tick(); }} />)}
-            {searching && <Text style={[muted, { padding: 10 }]}>{t('create.loading')}</Text>}
-            {!searching && placeQuery.trim().length >= 2 && !shownLandmarks.length && !placeResults.length && <Text style={[muted, { padding: 10 }]}>{t('create2.noPlace')}</Text>}
-          </View>}
-        </View>}
         <Text style={{ color: C.muted, fontSize: 12 }}>{t('create.serverTime')}</Text>
       </>}
       <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center', backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14 }}>
@@ -624,9 +573,8 @@ export default function CreateScreen() {
         onPress={() => { setLockMode(m); setSheet(null); setError(''); void haptics.tick(); }} />)}
     </Sheet>
     <Sheet open={sheet === 'where'} title={t('create.where')} onClose={() => setSheet(null)}>
-      {/* With routes (HL-C5) a place is a route of quests; there is no separate one-place option. */}
-      {(ROUTES ? ['anywhere', 'route'] as const : ['anywhere', 'current', 'specific'] as const).map(m => <SheetOption key={m} selected={placeMode === m} icon={<Glyph><ToolIcon kind={m === 'current' ? 'here' : m === 'specific' || m === 'route' ? 'landmark' : 'anywhere'} /></Glyph>} title={m === 'route' ? q.whereRoute : t(`create2.where.${m}`)} sub={m === 'route' ? q.whereRouteSub : t(m === 'anywhere' ? 'create2.anywhereSub' : `create2.where.${m}Sub`)}
-        onPress={() => { setPlaceMode(m); setPlace(null); setPoint(null); setPlaceQuery(''); setSheet(null); setError(''); void haptics.tick(); if (m === 'current' || m === 'route') void location.request(); }} />)}
+      {(['anywhere', 'route'] as const).map(m => <SheetOption key={m} selected={placeMode === m} icon={<Glyph><ToolIcon kind={m === 'route' ? 'landmark' : 'anywhere'} /></Glyph>} title={m === 'route' ? q.whereRoute : t('create2.where.anywhere')} sub={m === 'route' ? q.whereRouteSub : t('create2.anywhereSub')}
+        onPress={() => { setPlaceMode(m); setSheet(null); setError(''); void haptics.tick(); if (m === 'route') void location.request(); }} />)}
     </Sheet>
   </Screen>;
 }
