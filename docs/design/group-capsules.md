@@ -16,11 +16,11 @@ It is not a separate feature. It lives inside the normal Create flow and the nor
 ## The rules
 
 1. **Create, step 1.** 寄給 has 未來的我, 所有人 / Everyone and each friend. 誰來寫 has 只有我 (today's 1→1) and 一起寫.
-   - 所有人 appears only with 一起寫. With 一起寫, 未來的我 becomes 所有人.
+   - Choosing 所有人 switches Create to 一起寫. Switching from 只有我 to 一起寫 changes 未來的我 to 所有人.
    - With 一起寫, pick friends to invite (wax ticks) and/or share a link. Zero picked friends is fine; the link can fill it.
    - **Name is required** with 一起寫 (例如：CES 2026、2025 畢業旅行), up to 40 characters. It sits right under 寄給.
 2. **Step 2** is the organizer's own page. It may be left empty and written later in the room.
-3. **Step 3** is the vessel. The organizer must own it or it must be a starter, as with 1→1. One copy is used when the capsule is sealed.
+3. **Step 3** is the vessel. The organizer must own it or it must be a starter, as with 1→1. The room reserves one finite copy and spends it when sealed.
 4. **Step 4** sets the open time and the **writing deadline** (3 days, 1 week or 2 weeks). The deadline is always before the open time. **The place is always 不限地點**, shown as a locked row. A group capsule never has a Trail.
 5. The last button is **開始一起寫**. It creates the capsule in the writing state and opens the room.
 6. **The room (一起寫).** It shows the name, the recipient, the open date, the deadline in wax, a private note, progress (3 / 7 位寫好了) and every writer's picture. A writer who has written gets a wax-seal tick (the WaxSteps done drop). The organizer gets a 發起人 tag.
@@ -31,11 +31,11 @@ It is not a separate feature. It lives inside the normal Create flow and the nor
    - In n→1 the recipient can never be a writer and never sees the capsule or its room before it is sealed.
    - At most 50 writers.
 8. **Leaving.** A writer can leave before sealing, which deletes their page. The organizer can remove a writer, and can cancel the capsule before sealing. The organizer cannot leave.
-9. **Sealing.** The organizer seals n→1, and any writer may seal n→n.
-   - If anyone hasn't written, a pop-up asks 現在封存？ It shows their pictures and says they can't join or edit afterwards.
+9. **Sealing.** The organizer seals n→1. Any writer who has joined may seal n→n.
+   - The 現在封存？ confirmation explains that contributions will close and shows the pictures of anyone who still has a page to write.
    - Then comes the **same seal ceremony as 1→1**: drag the wax onto the letter, which is labelled with the capsule name, then 已封存.
    - At least one page must be written.
-   - **At the deadline it seals itself** with the pages written so far. If nobody wrote, it is cancelled.
+   - **At the deadline, writing closes.** The next access seals the capsule using the deadline as its seal time, or cancels it if nobody wrote.
 10. **Home cards** use the existing card stack (every card is 470 px tall), with these additions:
     - The capsule name sits in the tags row in plum handwriting.
     - From and To show stacked profile pictures (+N), with "Mia and 6 more".
@@ -44,7 +44,7 @@ It is not a separate feature. It lives inside the normal Create flow and the nor
     - **After sealing**, it behaves like any capsule: n→1 is in the recipient's Inbox and in Sent for everyone who wrote a page; n→n is in Inbox and Sent for everyone who wrote a page. Invited friends who never wrote no longer see it.
     - **The blue glow is only for Inbox capsules ready to open.** It never appears in Sent or while writing.
 11. **Opening** is the usual press-and-hold once the open time passes.
-    - The letter becomes pages, one per writer, swiped with page dots.
+    - The letter has one page per contributor. Navigate with the page dots or the Previous and Next buttons.
     - **In n→n each writer opens it for themselves.** The pages show the pictures of who has opened it so far (已打開).
     - In n→1 opening works like 1→1, and the writers' Sent card shows it as opened.
 12. Not in group capsules: predictions, Trails and one-place locks, hints and brand gift codes. Typed, handwritten, photo and voice pages work like a 1→1 letter.
