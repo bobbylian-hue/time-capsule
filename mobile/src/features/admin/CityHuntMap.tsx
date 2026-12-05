@@ -14,6 +14,7 @@ import { mapHtml } from "../journey/live/mapHtml";
 import { monumentTop, paintMonuments, placedMonument } from "../journey/live/monuments";
 import { assetUri, type LiveMapHandle, type LivePin } from "../journey/live/types";
 import { MAP_PMTILES_URL } from "../../services/publicCapsule";
+import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import { can, statusOf, type CityMap } from "../../services/admin";
 import { adminHuntLoop, allPoolPages, huntCity, type PoolEntry } from "../../services/adminHuntLoop";
 import { distanceMeters } from "../../services/data";
@@ -367,7 +368,7 @@ function QuestRow({ q, n, ro, outside, first, last, onFocus, onMove, onRemove, o
       </>}
     </View>
     {!!prompt && <Text style={{ fontFamily: sans, fontSize: 12, color: C.muted, marginLeft: 28 }} numberOfLines={2}>{prompt}</Text>}
-    {q.type === "catch" && <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, marginLeft: 28 }}>
+    {q.type === "catch" && !QUEST_DUNGEON && <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, marginLeft: 28 }}>
       <Text style={{ fontFamily: sans, fontSize: 12, color: C.muted }}>{t.catchCount}</Text>
       {ro ? <Text style={{ fontFamily: serif, fontSize: 15, color: C.ink }}>{q.catch_count}</Text>
         : <Stepper label={t.catchCount} value={q.catch_count ?? 3} min={1} max={5} onChange={onCount} />}

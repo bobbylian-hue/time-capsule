@@ -8,6 +8,7 @@ import { characters } from "../../art/manifest";
 import { distanceText } from "../publicCapsule/strings";
 import { GAME_ACTION_RADIUS_M } from "../../services/game";
 import { HUNT_QUESTS } from "../../services/cityHuntQuests";
+import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import type { Quest } from "../../services/quests";
 import { huntStatus, keeperSpot, landmarkName, questGoal, readyToReturn, type Hunt } from "../../services/cityHunt";
 import { clockText, runClock, runningLow, type RunClock, type RunTimes } from "../../services/huntClock";
@@ -159,7 +160,7 @@ export function TaskList({ rows, compact = false }: { rows: TaskRow[]; compact?:
 export const locatedTasks = (quests: Quest[], language: "zh" | "en", t: HuntText, q: QuestText, onPress?: (x: Quest) => void, compact = false): TaskRow[] =>
   [...quests].sort((a, b) => a.ordinal - b.ordinal).map((x) => ({
     key: x.quest_id, label: `${x.ordinal} · ${language === "zh" ? x.name_zh : x.name_en}`, done: x.done, locked: x.locked,
-    sub: compact ? undefined : q.kind[x.type] + (x.type === "catch" && x.catch_count ? ` × ${x.catch_count}` : "") + (x.locked && !x.done ? `　${t.questLocked}` : ""),
+    sub: compact ? undefined : q.kind[x.type] + (x.type === "catch" && !QUEST_DUNGEON && x.catch_count ? ` × ${x.catch_count}` : "") + (x.locked && !x.done ? `　${t.questLocked}` : ""),
     right: compact ? undefined : t.pointsShort(x.points),
     glyph: <QuestGlyph type={x.type} size={compact ? 13 : 15} color={C.blue} />,
     onPress: onPress && !x.locked && !x.done ? () => onPress(x) : undefined,

@@ -1,5 +1,6 @@
 // Admin copy for City Hunts on the map, release R3 (docs/design/map-builder.md, "R3 City Hunts").
 import { useLanguage } from "../../i18n";
+import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import type { HuntProblem, HuntQuestType, HuntStatus } from "../../services/cityHuntAdmin";
 
 const strings = {
@@ -45,7 +46,7 @@ const strings = {
     mostStop: "最多人停在這裡",
     noFunnel: "上線後才有數字。",
     back: "← 城市定向",
-    type: { arrive: "抵達", question: "問答", price: "猜價格", catch: "修復膠囊", landmark: "地標" } as Record<HuntQuestType, string>,
+    type: { arrive: "抵達", question: "問答", price: "猜價格", catch: QUEST_DUNGEON ? "地城" : "修復膠囊", landmark: "地標" } as Record<HuntQuestType, string>,
     problem: {
       no_landmark: "先選一個地標。",
       names: "填好名稱和會合地點。",
@@ -104,7 +105,7 @@ const strings = {
     mostStop: "Most people stop here",
     noFunnel: "Numbers start once it's live.",
     back: "← City Hunts",
-    type: { arrive: "Arrive", question: "Question", price: "Guess the price", catch: "Catch", landmark: "Landmark" } as Record<HuntQuestType, string>,
+    type: { arrive: "Arrive", question: "Question", price: "Guess the price", catch: QUEST_DUNGEON ? "Dungeon" : "Catch", landmark: "Landmark" } as Record<HuntQuestType, string>,
     problem: {
       no_landmark: "Pick a Landmark first.",
       names: "Fill in the names and the meeting spot.",
