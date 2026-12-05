@@ -2,6 +2,7 @@
 // Keeper check-in, the open City Hunt's quests (blue). Both use the shared quest object and quest card.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Hunt } from "../../services/cityHunt";
+import type { PrivateHunt } from "../../services/privateHunt";
 import { cityHuntQuests, HUNT_QUESTS } from "../../services/cityHuntQuests";
 import type { Tables } from "../../services/database.types";
 import { distanceMeters } from "../../services/data";
@@ -11,7 +12,9 @@ import { onRouteChange, routes, ROUTES } from "../../services/routes";
 import { questPinFace } from "../quests/questArt";
 import type { LivePin } from "./live/types";
 
-export type PinQuest = { kind: "route"; capsuleId: string; quest: Quest } | { kind: "city"; hunt: Hunt; quest: Quest };
+export type PinQuest = { kind: "route"; capsuleId: string; quest: Quest } | { kind: "city"; hunt: Hunt; quest: Quest }
+  /** A private hunt's question, price, catch or Landmark quest, on the same quest card. */
+  | { kind: "private"; hunt: PrivateHunt; quest: Quest };
 
 export function usePinQuests(capsules: Tables<"capsules">[], activeHunt: Hunt | null, you: { lat: number; lng: number } | null) {
   const [routeQuests, setRouteQuests] = useState<Record<string, Quest[]>>({});

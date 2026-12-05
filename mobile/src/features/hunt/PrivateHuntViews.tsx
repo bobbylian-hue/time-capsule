@@ -20,6 +20,8 @@ import { Btn, HuntCard, TaskList, huntWindow, keeperPortrait, type TaskRow } fro
 import { timeUntil, useHuntText, type HuntText } from "./strings";
 import { QrScanner } from "./QrScanner";
 import { QuestGlyph } from "./QuestGlyph";
+import { useQuestText } from "../quests/strings";
+import { questKindOf } from "../quests/questArt";
 import { questImageSource, useQuestImages } from "./questImage";
 import { DISC, SpinDisc } from "../game/SpinDisc";
 import { ThrowBackground } from "../game/ThrowScreen";
@@ -112,10 +114,11 @@ export function PrivateHuntCard({ hunt, busy, onShowOnMap, onCollect, onOpenQues
   onReport: (h: PrivateHunt) => void;
 }) {
   const t = useHuntText();
+  const typeName = useQuestTypeName();
   const { language } = useLanguage();
   const done = !!hunt.finished_at;
   const stage = guideStage(hunt);
-  const tasks = privateTasks(hunt, t, (w) => onOpenQuest(hunt, w));
+  const tasks = privateTasks(hunt, t, typeName, (w) => onOpenQuest(hunt, w));
   // What the guide is waiting for, said on the card too, so the Quest sheet alone is enough to know what's next.
   const guideNote = stage === "start" ? t.talkToGuide : stage === "collect" ? (collectAnywhere(hunt) ? t.collectHere : t.backToGuide) : "";
   return <HuntCard
@@ -143,13 +146,20 @@ export function PrivateHuntCard({ hunt, busy, onShowOnMap, onCollect, onOpenQues
 }
 
 /** A hunt's quests as checklist rows; a catch quest shows how many are caught so far. */
-function privateTasks(hunt: PrivateHunt, t: HuntText, onPress?: (w: Quest) => void): TaskRow[] {
+/** A quest type's name: the older private kinds keep theirs, the five shared types use the quest card's. */
+export function useQuestTypeName() {
+  const t = useHuntText();
+  const q = useQuestText();
+  return (type: Quest["quest_type"]) => type in t.questTypes ? t.questTypes[type as keyof HuntText["questTypes"]] : q.kind[questKindOf(type)];
+}
+
+function privateTasks(hunt: PrivateHunt, t: HuntText, typeName: (type: Quest["quest_type"]) => string, onPress?: (w: Quest) => void): TaskRow[] {
   return inOrder(hunt).map((w) => {
     const shut = locked(hunt, w);
-    const catching = w.quest_type === "restore" && !w.done_at && !!w.catch_count;
+    const catching = (w.quest_type === "restore" || w.quest_type === "catch") && !w.done_at && !!w.catch_count;
     return {
       key: w.id, label: w.name, done: !!w.done_at, locked: shut,
-      sub: (catching ? t.caught(w.caught_count ?? 0, w.catch_count!) : t.questTypes[w.quest_type]) + (shut ? `　${t.questLocked}` : ""),
+      sub: (catching ? t.caught(w.caught_count ?? 0, w.catch_count!) : typeName(w.quest_type)) + (shut ? `　${t.questLocked}` : ""),
       right: t.pointsShort(w.points),
       glyph: <QuestGlyph type={w.quest_type} size={15} color={C.blue} />,
       onPress: onPress ? () => onPress(w) : undefined,
@@ -167,6 +177,7 @@ export function GuideCard({ hunt, near, busy, onStart, onCollect, onClose }: {
   onStart: () => void; onCollect: () => void; onClose: () => void;
 }) {
   const t = useHuntText();
+  const typeName = useQuestTypeName();
   const { language } = useLanguage();
   const stage = guideStage(hunt);
   const fixed = hunt.guide_mode === "fixed";
@@ -189,7 +200,7 @@ export function GuideCard({ hunt, near, busy, onStart, onCollect, onClose }: {
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={t.close} onPress={onClose} hitSlop={8} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><ArtIcon name="close" size={18} color={C.muted} /></Pressable>
     </View>
-    {stage === "playing" && <TaskList rows={privateTasks(hunt, t)} compact />}
+    {stage === "playing" && <TaskList rows={privateTasks(hunt, t, typeName)} compact />}
     {!!sub && <Text style={{ fontFamily: sans, fontSize: 13, color: C.ink }}>{sub}</Text>}
     {action && <Btn title={action.title} disabled={busy} onPress={action.run} />}
   </View>;
@@ -238,6 +249,7 @@ export function QuestScreen({ hunt, quest, meters, busy, error, tries, result, o
   onClose: () => void; onComplete: (answer?: string, qr?: string) => void;
 }) {
   const t = useHuntText();
+  const typeName = useQuestTypeName();
   const g = useGameText();
   const insets = useSafeAreaInsets();
   const [answer, setAnswer] = useState("");
@@ -272,7 +284,7 @@ export function QuestScreen({ hunt, quest, meters, busy, error, tries, result, o
     : catching ? t.caught(quest.caught_count ?? 0, quest.catch_count ?? 0)
     : !near ? t.walkCloserQuest(distanceText(meters - GAME_ACTION_RADIUS_M))
     : spin ? g("spinHint")
-    : needsQr ? t.questHowQr : t.questHow[quest.quest_type];
+    : needsQr ? t.questHowQr : t.questHow[quest.quest_type as keyof HuntText["questHow"]] ?? "";
   const small = puzzle && !done;
 
   return <View style={[{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 40 }, spin ? noWebSelect : null]}>
@@ -281,7 +293,7 @@ export function QuestScreen({ hunt, quest, meters, busy, error, tries, result, o
       <Text numberOfLines={1} style={{ fontFamily: serif, fontSize: 20, color: C.ink }}>{quest.name}</Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
         <QuestGlyph type={quest.quest_type} size={16} />
-        <Text style={{ fontFamily: sans, fontSize: 13, color: C.blue, letterSpacing: .6 }}>{t.questTypes[quest.quest_type]} · {t.pointsShort(quest.points)}</Text>
+        <Text style={{ fontFamily: sans, fontSize: 13, color: C.blue, letterSpacing: .6 }}>{typeName(quest.quest_type)} · {t.pointsShort(quest.points)}</Text>
       </View>
     </View>
 

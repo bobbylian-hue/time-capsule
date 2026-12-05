@@ -9,11 +9,16 @@ import { GAME_ACTION_RADIUS_M, type Coords } from "./game";
 import { privateRun, runClock } from "./huntClock";
 
 import type { PrivateHuntQuestType } from "./questTypes";
+import { QuestError } from "./cityHuntQuests";
+import { QUEST_ERRORS, type Quest as SharedQuest, type QuestAttempt, type QuestKind, type QuestResult as SharedResult } from "./quests";
 export type { PrivateHuntQuestType } from "./questTypes";
 export type Quest = {
   /** A catch quest has no spot: it counts Corrupted Capsules caught anywhere in the hunt area. */
   id: string; ordinal: number; location_lat: number | null; location_lng: number | null; name: string;
-  quest_type: PrivateHuntQuestType; points: number;
+  /** The older private kinds, or one of the five shared quest types (HL-C3). */
+  quest_type: PrivateHuntQuestType | QuestKind; points: number;
+  /** The shared quest object's fields, which the server adds to every quest of the five types. */
+  name_zh?: string; name_en?: string; question?: SharedQuest["question"]; price?: SharedQuest["price"]; landmark_id?: string;
   /** Catch quests only: how many to catch, and how many I have. */
   catch_count?: number | null; caught_count?: number;
   description?: string | null; image?: string | null;
@@ -60,6 +65,16 @@ export type PrivateHuntErrorCode = typeof CODES[number];
 export class PrivateHuntError extends Error { constructor(public code: PrivateHuntErrorCode) { super(code); } }
 
 // ---------- pure helpers (shared by the live path and the demo) ----------
+/** Question, price, catch and Landmark quests are played on the shared quest card, like a route stop. */
+export const playsAtPin = (w: Quest) => w.quest_type === "question" || w.quest_type === "price" || w.quest_type === "catch" || w.quest_type === "landmark";
+/** A placed quest of those types as the shared quest object the quest card takes. */
+export const sharedQuest = (h: PrivateHunt, w: Quest): SharedQuest => ({
+  quest_id: w.id, ordinal: w.ordinal, type: w.quest_type as QuestKind,
+  location_lat: w.location_lat ?? h.area.lat, location_lng: w.location_lng ?? h.area.lng,
+  name_zh: w.name_zh || w.name, name_en: w.name_en || w.name, image: w.image ?? null, points: w.points,
+  done: !!w.done_at, locked: locked(h, w), color: "brass",
+  question: w.question, price: w.price, catch_count: w.catch_count ?? undefined, landmark_id: w.landmark_id,
+});
 /** Points on offer across every quest. */
 export const totalPoints = (h: PrivateHunt) => h.quests.reduce((sum, w) => sum + w.points, 0);
 export const doneCount = (h: PrivateHunt) => h.quests.filter((w) => w.done_at).length;
@@ -296,6 +311,12 @@ export const privateHunt = {
     demo.collected_at ??= new Date().toISOString();
     saveDemo();
     return demoOrThrow();
+  },
+  /** Answer or start a question, price, catch or Landmark quest at its pin (the shared attempt). */
+  async attempt(payload: QuestAttempt): Promise<SharedResult> {
+    const { data, error } = await rpc("private_hunt_quest_attempt", { payload });
+    if (error) throw new QuestError(QUEST_ERRORS.find((c) => error.message?.includes(c)) ?? "unknown");
+    return data as SharedResult;
   },
   /**
    * Finish one quest. The server re-checks the distance, the route order and the answer; nothing here

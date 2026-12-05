@@ -19,7 +19,7 @@ import type { PassportHunt } from "../../services/game";
 import { dodgeFights, game, GAME_ACTION_RADIUS_M, GAME_ENABLED, type CityLandmark, type CorruptedCapsule, type DevLetter, type GameState, type Nearby, type Waypost } from "../../services/game";
 import { useCapsules, usePlaces } from "../../services/hooks";
 import { clockText } from "../../services/huntClock";
-import { atGuide, guideSpot, guideStage, inOrder, onPrivateHuntChange, placed, PrivateHuntError, privateHunt as privateHunts, type LeaderRow, type PrivateHunt, type Quest } from "../../services/privateHunt";
+import { atGuide, guideSpot, guideStage, inOrder, onPrivateHuntChange, placed, playsAtPin, PrivateHuntError, sharedQuest, privateHunt as privateHunts, type LeaderRow, type PrivateHunt, type Quest } from "../../services/privateHunt";
 import { organizer } from "../../services/privateHuntOrganizer";
 import { MAP_PMTILES_URL, PUBLIC_CAPSULE_ENABLED, PUBLIC_CAPSULE_PICKUP_RADIUS_M, PUBLIC_CAPSULE_RECIPIENT, publicCapsule, PublicCapsuleError, type PublicCapsule } from "../../services/publicCapsule";
 import { supabase } from "../../services/supabase";
@@ -437,7 +437,7 @@ export default function JourneyScreen() {
       if (!pin || !found) return;
       setSelectedId(null); setGameCard(null); void haptics.tick();
       map.current?.focus(pin.lat, pin.lng);
-      setQuestError(null); setQuestResult(null); setQuest({ hunt: found.hunt.id, quest: found.quest.id });
+      openPrivateQuest(found.hunt, found.quest);
       return;
     }
     if (id.startsWith("corrupted-")) {
@@ -517,6 +517,11 @@ export default function JourneyScreen() {
   const findQuest = (pinId: string) => {
     for (const ph of privateList) for (const w of ph.quests) if (`quest-${ph.id}-${w.id}` === pinId) return { hunt: ph, quest: w };
     return null;
+  };
+  // Question, price, catch and Landmark quests use the shared quest card; arrive and the organizer's own puzzle keep theirs.
+  const openPrivateQuest = (ph: PrivateHunt, w: Quest) => {
+    if (playsAtPin(w) && placed(w)) { setPinQuest({ kind: "private", hunt: ph, quest: sharedQuest(ph, w) }); return; }
+    setQuestError(null); setQuestResult(null); setQuest({ hunt: ph.id, quest: w.id });
   };
   const privateAction = async (run: () => Promise<unknown>, fail: (message: string) => void, done?: () => void) => {
     if (busy) return;
@@ -709,7 +714,7 @@ export default function JourneyScreen() {
         onMyHunts: organizer.canCreate(profile) ? () => { setQuestOpen(false); router.push("/hunts"); } : undefined,
         children: privateList.map((ph) => <PrivateHuntCard key={ph.id} hunt={ph} busy={busy}
           onShowOnMap={showQuests} onCollect={collectPrivate} onLeaderboard={showLeaderboard} onReport={reportPrivate}
-          onOpenQuest={(x, w) => { setQuestOpen(false); setQuestError(null); setQuestResult(null); setQuest({ hunt: x.id, quest: w.id }); if (placed(w)) map.current?.focus(w.location_lat, w.location_lng); }} />),
+          onOpenQuest={(x, w) => { setQuestOpen(false); openPrivateQuest(x, w); if (placed(w)) map.current?.focus(w.location_lat, w.location_lng); }} />),
       }} />
     <JoinPrivateSheet visible={joinOpen} initialCode={linkCode} found={joinFound} busy={busy} error={joinError}
       onClose={() => setJoinOpen(false)} onFind={findCode} onJoin={joinPrivate} />
@@ -717,8 +722,9 @@ export default function JourneyScreen() {
       onAttempt={(answer?: QuestAnswer) => {
         if (!fix) return Promise.reject(Object.assign(new Error("too_far"), { code: "too_far" }));
         const payload = { quest_id: pinQuest.quest.quest_id, lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy ?? null, answer };
-        const run = pinQuest.kind === "route" ? routes.attempt(pinQuest.capsuleId, payload) : cityHuntQuests.attempt(pinQuest.hunt, payload);
-        return run.finally(() => refreshPinQuests());
+        const run = pinQuest.kind === "route" ? routes.attempt(pinQuest.capsuleId, payload)
+          : pinQuest.kind === "private" ? privateHunts.attempt(payload) : cityHuntQuests.attempt(pinQuest.hunt, payload);
+        return run.finally(() => { if (pinQuest.kind === "private") void loadGame(); else refreshPinQuests(); });
       }}
       // The catch releases or the Landmark fight show up through the usual game refresh.
       onStarted={() => void loadGame()}

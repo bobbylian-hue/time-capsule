@@ -175,3 +175,57 @@ Roy confirmed all five earlier defaults on 2026-11-14: a countdown limit plus pe
 - Existing old-name wrappers remain callable and translate the original payload keys. New start/reward calls are required for new runs; clients must wire them before this held migration is released. City Hunt Keeper/timer behavior is unchanged.
 
 Validation: `supabase/tests/private-hunt-guide-api.mjs` (local real JWT), `supabase/tests/private-hunt-guide.sql` (transaction/rollback only), and the updated existing private-hunt player API suite. The SQL suite deliberately injects a bookkeeping failure and must always be wrapped in a rollback. The hosted rehearsal seeds legacy progress before the migration and asserts the upgrade before rolling back.
+
+## Part D: Organizer tools and the catch dungeon (Roy approved, 2026-12-05)
+
+Roy found private hunts are hard to fix once players are in, can't be reordered, and have only one person running them. He also wants the catch quest to be a dungeon. Claude builds every screen; Codex builds the backend, the dungeon picture and the release.
+
+### D0. Private quests play on the shared quest card (screens only, PR "private quest play")
+
+Private hunts with question, price, catch or landmark quests could not be played: the player sheet still called `private_hunt_quest_complete`, which accepts only arrive and puzzle, and showed a blank type name. These four types now open the shared quest card (the one routes and City Hunts use) and call `private_hunt_quest_attempt`. Arrive (with or without the QR code) and the organizer's own puzzle keep their sheet. No migration.
+
+### D1. Organizer tools (one held migration, then screens)
+
+**When a hunt locks.** A hunt now locks when the first player **starts** (talks to the guide), not when someone joins. Joined players who haven't started don't block editing.
+
+**Reset.** In a new **Players** tab in the hunt editor, each player has **Reset**, and the list has **Reset everyone**. Both ask first.
+- Reset clears that player's run: start time, finish time, points, every quest's progress, tries and waits, and any Corrupted Capsules or dungeon attempts started for the hunt. They stay joined and can start again at the guide.
+- A stamp already collected stays. Collecting again after a replay gives no second stamp or reward.
+- Reset everyone does the same for all players, which unlocks the hunt for editing.
+
+**Order.** Quests → List has an up and a down arrow on each row while the hunt is unlocked. The new order saves at once, in one step, and map numbers follow it.
+
+**Co-admins.** The owner picks up to 3 co-admins from their Friends (profile pictures, never initials).
+- Co-admins can do everything the owner can in the editor: details, quests, order, guide, publish, close, QR codes, Players and Reset.
+- Only the owner can delete the hunt and add or remove co-admins.
+- The hunt shows in a co-admin's My Hunts with a 「共同管理」 / "Co-admin" tag, even if they can't create hunts themselves. It doesn't count against the co-admin's own limit.
+
+**Backend contract (Codex).**
+
+| RPC | Who | Does |
+|---|---|---|
+| `private_hunt_members(p_hunt)` | owner, co-admin | rows: `user`, `name`, `avatar`, `joined_at`, `started_at`, `finished_at`, `points`, `done` (quests done), `reward_collected_at` |
+| `private_hunt_reset(p_hunt, p_user uuid default null)` | owner, co-admin | resets one player, or everyone when `p_user` is null; returns `{ reset: n, locked: boolean }` |
+| `private_hunt_reorder(p_hunt, p_order uuid[])` | owner, co-admin | every quest id exactly once; sets ordinals 1..n atomically; `hunt_locked` when locked, `bad_order` otherwise |
+| `private_hunt_admins(p_hunt)` | owner, co-admin | rows: `user`, `name`, `avatar`, `added_at` |
+| `private_hunt_admin_add(p_hunt, p_user)` | owner | must be the owner's friend; at most 3 (`too_many`); `not_friend` |
+| `private_hunt_admin_remove(p_hunt, p_user)` | owner | |
+
+- Every existing organizer RPC (get, save, quest save and delete, guide, publish, close, QR) also accepts a co-admin. Delete stays owner-only.
+- The organizer's hunt list returns co-admin hunts with `role: 'owner' | 'co_admin'`, and the organizer state returns `role` too.
+- `locked` in the organizer state, and every `hunt_locked` refusal, use the new rule: any member with `started_at`.
+
+### D2. The catch quest is a dungeon (held migration, art, then screens)
+
+- Every catch quest pin (private hunts, routes, City Hunts) is played as the same three-stage dungeon as Today's Hunt (`docs/design/fight-system.md`), at the pin. Its name becomes 「地城」 / "Dungeon".
+- It spends no wax balls. Losing changes nothing: start again any time until the run or hunt ends. Winning gives the quest's points once.
+- The editor no longer shows "× 1–5 capsules". It keeps sending 3, so saved rows stay valid.
+- The fight is played on the device; the server only checks the start and the finish (`pve-runs-on-device`).
+- Today's Hunt keeps its own dungeon from home.
+
+**Backend contract (Codex).**
+- `quest_dungeon_start(payload)`: `{ context: 'private_hunt' | 'route' | 'city_hunt', quest_id, capsule_id?, lat, lng, accuracy }`. Checks the same things as the shared attempt (joined or recipient, run on, not done, not locked, at the pin). Returns `{ attempt_id, min_seconds }`.
+- `quest_dungeon_finish(payload)`: `{ attempt_id, won, lat, lng, accuracy }`. Refuses before `min_seconds` (`too_fast`) or away from the pin (`too_far`); one finish per attempt. A win completes the quest with its points through the context's usual finish (private hunt finish, route stop, City Hunt quest), and returns the shared `QuestResult`.
+- The shared attempt RPCs no longer start Corrupted Capsule spawns for a catch quest. Spawns already started keep working until they expire.
+
+**Art (Codex).** A new quest-type picture `quest-type-dungeon` for the round pin window, in the quest-type style (`design/art/STYLE.md`): a dark stone archway with a faint plum glow and a cracked capsule inside, readable at 46 px. Roy approves it before it's used; until then the catch picture stays.
