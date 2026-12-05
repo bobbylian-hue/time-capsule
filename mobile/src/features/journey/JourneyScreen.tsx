@@ -738,11 +738,13 @@ export default function JourneyScreen() {
         start: () => {
           if (!fix) return Promise.reject(new QuestError("too_far"));
           const at = { quest_id: pinQuest.quest.quest_id, lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy ?? null };
-          return questDungeon.start(pinQuest.kind === "route" ? { ...at, context: "route", capsule_id: pinQuest.capsuleId } : { ...at, context: "city_hunt" }, pinQuest.quest.points);
+          const where = pinQuest.kind === "route" ? { ...at, context: "route" as const, capsule_id: pinQuest.capsuleId }
+            : { ...at, context: pinQuest.kind === "private" ? "private_hunt" as const : "city_hunt" as const };
+          return questDungeon.start(where, pinQuest.quest.points);
         },
         finish: (attemptId, won) => {
           const at = fix ? { lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy ?? null } : { lat: pinQuest.quest.location_lat, lng: pinQuest.quest.location_lng, accuracy: null };
-          return questDungeon.finish(attemptId, won, at).finally(() => refreshPinQuests());
+          return questDungeon.finish(attemptId, won, at).finally(() => { if (pinQuest.kind === "private") void loadGame(); else refreshPinQuests(); });
         },
       } : undefined}
       onClose={() => { setPinQuest(null); refreshPinQuests(); }} />}
