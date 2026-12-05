@@ -108,7 +108,7 @@ function CityCard({ city, puzzle, hunt, streak, width, active, language, onPress
         <Text style={{ fontFamily: sans, fontSize: 12, color: C.plum }}>{s.streak(streak)}</Text>
       </View>}
     </View>
-    <Text style={{ fontFamily: sans, fontSize: 13.5, lineHeight: 20, color: C.muted }}>{city.playable ? s.known((zh ? city.known_zh : city.known_en) ?? "") : s.soonLine}</Text>
+    {(!city.playable || (zh ? city.known_zh : city.known_en)) && <Text style={{ fontFamily: sans, fontSize: 13.5, lineHeight: 20, color: C.muted }}>{city.playable ? s.known((zh ? city.known_zh : city.known_en)!) : s.soonLine}</Text>}
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: "auto" }}>
       {city.playable ? <>
         {!!landmark && <Tag text={s.landmark(landmark)} />}
