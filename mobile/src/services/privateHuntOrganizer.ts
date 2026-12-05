@@ -20,7 +20,7 @@ export type OwnedHunt = PrivateHunt & { status: HuntStatus; joined: number; role
 /** A co-admin of a hunt, shown with their profile picture. */
 export type CoAdmin = { user: string; name: string; avatar?: Record<string, unknown> | null; added_at?: string };
 /** Part D1 tools (order, reset, co-admins) need Codex's held migration; until then development uses a stand-in. */
-export const ORGANIZER_TOOLS_BACKEND = false;
+export const ORGANIZER_TOOLS_BACKEND = true;
 export const ORGANIZER_TOOLS = ORGANIZER_TOOLS_BACKEND || (typeof __DEV__ !== "undefined" && __DEV__);
 /** At most this many co-admins per hunt; the server enforces it too. */
 export const MAX_CO_ADMINS = 3;

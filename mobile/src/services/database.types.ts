@@ -2105,6 +2105,23 @@ export type Database = {
           verdict: boolean
         }[]
       }
+      private_hunt_admin_add: {
+        Args: { p_hunt: string; p_user: string }
+        Returns: undefined
+      }
+      private_hunt_admin_remove: {
+        Args: { p_hunt: string; p_user: string }
+        Returns: undefined
+      }
+      private_hunt_admins: {
+        Args: { p_hunt: string }
+        Returns: {
+          added_at: string
+          avatar: Json
+          name: string
+          user: string
+        }[]
+      }
       private_hunt_close: { Args: { p_hunt: string }; Returns: undefined }
       private_hunt_collect_reward: {
         Args: {
@@ -2116,6 +2133,7 @@ export type Database = {
         Returns: Json
       }
       private_hunt_create: { Args: { p_draft: Json }; Returns: Json }
+      private_hunt_delete: { Args: { p_hunt: string }; Returns: undefined }
       private_hunt_edit_state: { Args: { p_hunt: string }; Returns: Json }
       private_hunt_join_code: { Args: { p_code: string }; Returns: Json }
       private_hunt_joined: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -2146,7 +2164,15 @@ export type Database = {
         Args: { p_hunt: string; p_quest: Json }
         Returns: undefined
       }
+      private_hunt_reorder: {
+        Args: { p_hunt: string; p_order: string[] }
+        Returns: undefined
+      }
       private_hunt_report: { Args: { p_hunt: string }; Returns: undefined }
+      private_hunt_reset: {
+        Args: { p_hunt: string; p_user?: string }
+        Returns: Json
+      }
       private_hunt_review: { Args: { p_hunt: string }; Returns: Json }
       private_hunt_start: {
         Args: {
@@ -2490,4 +2516,3 @@ export const Constants = {
     Enums: {},
   },
 } as const
-
