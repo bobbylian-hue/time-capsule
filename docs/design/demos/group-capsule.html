@@ -53,14 +53,18 @@ h2 { font: 500 23px var(--serif); margin: 2px 0 0; }
 .card { flex: none; width: 300px; height: 430px; scroll-snap-align: center; background: var(--white); border: 1.5px solid var(--card-edge); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; box-shadow: 0 8px 22px rgba(22,38,63,.10); transition: transform .15s, opacity .15s; }
 .card .tags { height: 26px; display: flex; gap: 8px; align-items: center; font-size: 11px; color: var(--wax); }
 .card .tags .hand { font: 15px var(--hand); color: var(--wax); }
-.card .tags .together { font: 15px var(--hand); color: var(--plum); display: inline-flex; align-items: center; gap: 4px; }
+.card .tags .together { font: 15px var(--hand); color: var(--plum); max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .tags .drafting { font-size: 11px; letter-spacing: .5px; color: #fff; background: var(--wax); border-radius: 999px; padding: 1px 8px; }
+.foot .due { color: var(--wax); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 3px; flex: none; }
 .vwrap { width: 180px; height: 180px; display: grid; place-items: center; position: relative; }
-.vwrap::before { content: ""; position: absolute; width: 172px; height: 172px; border-radius: 50%; background: #E6EEF7; }
+/* Not sealed yet: a dashed ring, like a step still to come. */
+.vwrap.writing::before { content: ""; position: absolute; width: 166px; height: 166px; border-radius: 50%; border: 1.6px dashed #CDB9C0; }
 .vwrap.ready::after { content: ""; position: absolute; width: 160px; height: 160px; border-radius: 50%; background: var(--light-blue); opacity: .18; animation: glow 2.6s ease-in-out infinite; }
 @keyframes glow { 50% { transform: scale(1.18); opacity: .28; } }
 .vwrap img { width: 150px; height: 150px; object-fit: contain; position: relative; z-index: 1; }
-.vwrap.writing img { opacity: .9; }
-.headline { height: 84px; display: grid; place-items: center; font: 20px/52px var(--serif); text-align: center; }
+.vwrap.writing img { opacity: .82; }
+.headline { height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 20px/52px var(--serif); text-align: center; }
+.headline .sub { font: 13px/18px var(--sans); color: var(--wax); margin-top: -6px; }
 .headline b { font: 700 46px var(--serif); color: var(--blue); }
 .place { display: flex; align-items: center; gap: 6px; color: var(--soft); font: 15px var(--serif); margin-bottom: 12px; }
 .foot { width: 100%; border-top: 1px solid var(--line); padding-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -125,6 +129,17 @@ h2 { font: 500 23px var(--serif); margin: 2px 0 0; }
 .summary dt { font-size: 12px; color: var(--muted); }
 .summary dd { margin: 0; font-size: 14px; }
 .opens { font: 15px var(--serif); color: var(--blue); }
+.prow.locked { cursor: default; }
+.prow.locked .lk { color: var(--muted); font-size: 15px; }
+.envelope .name { grid-column: 1 / -1; font: 15px var(--hand); color: var(--plum); margin-bottom: 4px; }
+.room-name { font: 500 21px var(--serif); line-height: 1.3; }
+/* Pop-up */
+.modal { position: absolute; z-index: 25; left: 24px; right: 24px; top: 50%; transform: translateY(-50%); background: var(--white); border-radius: 18px; padding: 20px 18px 16px; display: grid; gap: 14px; box-shadow: 0 18px 40px rgba(22,38,63,.25); animation: popin .22s ease; }
+@keyframes popin { from { opacity: 0; transform: translateY(-46%) scale(.96); } }
+.modal h3 { font: 500 19px var(--serif); margin: 0; text-align: center; }
+.modal p { margin: 0; font-size: 14.5px; text-align: center; color: var(--ink); }
+.modal .row2 { display: flex; gap: 10px; }
+.modal .btn { padding: 11px; }
 
 /* Bottom sheet */
 .shade { position: absolute; inset: 0; background: rgba(22,38,63,.35); z-index: 20; animation: fade .2s; }
@@ -174,11 +189,29 @@ h2 { font: 500 23px var(--serif); margin: 2px 0 0; }
 .route .stop { display: inline-flex; align-items: center; gap: 4px; background: var(--white); border: 1px solid var(--brass); border-radius: 999px; padding: 3px 9px 3px 3px; font-size: 12.5px; }
 .route .stop b { width: 18px; height: 18px; border-radius: 50%; background: var(--brass); color: #fff; font: 500 11px/18px var(--serif); text-align: center; }
 
-/* Seal ceremony, opening, pages */
-.ceremony { flex: 1; display: grid; place-content: center; justify-items: center; text-align: center; gap: 12px; padding: 20px; }
-.ceremony img.v { width: 200px; height: 200px; object-fit: contain; }
-.drop { width: 92px; height: 92px; margin-top: -76px; animation: drop .7s cubic-bezier(.5,0,.7,1.4) both .3s; }
-@keyframes drop { from { transform: translateY(-260px) scale(1.6); opacity: 0; } }
+/* Seal ceremony: the same as 1→1 (drag the wax seal onto the letter), then the Sealed screen */
+.cer { flex: 1; position: relative; overflow: hidden; }
+.cer h2 { text-align: center; margin-top: 8px; }
+.letter { position: absolute; z-index: 2; top: 64px; left: 6%; width: 88%; height: 210px; background: var(--white); border: 1px solid var(--line); border-radius: 14px; display: grid; place-content: start center; padding-top: 30px; justify-items: center; box-shadow: 0 6px 16px rgba(22,38,63,.08); transition: transform .8s cubic-bezier(.6,0,.4,1), opacity .8s; }
+.letter .to { font: 19px var(--hand); color: var(--muted); }
+.letter .ln { width: 230px; display: grid; gap: 22px; margin-top: 30px; }
+.letter .ln i { border-bottom: 1px solid var(--line); }
+.letter .target { position: absolute; top: 92px; left: 50%; margin-left: -35px; width: 70px; height: 70px; border-radius: 50%; border: 1.5px solid var(--brass); background: rgba(201,161,90,.08); display: grid; place-items: center; }
+.letter .target img { width: 58px; height: 58px; opacity: .22; }
+.letter .target::after { content: ""; position: absolute; inset: -1.5px; border-radius: 50%; border: 1.5px solid var(--brass); animation: ripple 1.8s ease-out infinite; }
+@keyframes ripple { to { transform: scale(1.55); opacity: 0; } }
+.letter .stamped { position: absolute; top: 92px; left: 50%; margin-left: -35px; width: 70px; height: 70px; }
+.letter.drop { transform: translateY(240px) scale(.35, .1); opacity: 0; }
+.cer .vessel { position: absolute; top: 300px; left: 0; right: 0; display: flex; justify-content: center; }
+.cer .vessel img { width: 120px; height: 120px; object-fit: contain; }
+.chevs { position: absolute; z-index: 3; top: 430px; left: 0; right: 0; display: grid; justify-items: center; gap: 4px; }
+.chevs i { width: 12px; height: 12px; border-top: 2.5px solid var(--brass); border-left: 2.5px solid var(--brass); transform: rotate(45deg); animation: chev 1.4s infinite; }
+.chevs i:nth-child(2) { animation-delay: .2s; } .chevs i:nth-child(3) { animation-delay: .4s; }
+@keyframes chev { 50% { opacity: .3; } }
+.waxseal { position: absolute; z-index: 10; top: 478px; left: 50%; margin-left: -40px; width: 80px; height: 80px; touch-action: none; cursor: grab; user-select: none; -webkit-user-drag: none; }
+.cer .drag { position: absolute; top: 566px; left: 0; right: 0; text-align: center; color: var(--muted); font-size: 14px; }
+.sealedv { flex: 1; display: grid; place-content: center; justify-items: center; text-align: center; gap: 16px; padding: 20px; }
+.sealedv img.scene { width: 100%; max-width: 360px; height: 220px; object-fit: contain; }
 .hold { width: 112px; height: 112px; position: relative; display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; }
 .hold svg.ring { position: absolute; inset: 0; transform: rotate(-90deg); }
 .hold svg.s { width: 86px; height: 86px; pointer-events: none; }
@@ -206,6 +239,7 @@ let lang = location.hash === "#en" ? "en" : "zh";
 const SEAL_D = (() => { const p = []; for (let i = 0; i <= 90; i++) { const a = i / 90 * Math.PI * 2, r = 30 + Math.sin(a * 11) + .9 * Math.sin(a * 3 + 1) + .6 * Math.sin(a * 7 + 2); p.push(`${(34 + r * Math.cos(a)).toFixed(2)} ${(34 + r * Math.sin(a)).toFixed(2)}`); } return `M${p.join(" L")} Z`; })();
 const tick = (cls = "tk") => `<svg class="${cls}" viewBox="0 0 68 68" aria-hidden="true"><path d="${SEAL_D}" fill="#9A2E48" stroke="#74203A" stroke-width="1.5" transform="translate(34 34) scale(.86) translate(-34 -34)"/><circle cx="30" cy="29" r="18" fill="#BD4A66" opacity=".5"/><path d="M23 37 l8 8 l14 -17" stroke="#5E1529" stroke-opacity=".5" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 36 l8 8 l14 -17" stroke="#FBF1E1" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const sealSvg = (cls, plus) => `<svg class="${cls}" viewBox="0 0 68 68" aria-hidden="true"><path d="${SEAL_D}" fill="#9A2E48" stroke="#74203A"/><circle cx="34" cy="34" r="22" fill="none" stroke="#C25A72" stroke-width="2" opacity=".7"/><circle cx="31" cy="30" r="20" fill="#BD4A66" opacity=".45"/>${plus ? `<path d="M34 22v24M22 34h24" stroke="#5E1529" stroke-opacity=".45" stroke-width="7" stroke-linecap="round"/><path d="M34 21v24M22 33h24" stroke="#FBF1E1" stroke-width="5" stroke-linecap="round"/>` : ""}</svg>`;
+const HOURGLASS = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M6 21h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9s10 4 10 9"/></svg>`;
 const PIN = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>`;
 
 const T = {
@@ -246,7 +280,10 @@ const T = {
     inviteCode: "邀請代碼", share: "分享連結", copied: "已複製邀請連結", invitesSent: n => `已邀請 ${n} 位朋友`,
     saved: "已放進膠囊", savePage: "放進膠囊",
     joinTitle: "邀請", joinLine: (a, b) => `${a} 邀請你一起寫\n給 ${b} 的膠囊`, join: "加入，寫我的一頁", writers: n => `${n} 位一起寫`,
-    sealed: "已封存", sealedAll: d => `${d} 打開，到時每個人都會收到。`, sealedOne: (d, w) => `${d} 送到 ${w} 手上。從現在起，連你也不能再看。`, done: "完成",
+    sealSend: "封存並寄出", drag: "把蠟封拖到信上", sending: "正在封存…",
+    sealed: "已封存", sealedBody: (d, w) => `將於 ${d} 送到${w}手上。從現在起，連你也不能再看或修改。`, allOfUs: "大家", done: "完成",
+    name: "名稱", namePh: "例如：CES 2026、2025 畢業旅行", needName: "幫這顆膠囊取個名字", drafting: "寫信中", due: d => `${d} 前寫好`, notMine: "你的那一頁還沒寫",
+    sealTitle: "現在封存？",
     hold: "長按打開", page: (a, b) => `第 ${a} / ${b} 頁`, prev: "上一頁", nextPage: "下一頁", openedBy: "已打開", photo: "照片",
   },
   en: {
@@ -286,7 +323,10 @@ const T = {
     inviteCode: "Invite code", share: "Share link", copied: "Invite link copied", invitesSent: n => `${n} friends invited`,
     saved: "Your page is in", savePage: "Put it in",
     joinTitle: "Invitation", joinLine: (a, b) => `${a} invited you to write\nin a capsule for ${b}`, join: "Join and write my page", writers: n => `${n} writing together`,
-    sealed: "Sealed", sealedAll: d => `Opens ${d}, and everyone gets it.`, sealedOne: (d, w) => `It reaches ${w} on ${d}. From now on, even you cannot read it.`, done: "Done",
+    sealSend: "Seal and send", drag: "Drag the wax seal onto the letter", sending: "Sealing…",
+    sealed: "Sealed", sealedBody: (d, w) => `It will reach ${w} on ${d}. From now on, even you cannot read or edit it.`, allOfUs: "everyone", done: "Done",
+    name: "Name", namePh: "For example: CES 2026, Grad trip 2025", needName: "Give this capsule a name", drafting: "Writing", due: d => `Due ${d}`, notMine: "Your page isn't written yet",
+    sealTitle: "Seal it now?",
     hold: "Hold to open", page: (a, b) => `Page ${a} of ${b}`, prev: "Back", nextPage: "Next", openedBy: "Opened", photo: "Photo",
   },
 };
@@ -307,23 +347,25 @@ const LETTERS = {
 // Capsules on Home. A group capsule is an ordinary capsule with several writers (from) and one or many recipients (to).
 function seed() {
   return [
-    { id: "grad", vessel: "dome", state: "ready", where: "trail", sealed: "2027/6/30", opens: "2037/6/30", from: ["mia", "jay", "me", "leo", "kiki", "ben", "tina", "max"], to: "all", wrote: new Set(["mia", "jay", "me", "leo", "kiki", "ben", "tina", "max"]), organizer: "mia" },
+    { id: "grad", name: "2027 畢業班 · Class of 2027", vessel: "dome", state: "ready", where: "anywhere", sealed: "2027/6/30", opens: "2037/6/30", from: ["mia", "jay", "me", "leo", "kiki", "ben", "tina", "max"], to: "all", wrote: new Set(["mia", "jay", "me", "leo", "kiki", "ben", "tina", "max"]), organizer: "mia" },
     { id: "mia1", vessel: "envelope", state: "time", days: 41, where: "anywhere", sealed: "2026/11/02", from: ["mia"], to: ["me"], hand: true },
-    { id: "bday", vessel: "musicbox", state: "time", days: 12, where: "anywhere", sealed: "2026/10/20", from: ["kiki", "mia", "jay", "ben", "tina"], to: ["me"], fresh: true },
-    { id: "leo", vessel: "lantern", state: "writing", where: "anywhere", sealed: "", opens: "2027/3/14", closes: 6, from: ["me", "mia", "jay", "kiki", "ben", "tina", "max"], to: ["leo"], wrote: new Set(["mia", "jay", "kiki"]), organizer: "me" },
+    { id: "bday", name: "30 歲生日 · 30th birthday", vessel: "musicbox", state: "time", days: 12, where: "anywhere", sealed: "2026/10/20", from: ["kiki", "mia", "jay", "ben", "tina"], to: ["me"], fresh: true },
+    { id: "leo", name: "Leo 30 歲生日 · Leo's 30th", vessel: "lantern", state: "writing", where: "anywhere", sealed: "", opens: "2027/3/14", closes: 6, due: "12/11", from: ["me", "mia", "jay", "kiki", "ben", "tina", "max"], to: ["leo"], wrote: new Set(["mia", "jay", "kiki"]), organizer: "me" },
     { id: "self1", vessel: "tin", state: "time", days: 300, where: "anywhere", sealed: "2026/09/01", from: ["me"], to: ["future"] },
   ];
 }
 const inInbox = c => c.state !== "writing" && (c.to === "all" || c.to.includes("me"));
 const inSent = c => c.from.includes("me");
 const isGroup = c => c.from.length > 1;
+// Sample names hold both languages as "中文 · English".
+const capName = c => !c.name ? "" : c.name.includes(" · ") ? c.name.split(" · ")[lang === "zh" ? 0 : 1] : c.name;
 
 let S;
 function reset() {
   S = { view: "home", tab: "inbox", caps: seed(), room: null, sheet: null, confirm: false, toast: "", page: 0, justWrote: false,
         d: newDraft(), step: 1, sealing: null };
 }
-function newDraft() { return { to: "future", together: false, invited: new Set(), text: "", hint: "", vessel: "dome", opens: "y1", writeBy: "w1", where: "anywhere" }; }
+function newDraft() { return { name: "", to: "future", together: false, invited: new Set(), text: "", hint: "", vessel: "dome", opens: "y1", writeBy: "w1", where: "anywhere" }; }
 
 const app = document.getElementById("app");
 const go = (view, extra = {}) => { Object.assign(S, { sheet: null, confirm: false }, extra, { view }); render(); };
@@ -344,13 +386,14 @@ function cardHtml(c, side) {
     who = c.to === "all" ? `<span>${t("to")}</span>${stack(c.from, 3)}<span class="name">${t("us", c.from.length)}</span>`
       : `<span>${t("to")}</span><img class="ava" src="${pic(c.to[0])}" alt=""><span class="name">${nm(c.to[0])}</span>`;
   }
-  const tags = [c.fresh && side === "inbox" ? `<span>${t("newTag")}</span>` : "", c.hand ? `<span class="hand">${t("hand")}</span>` : "", group ? `<span class="together">${t("together")}</span>` : ""].join("");
+  const writing = c.state === "writing", mineLeft = writing && !c.wrote.has("me");
+  const tags = [writing ? `<span class="drafting">${t("drafting")}</span>` : "", c.fresh && side === "inbox" ? `<span>${t("newTag")}</span>` : "", c.hand ? `<span class="hand">${t("hand")}</span>` : "", group ? `<span class="together">${capName(c) || t("together")}</span>` : ""].join("");
   return `<button class="card" data-card="${c.id}" data-side="${side}">
     <div class="tags">${tags}</div>
     <div class="vwrap ${c.state === "ready" && side === "inbox" ? "ready" : ""} ${c.state === "writing" ? "writing" : ""}"><img src="${V(c.vessel)}" alt=""></div>
-    <div class="headline"><span>${head}</span></div>
+    <div class="headline"><span>${head}</span>${mineLeft ? `<span class="sub">${t("notMine")}</span>` : ""}</div>
     <div class="place">${PIN}${c.where === "trail" ? t("trail") : t("anywhere")}</div>
-    <div class="foot"><div class="who">${who}</div><div class="date">${c.state === "writing" ? t("closesIn", c.closes) : c.sealed}</div></div>
+    <div class="foot"><div class="who">${who}</div>${writing ? `<span class="due">${HOURGLASS}${t("due", c.due)}</span>` : `<div class="date">${c.sealed}</div>`}</div>
   </button>`;
 }
 function homeView() {
@@ -410,8 +453,9 @@ function step1() {
     <button class="prow" data-sheet="from">${fromIcon}<div class="grow"><div class="t">${together() ? t("togetherTitle") : t("justMe")}</div><div class="s">${together() ? t("invited", inv.length) : t("justMeSub")}</div></div><span class="chev">⌄</span></button>
     ${together() ? `<div class="together-box"><div class="friendpick">${pickable.map(f => `<button class="fp ${d.invited.has(f) ? "on" : ""}" data-invite="${f}"><img src="${pic(f)}" alt="">${d.invited.has(f) ? tick() : ""}<span>${nm(f)}</span></button>`).join("")}
       <button class="fp link" data-toast="copied"><span class="plus">＋</span><span>${t("inviteLink")}</span></button></div></div>` : ""}
+    ${together() ? `<div class="label">${t("name")}</div><input class="field" id="name" value="${esc(d.name)}" placeholder="${t("namePh")}" maxlength="30">` : ""}
     <div class="note"><span class="lock"><span class="pill">🔒 ${t("private")}</span></span><span>${together() ? t("privateNoteTogether") : t("privateNote")}</span></div>
-    <div class="envelope"><div><div class="line"><small>${t("envTo")}</small>${toLine}</div><div class="line"><small>${t("envFrom")}</small>${fromLine}</div></div>${sealSvg("seal")}</div>`;
+    <div class="envelope">${together() && d.name.trim() ? `<div class="name" id="envname">${esc(d.name)}</div>` : `<div class="name" id="envname" hidden></div>`}<div><div class="line"><small>${t("envTo")}</small>${toLine}</div><div class="line"><small>${t("envFrom")}</small>${fromLine}</div></div>${sealSvg("seal")}</div>`;
 }
 function step2() {
   return `<h2>${together() ? t("writeMine") : t("writeTitle")}</h2><div class="muted" style="margin-top:-8px">${t("writeHint")}</div>
@@ -430,13 +474,13 @@ function step4() {
   return `<h2>${t("whenWhere")}</h2>
     <div class="label">${t("when")}</div>${ch("opens", ["y1", "y3", "y5", "y10"])}<div class="opens">${t("opensOn", dates[d.opens])}</div>
     ${together() ? `<div class="label">${t("writeBy")}</div>${ch("writeBy", ["d3", "w1", "w2"])}<div class="opens">${t("closesOn", dates[d.writeBy])}</div>` : ""}
-    <div class="label">${t("where")}</div>${ch("where", ["anywhere", "trail"])}
-    ${d.where === "trail" ? `<div class="route">${stops.map((s, i) => `<span class="stop"><b>${i + 1}</b>${s}</span>`).join("")}</div>` : ""}
+    <div class="label">${t("where")}</div>${together() ? `<div class="prow locked" aria-disabled="true"><span class="glyph">${PIN}</span><div class="grow"><div class="t">${t("anywhere")}</div></div><span class="lk">🔒</span></div>` : ch("where", ["anywhere", "trail"])}
+    ${!together() && d.where === "trail" ? `<div class="route">${stops.map((s, i) => `<span class="stop"><b>${i + 1}</b>${s}</span>`).join("")}</div>` : ""}
     <div class="summary"><img src="${V(d.vessel)}" alt=""><dl>
       <div><dt>${t("sumTo")}</dt><dd>${toName()}</dd></div>
       <div><dt>${t("sumFrom")}</dt><dd>${together() ? t("youAnd", d.invited.size) : t("you")}</dd></div>
       <div><dt>${t("sumWhen")}</dt><dd>${dates[d.opens]}</dd></div>
-      <div><dt>${t("sumWhere")}</dt><dd>${t(d.where)}</dd></div></dl></div>`;
+      <div><dt>${t("sumWhere")}</dt><dd>${together() ? t("anywhere") : t(d.where)}</dd></div></dl></div>`;
 }
 function sheetHtml() {
   if (!S.sheet) return "";
@@ -454,9 +498,9 @@ function sheetHtml() {
 }
 function finishCreate() {
   const d = S.d;
-  if (!d.together) { S.sealing = { vessel: d.vessel, all: false, who: toName(), date: dates[d.opens], writers: ["me"] }; S.caps.push({ id: "new" + Date.now(), vessel: d.vessel, state: "time", days: 365, where: d.where, sealed: "2026/12/5", from: ["me"], to: [d.to] }); go("seal"); return; }
+  if (!d.together) { S.sealing = { vessel: d.vessel, letterTo: toName(), who: d.to === "future" ? t("self") : toName(), date: dates[d.opens], add: { id: "new" + Date.now(), vessel: d.vessel, state: "time", days: 365, where: d.where, sealed: "2026/12/5", from: ["me"], to: [d.to] } }; go("seal"); return; }
   const from = ["me", ...d.invited];
-  const c = { id: "new" + Date.now(), vessel: d.vessel, state: "writing", where: d.where, sealed: "", opens: dates[d.opens], closes: d.writeBy === "d3" ? 3 : d.writeBy === "w1" ? 7 : 14, from, to: d.to === "all" ? "all" : [d.to], wrote: new Set(d.text.trim() ? ["me"] : []), organizer: "me" };
+  const c = { id: "new" + Date.now(), name: d.name.trim(), vessel: d.vessel, state: "writing", where: "anywhere", sealed: "", opens: dates[d.opens], due: dates[d.writeBy].slice(5), closes: d.writeBy === "d3" ? 3 : d.writeBy === "w1" ? 7 : 14, from, to: d.to === "all" ? "all" : [d.to], wrote: new Set(d.text.trim() ? ["me"] : []), organizer: "me" };
   S.caps.push(c); go("room", { room: c.id, tab: "sent", justWrote: !!d.text.trim() }); toast(t("invitesSent", d.invited.size));
 }
 
@@ -468,17 +512,17 @@ function roomView() {
   return `<div class="ctop"><button class="round" data-go="home" aria-label="${t("back")}">‹</button><h1>${t("roomTitle")}</h1><span style="width:40px"></span></div>
   <div class="scroll">
     <div class="hero"><img class="v" src="${V(c.vessel)}" alt=""><div style="display:grid;gap:4px">
-      <div class="t">${title}${c.to === "all" ? "" : `<img class="ava" style="width:30px;height:30px" src="${pic(c.to[0])}" alt="">`}</div>
-      <div class="meta">${t("opens", c.opens)} · ${c.where === "trail" ? t("trail") : t("anywhere")}</div>
-      <div class="meta">${t("closesIn", c.closes)}</div></div></div>
+      <div class="room-name">${esc(capName(c))}</div>
+      <div class="t" style="font-size:15px">${title}${c.to === "all" ? "" : `<img class="ava" style="width:26px;height:26px" src="${pic(c.to[0])}" alt="">`}</div>
+      <div class="meta">${t("opens", c.opens)} · ${t("anywhere")}</div>
+      <div class="meta" style="color:var(--wax);font-weight:700;display:flex;gap:4px;align-items:center">${HOURGLASS}${t("due", c.due)}</div></div></div>
     <div class="note"><span class="lock"><span class="pill">🔒 ${t("private")}</span></span><span>${t("privateNoteTogether")}</span></div>
     <div class="count">${t("wrote", n, c.from.length)}</div>
     <div class="meter"><i style="width:${n / c.from.length * 100}%"></i></div>
     <div class="people">${c.from.map(id => { const w = c.wrote.has(id); return `<div class="person ${w ? "" : "wait"} ${id === "me" ? "me" : ""}"><div class="p"><img class="pic" src="${pic(id)}" alt="">${w ? tick(`tk ${id === "me" && S.justWrote ? "pop" : ""}`) : ""}${c.organizer === id ? `<span class="org">${t("organizer")}</span>` : ""}</div><span>${nm(id)}</span></div>`; }).join("")}</div>
     <button class="btn ${mine ? "ghost" : "primary"}" data-go="write">${mine ? t("editMine") : t("writeMine")}</button>
     <div style="display:flex;gap:10px"><button class="btn ghost" data-sheet="invite">${t("invite")}</button>${canSeal ? `<button class="btn wax" data-confirm>${t("sealNow")}</button>` : ""}</div>
-    ${S.confirm ? `<div class="confirm"><div>${t("sealConfirm", c.from.length - n)}</div><div style="display:flex;gap:10px"><button class="btn ghost" data-unconfirm>${t("cancel")}</button><button class="btn wax" data-sealroom>${t("sealYes")}</button></div></div>` : ""}
-  </div>${S.sheet === "invite" ? `<div class="shade" data-close></div><div class="sheet"><div class="grab"></div><h3>${t("invite")}</h3><div class="label" style="margin:4px 4px 0">${t("inviteCode")}</div><div class="code">K7Q 2FD</div><button class="btn ghost" data-toast="copied">${t("share")}</button></div>` : ""}`;
+  </div>${S.confirm ? `<div class="shade" data-unconfirm></div><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt">${t("sealTitle")}</h3>${stack(c.from.filter(x => !c.wrote.has(x)), 6, 34).replace('class="stack"', 'class="stack" style="justify-self:center;--s:34px"')}<p>${t("sealConfirm", c.from.length - n)}</p><div class="row2"><button class="btn ghost" data-unconfirm>${t("cancel")}</button><button class="btn wax" data-sealroom>${t("sealYes")}</button></div></div>` : ""}${S.sheet === "invite" ? `<div class="shade" data-close></div><div class="sheet"><div class="grab"></div><h3>${t("invite")}</h3><div class="label" style="margin:4px 4px 0">${t("inviteCode")}</div><div class="code">K7Q 2FD</div><button class="btn ghost" data-toast="copied">${t("share")}</button></div>` : ""}`;
 }
 function writeView() {
   const c = cap(S.room);
@@ -502,11 +546,40 @@ function joinView() {
 
 /* ---------- Seal, open, pages ---------- */
 function sealView() {
-  const s = S.sealing;
-  return `<div class="ceremony"><div><img class="v" src="${V(s.vessel)}" alt=""><br>${sealSvg("drop")}</div>
-    <h2>${t("sealed")}</h2><div class="muted" style="max-width:290px">${s.all ? t("sealedAll", s.date) : t("sealedOne", s.date, s.who)}</div>
-    ${s.writers.length > 1 ? stack(s.writers, 8, 32) : ""}
-    <button class="btn primary" style="width:260px" data-go="home">${t("done")}</button></div>`;
+  const z = S.sealing;
+  return `<div class="cer"><h2>${t("sealSend")}</h2>
+    <div class="letter" id="letter"><div class="to">${esc(z.letterTo)}</div><div class="ln"><i></i><i></i><i></i></div><div class="target" id="target"><img src="${ART}seal-wax.webp" alt=""></div></div>
+    <div class="vessel"><img src="${V(z.vessel)}" alt=""></div>
+    <div class="chevs" id="chevs"><i></i><i></i><i></i></div>
+    <img class="waxseal" id="wax" src="${ART}seal-wax.webp" alt="${t("drag")}" draggable="false" tabindex="0" role="button">
+    <div class="drag" id="dragtext">${t("drag")}</div></div>`;
+}
+function sealedView() {
+  const z = S.sealing;
+  return `<div class="sealedv"><img class="scene" src="${ART}scenes/scene-sealed.webp" alt=""><h2>${t("sealed")}</h2><div class="muted" style="max-width:300px;font-size:14.5px">${t("sealedBody", z.date, z.who)}</div><button class="btn primary" style="width:260px" data-go="home">${t("done")}</button></div>`;
+}
+function bindSeal() {
+  const wax = document.getElementById("wax"), target = document.getElementById("target"), letter = document.getElementById("letter");
+  let sx = 0, sy = 0, dragging = false;
+  const stamp = () => {
+    wax.remove(); document.getElementById("chevs").remove(); document.getElementById("dragtext").textContent = t("sending");
+    target.outerHTML = `<img class="stamped" src="${ART}seal-wax.webp" alt="">`;
+    setTimeout(() => letter.classList.add("drop"), 450);
+    setTimeout(() => { if (S.sealing.add) S.caps.push(S.sealing.add); go("sealed"); }, 1500);
+  };
+  const near = () => { const a = wax.getBoundingClientRect(), b = target.getBoundingClientRect(); return Math.hypot(a.x + a.width / 2 - b.x - b.width / 2, a.y + a.height / 2 - b.y - b.height / 2) < 60; };
+  wax.addEventListener("pointerdown", e => { dragging = true; sx = e.clientX; sy = e.clientY; wax.setPointerCapture(e.pointerId); wax.style.transition = "none"; });
+  wax.addEventListener("pointermove", e => { if (dragging) wax.style.transform = `translate(${e.clientX - sx}px, ${e.clientY - sy}px) scale(1.06)`; });
+  wax.addEventListener("pointerup", e => {
+    if (!dragging) return; dragging = false;
+    if (Math.hypot(e.clientX - sx, e.clientY - sy) < 6) { // a tap glides the seal up for you
+      const a = wax.getBoundingClientRect(), b = target.getBoundingClientRect();
+      wax.style.transition = "transform .6s cubic-bezier(.4,0,.2,1)"; wax.style.transform = `translate(${b.x + b.width / 2 - a.x - a.width / 2}px, ${b.y + b.height / 2 - a.y - a.height / 2}px) scale(.88)`;
+      setTimeout(stamp, 620); return;
+    }
+    if (near()) stamp(); else { wax.style.transition = "transform .35s cubic-bezier(.3,1.5,.5,1)"; wax.style.transform = ""; }
+  });
+  wax.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") stamp(); });
 }
 function openView() {
   const c = cap(S.room);
@@ -532,12 +605,13 @@ function pagesView() {
 function demoBar() {
   return `<div class="demo"><b>${t("demo")}</b>${[["home", "jHome"], ["create", "jCreate"], ["room", "jRoom"], ["join", "jJoin"], ["open", "jOpen"]].map(([v, k]) => `<button data-jump="${v}">${t(k)}</button>`).join("")}<button data-lang>${lang === "zh" ? "EN" : "中文"}</button></div>`;
 }
-const VIEWS = { home: homeView, create: createView, room: roomView, write: writeView, join: joinView, seal: sealView, open: openView, pages: pagesView };
+const VIEWS = { home: homeView, create: createView, room: roomView, write: writeView, join: joinView, seal: sealView, sealed: sealedView, open: openView, pages: pagesView };
 function render() {
   const sx = document.getElementById("cards")?.scrollLeft;
   app.innerHTML = demoBar() + `<div class="view" data-v="${S.view}">${VIEWS[S.view]()}</div>` + (S.toast ? `<div class="toast">${esc(S.toast)}</div>` : "");
   if (S.view === "home") { const el = document.getElementById("cards"); if (sx && S.keepScroll) el.scrollLeft = sx; bindCards(); }
   if (S.view === "open") bindHold();
+  if (S.view === "seal") bindSeal();
   S.justWrote = false; S.keepScroll = false;
 }
 function bindHold() {
@@ -552,10 +626,11 @@ function bindHold() {
 app.addEventListener("input", e => {
   if (e.target.id === "text") S.d.text = e.target.value;
   if (e.target.id === "hint") S.d.hint = e.target.value;
+  if (e.target.id === "name") { S.d.name = e.target.value; const en = document.getElementById("envname"); if (en) { en.textContent = e.target.value; en.hidden = !e.target.value.trim(); } }
   if (e.target.id === "mine") cap(S.room).mine = e.target.value;
 });
 app.addEventListener("click", e => {
-  const b = e.target.closest("button,[data-close]"); if (!b) return; const d = b.dataset;
+  const b = e.target.closest("button,[data-close],[data-unconfirm]"); if (!b) return; const d = b.dataset;
   if ("lang" in d) { lang = lang === "zh" ? "en" : "zh"; history.replaceState(null, "", lang === "en" ? "#en" : location.pathname); render(); return; }
   if (d.jump) {
     if (d.jump === "create") { S.d = newDraft(); S.step = 1; }
@@ -578,29 +653,29 @@ app.addEventListener("click", e => {
   if (d.to) {
     S.d.to = d.to;
     // Choosing "All of us" means writing together; choosing a friend removes them from the writers.
-    if (d.to === "all") S.d.together = true;
+    if (d.to === "all") { S.d.together = true; S.d.where = "anywhere"; }
     if (d.to !== "all" && d.to !== "future") S.d.invited.delete(d.to);
     S.sheet = null; render(); return;
   }
-  if (d.together) { S.d.together = d.together === "true"; if (!S.d.together && S.d.to === "all") S.d.to = "future"; S.sheet = null; render(); return; }
+  if (d.together) { S.d.together = d.together === "true"; if (S.d.together) S.d.where = "anywhere"; if (!S.d.together && S.d.to === "all") S.d.to = "future"; S.sheet = null; render(); return; }
   if (d.invite) { const s = S.d.invited; s.has(d.invite) ? s.delete(d.invite) : s.add(d.invite); render(); return; }
   if (d.toast) { toast(t(d.toast)); return; }
   if (d.vessel) { S.d.vessel = d.vessel; render(); return; }
   if (d.set) { S.d[d.set] = d.val; render(); return; }
-  if ("next" in d) { S.step++; render(); return; }
+  if ("next" in d) { if (S.step === 1 && together() && !S.d.name.trim()) { toast(t("needName")); document.getElementById("name")?.focus(); return; } S.step++; render(); return; }
   if ("prev" in d) { if (S.step > 1) { S.step--; render(); } else go("home"); return; }
   if (d.step) { S.step = Number(d.step); render(); return; }
   if ("finish" in d) { finishCreate(); return; }
   if ("confirm" in d) { S.confirm = true; render(); return; }
   if ("unconfirm" in d) { S.confirm = false; render(); return; }
   if ("sealroom" in d) {
-    const c = cap(S.room); c.state = "time"; c.days = 365; c.sealed = "2026/12/5";
-    S.sealing = { vessel: c.vessel, all: c.to === "all", who: c.to === "all" ? "" : nm(c.to[0]), date: c.opens, writers: c.from.filter(x => c.wrote.has(x)) };
+    const c = cap(S.room); S.sealing = null; c.state = "time"; c.days = 365; c.sealed = "2026/12/5";
+    S.sealing = { vessel: c.vessel, letterTo: capName(c), who: c.to === "all" ? t("allOfUs") : nm(c.to[0]), date: c.opens };
     go("seal"); return;
   }
   if ("save" in d) { const c = cap(S.room); if (!(c.mine || "").trim()) { document.getElementById("mine").focus(); return; } c.wrote.add("me"); go("room", { justWrote: true }); toast(t("saved")); return; }
   if ("join" in d) {
-    if (!cap("ben")) S.caps.push({ id: "ben", vessel: "suitcase", state: "writing", where: "trail", sealed: "", opens: "2027/8/1", closes: 5, from: ["kiki", "mia", "jay", "tina", "me"], to: ["ben"], wrote: new Set(["kiki", "mia"]), organizer: "kiki" });
+    if (!cap("ben")) S.caps.push({ id: "ben", name: "Ben 的送別 · Farewell, Ben", vessel: "suitcase", state: "writing", where: "anywhere", sealed: "", opens: "2027/8/1", closes: 5, due: "12/10", from: ["kiki", "mia", "jay", "tina", "me"], to: ["ben"], wrote: new Set(["kiki", "mia"]), organizer: "kiki" });
     go("write", { room: "ben" }); return;
   }
   if (d.page) { S.page += Number(d.page); render(); return; }
