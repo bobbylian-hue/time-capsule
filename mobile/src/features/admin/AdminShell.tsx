@@ -18,12 +18,14 @@ import { C, radii, sans, serif, spacing } from "../../theme";
 import { useAdminText } from "./strings";
 import { useHuntLoopText } from "./huntLoopStrings";
 import { AButton, Loading, Pill, useWide } from "./ui";
+import { MAP_BUILDER_R6 } from "../../services/adminWatch";
+import { useWatchText } from "./watchStrings";
 
 type Ctx = { role: AdminRole; cities: Region[]; refresh: () => void };
 const AdminContext = createContext<Ctx>({ role: "viewer", cities: [], refresh: () => {} });
 export const useAdmin = () => useContext(AdminContext);
 
-type Tab = { href: string; key: "overview" | "capsules" | "hunts" | "queue" | "activity" | "members"; icon: IconName };
+type Tab = { href: string; key: "questions" | "overview" | "capsules" | "hunts" | "queue" | "activity" | "members"; icon: IconName };
 const TABS: Tab[] = [
   { href: "/admin", key: "overview", icon: "map" },
   { href: "/admin/capsules", key: "capsules", icon: "album" },
@@ -36,7 +38,8 @@ const TABS: Tab[] = [
 function useNavLabel() {
   const a = useAdminText();
   const h = useHuntLoopText();
-  return (key: Tab["key"]) => key === "hunts" ? h.nav : a.nav[key];
+  const w = useWatchText();
+  return (key: Tab["key"]) => key === "questions" ? w.questions : key === "hunts" ? h.nav : a.nav[key];
 }
 // Waypost levels sit under Capsules, where the spin reward used to be.
 const isOn = (path: string, href: string) => href === "/admin" ? path === "/admin" || path.startsWith("/admin/city")
@@ -86,7 +89,10 @@ function Message({ title, note }: { title: string; note?: string }) {
 function Frame({ children }: { children: React.ReactNode }) {
   const wide = useWide();
   const { role } = useAdmin();
-  const tabs = TABS.filter((t) => (t.key !== "members" || can(role, "members")) && (t.key !== "hunts" || ADMIN_HUNT_LOOP));
+  const ordered: Tab[] = MAP_BUILDER_R6
+    ? [TABS[0], { href: "/admin/questions", key: "questions", icon: "question" }, TABS[2], TABS[1], TABS[3], TABS[5], TABS[4]]
+    : TABS;
+  const tabs = ordered.filter((t) => (t.key !== "members" || can(role, "members")) && (t.key !== "hunts" || ADMIN_HUNT_LOOP));
   return <SafeAreaView style={{ flex: 1, backgroundColor: C.paper }}>
     {ADMIN_SAMPLE && <SampleBanner />}
     {wide
