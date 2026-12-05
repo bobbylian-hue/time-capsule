@@ -2,7 +2,7 @@ CE1 Macau correction (2026-11-20): PR #166 merged as `1ef5d61` after CI 44426566
 
 # Task board
 
-Map Builder R6 — draft for Claude’s review on top of released R5. [Implementation and review](review/map-builder-r6.md). The migration is held and the production switch is off.
+Map Builder R6 — live in owner build `4692e45`, migration `20261204012506`, production switch on. [Production acceptance](review/map-builder-r6.md#production-release--2026-12-05) passed for the three roles, Questions and city-map question creation. All 57 cleanup checks returned zero.
 
 Hunt editor and Beijing card — [#266](https://github.com/royai202600-cyber/time-capsule/pull/266) and [#264](https://github.com/royai202600-cyber/time-capsule/pull/264) shipped together in `b941c5e`. The editor waits for a future end before autosaving an unlocked hunt and Beijing shows its three Known-for vessels. Both passed at 375 px in Traditional Chinese and English. The disposable account and hunts were removed, with zero rows across 145 reference checks.
 
