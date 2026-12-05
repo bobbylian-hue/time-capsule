@@ -26,6 +26,7 @@ import { QuestGlyph } from "./QuestGlyph";
 import { useHuntText } from "./strings";
 import { useQuestText } from "../quests/strings";
 import { HUNT_QUESTS } from "../../services/cityHuntQuests";
+import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import type { QuestKind } from "../../services/quests";
 import type { PrivateHuntQuestType } from "../../services/questTypes";
 import { useOrganizerText, type OrganizerText } from "./organizerStrings";
@@ -196,7 +197,7 @@ export default function HuntEditScreen() {
       } : undefined,
       key: w.id ?? String(w.ordinal),
       label: w.name || o.newQuest,
-      sub: [typeName(w.quest_type) + ((w.quest_type === "restore" || w.quest_type === "catch") && w.catch_count ? ` × ${w.catch_count}` : ""), hasQr && o.viewQuestQr].filter(Boolean).join(" · "),
+      sub: [typeName(w.quest_type) + ((w.quest_type === "restore" || (w.quest_type === "catch" && !QUEST_DUNGEON)) && w.catch_count ? ` × ${w.catch_count}` : ""), hasQr && o.viewQuestQr].filter(Boolean).join(" · "),
       right: h.pointsShort(w.points),
       glyph: <QuestGlyph type={w.quest_type} size={15} color={C.blue} />,
       onPress: locked ? (hasQr ? () => setQrQuest(w) : undefined) : () => setEditing(w),

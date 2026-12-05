@@ -1,7 +1,8 @@
 // What a quest pin shows (docs/design/hunt-loop.md, "The map has two kinds of thing"): the same faceted pin
 // everywhere, its picture saying what the quest does and its colour who made it (blue us, brass a person,
 // plum once done). Older private-hunt kinds borrow the picture of the type they became.
-import { questPinFrames, questTypePictures } from "../../art/manifest";
+import { questDungeonPicture, questPinFrames, questTypePictures } from "../../art/manifest";
+import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import type { PrivateHuntQuestType } from "../../services/questTypes";
 import type { QuestKind } from "../../services/quests";
 import { assetUri } from "../journey/live/types";
@@ -15,7 +16,7 @@ export const questKindOf = (type: AnyQuestType): QuestKind =>
 export const questPicture = (type: AnyQuestType) => questTypePictures[questKindOf(type)];
 /** The pin's picture and frame as URLs the map page can load. */
 export const questPinArt = (type: AnyQuestType, color: "blue" | "brass", done: boolean) => ({
-  photo: assetUri(questPicture(type)),
+  photo: assetUri(type === "catch" && QUEST_DUNGEON ? questDungeonPicture : questPicture(type)),
   frame: assetUri(questPinFrames[done ? "plum" : color]),
 });
 

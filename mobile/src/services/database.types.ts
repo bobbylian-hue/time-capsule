@@ -2231,6 +2231,8 @@ export type Database = {
         Returns: undefined
       }
       public_capsule_return: { Args: { p_id: string }; Returns: undefined }
+      quest_dungeon_finish: { Args: { payload: Json }; Returns: Json }
+      quest_dungeon_start: { Args: { payload: Json }; Returns: Json }
       rack_leave: {
         Args: {
           accuracy: number

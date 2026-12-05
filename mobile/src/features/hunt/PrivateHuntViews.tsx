@@ -11,6 +11,7 @@ import { useReducedMotion } from "../../useReducedMotion";
 import { distanceText } from "../publicCapsule/strings";
 import { GAME_ACTION_RADIUS_M } from "../../services/game";
 import { clockText } from "../../services/huntClock";
+import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import {
   cleanCode, collectAnywhere, doneCount, guideStage, inOrder, locked, totalPoints, waitLeft,
   type LeaderRow, type PrivateHuntQuestType, type PrivateHunt, type Quest,
@@ -145,7 +146,6 @@ export function PrivateHuntCard({ hunt, busy, onShowOnMap, onCollect, onOpenQues
     </View>} />;
 }
 
-/** A hunt's quests as checklist rows; a catch quest shows how many are caught so far. */
 /** A quest type's name: the older private kinds keep theirs, the five shared types use the quest card's. */
 export function useQuestTypeName() {
   const t = useHuntText();
@@ -156,7 +156,7 @@ export function useQuestTypeName() {
 function privateTasks(hunt: PrivateHunt, t: HuntText, typeName: (type: Quest["quest_type"]) => string, onPress?: (w: Quest) => void): TaskRow[] {
   return inOrder(hunt).map((w) => {
     const shut = locked(hunt, w);
-    const catching = (w.quest_type === "restore" || w.quest_type === "catch") && !w.done_at && !!w.catch_count;
+    const catching = (w.quest_type === "restore" || (w.quest_type === "catch" && !QUEST_DUNGEON)) && !w.done_at && !!w.catch_count;
     const kind = typeName(w.quest_type);
     const progress = catching ? ` · ${t.caught(w.caught_count ?? 0, w.catch_count!)}` : "";
     return {

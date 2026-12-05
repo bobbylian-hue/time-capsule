@@ -2276,6 +2276,7 @@ export const questTypePictures = {
   catch: require('../../../public/art/quest-types/quest-type-catch.webp'),
   landmark: require('../../../public/art/quest-types/quest-type-landmark.webp'),
 };
+export const questDungeonPicture = require('../../../public/art/quest-types/quest-type-dungeon.webp');
 export const questPinFrames = {
   blue: require('../../../public/art/quest-pins/quest-pin-blue.webp'),
   brass: require('../../../public/art/quest-pins/quest-pin-brass.webp'),
