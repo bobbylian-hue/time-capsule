@@ -39,6 +39,12 @@ import { openingCoordinates, useForegroundLocation } from '../journey/location';
 import { RouteError, routes, ROUTES_BACKEND, stopForSend, stopProblems, type RouteStop } from '../../services/routes';
 import { useQuestText } from '../quests/strings';
 import { RouteBuilder } from './RouteBuilder';
+import { DEADLINES, deadlineDate, GROUP_CAPSULES, GROUP_LIMITS, GroupError, groups, type Deadline, type GroupCapsule, type GroupPage, type GroupPerson } from '../../services/groupCapsules';
+import { pickName, useTogetherText } from '../together/strings';
+import { AvatarStack, WaxTick } from '../together/parts';
+
+// A group capsule (一起寫) addressed to everyone who writes (docs/design/group-capsules.md).
+const ALL = 'all';
 
 type Quick = 'd1' | 'w1' | 'm1' | 'm6' | 'y1' | 'y5' | 'custom' | 'dev';
 // The blocks a capsule can hold. Today's backend keeps one of each, and text or handwriting (docs/design/create-v2.md).
@@ -60,7 +66,12 @@ const label = { fontFamily: sans, color: C.ink } as const;
 export default function CreateScreen() {
   const { t, language } = useLanguage();
   const { session, profile, loading: authLoading } = useAuth();
-  const params = useLocalSearchParams<{ to?: string; recipient?: string; kind?: string; waypost?: string; waypostZh?: string; waypostEn?: string }>();
+  const params = useLocalSearchParams<{ to?: string; recipient?: string; kind?: string; waypost?: string; waypostZh?: string; waypostEn?: string; page?: string; seal?: string }>();
+  const g = useTogetherText();
+  // Group capsules reuse this screen: ?page=<id> writes my page (step 2 only), ?seal=<id> runs the same seal ceremony.
+  const pageFor = GROUP_CAPSULES ? params.page : undefined, sealFor = GROUP_CAPSULES ? params.seal : undefined;
+  const [group, setGroup] = useState<GroupCapsule | null>(null);
+  const [together, setTogether] = useState(false), [groupName, setGroupName] = useState(''), [invitees, setInvitees] = useState<string[]>([]), [deadline, setDeadline] = useState<Deadline>('w1');
   const rk = useRackText();
   const p = usePredictionText();
   const cp = useCopiesText();
@@ -76,6 +87,7 @@ export default function CreateScreen() {
   const [stepIndex, setStepIndex] = useState(1), [recipient, setRecipient] = useState<string | null>(((params.to ?? params.recipient) === 'future' ? session?.user.id : (params.to ?? params.recipient)) ?? session?.user.id ?? null);
   const [message, setMessage] = useState(''), [hint, setHint] = useState(''), [drawingData, setDrawingData] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null), [photoChoices, setPhotoChoices] = useState(false), [voice, setVoice] = useState<VoiceClip | null>(null);
+  const [savedPage, setSavedPage] = useState<GroupPage | null>(null);
   const voicePath = useRef<{ uri: string; path: string } | null>(null);
   const [vessel, setVessel] = useState<VesselKind | null>(null);
   const hasText = blocks.includes('text'), hasHand = blocks.includes('hand');
@@ -89,8 +101,8 @@ export default function CreateScreen() {
   // Where: anywhere, or a route of quests (hunt loop, section 4). A one-place capsule is a one-stop route.
   const [placeMode, setPlaceMode] = useState<'anywhere' | 'route'>('anywhere'), [stops, setStops] = useState<RouteStop[]>([]), q = useQuestText();
   const location = useForegroundLocation(placeMode === 'route');
-  const [sheet, setSheet] = useState<'to' | 'when' | 'where' | 'lock' | null>(null), [vesselQuery, setVesselQuery] = useState(''), [vesselCat, setVesselCat] = useState<'all' | VesselCategory>('all');
-  const [error, setError] = useState(''), [busy, setBusy] = useState(false), [phase, setPhase] = useState<'steps' | 'seal' | 'sealed'>('steps'), [sealedAt, setSealedAt] = useState<Date | null>(null), [stamped, setStamped] = useState(false);
+  const [sheet, setSheet] = useState<'to' | 'when' | 'where' | 'lock' | 'writers' | null>(null), [vesselQuery, setVesselQuery] = useState(''), [vesselCat, setVesselCat] = useState<'all' | VesselCategory>('all');
+  const [error, setError] = useState(''), [busy, setBusy] = useState(false), [phase, setPhase] = useState<'steps' | 'seal' | 'sealed'>(sealFor ? 'seal' : 'steps'), [sealedAt, setSealedAt] = useState<Date | null>(null), [stamped, setStamped] = useState(false);
   const drawing = useRef<DrawingHandle>(null);
   const drawingStrokes = useRef<DrawingStrokes>([]);
   const sentOnce = useRef(false);
@@ -155,6 +167,29 @@ export default function CreateScreen() {
   const copiesFor = (v: { id: string; price_mop: number }) => copiesOf(v, owned.data);
   const sendable = (v: { id: string; price_mop: number }) => !COPIES || canSend(copiesFor(v));
   const recipientRow = friends.data?.find(f => f.friend_id === recipient);
+  const me: GroupPerson = { id, name: profile?.name ?? '', avatar: (profile?.avatar as Record<string, unknown>) ?? null };
+  const toAll = together && recipient === ALL;
+  const personOf = (f: any): GroupPerson => ({ id: f.friend_id, name: f.profiles?.name ?? '', avatar: f.profiles?.avatar ?? null });
+  // Sealing a group capsule or writing my page: load it once, and refill my page when editing.
+  useEffect(() => {
+    const groupId = sealFor ?? pageFor;
+    if (!groupId || !id) return;
+    groups.get(groupId, me).then(found => { setGroup(found); setVessel(found.vessel as VesselKind); }).catch(e => setError(g.err[e instanceof GroupError ? e.code : 'unknown']));
+    if (pageFor) groups.myPage(pageFor, me).then(mine => {
+      if (!mine) return;
+      setSavedPage(mine);
+      setMessage(mine.message);
+      setPhoto(mine.photo);
+      const existing: Block[] = [];
+      if (mine.message) existing.push('text');
+      if (mine.drawing) existing.push('hand');
+      if (mine.photo) existing.push('photo');
+      if (mine.voice_path) existing.push('voice');
+      setBlocks(existing);
+    }).catch(() => {});
+  }, [sealFor, pageFor, id]);
+  // 所有人 (everyone) only exists with 一起寫; future me becomes everyone, and back.
+  useEffect(() => { if (!together && recipient === ALL) setRecipient(id); if (together && recipient === id) setRecipient(ALL); }, [together]);
   // A public capsule is an ordinary capsule addressed to whoever passes by: typed only, available after its delay.
   const toPublicCapsule = PUBLIC_CAPSULE_ENABLED && recipient === PUBLIC_CAPSULE_RECIPIENT;
   // Everything left in public is a bottle, so it can't be mistaken for a Corrupted Capsule.
@@ -165,24 +200,26 @@ export default function CreateScreen() {
     wasPublicCapsule.current = toPublicCapsule;
   }, [toPublicCapsule]);
   // Private: To → Message → Vessel → When & where. Public (from the map): Message → When & where.
-  const flow = toPublicCapsule ? [2, 4] : [1, 2, 3, 4];
+  const flow = pageFor ? [2] : toPublicCapsule ? [2, 4] : [1, 2, 3, 4];
   const step = flow[stepIndex - 1] ?? flow[0];
-  const recipientName = toPublicCapsule ? st('toPublicCapsule') : recipient === id ? t('create.self') : ((recipientRow as any)?.profiles?.name ?? '');
-  const openAt = toPublicCapsule ? new Date(Date.now() + driftDays * 86_400_000) : quick === 'custom' ? customDate(dateText) : quickDate(quick);
+  const recipientName = group ? pickName(group.name, language) : toAll ? g.all : toPublicCapsule ? st('toPublicCapsule') : recipient === id ? t('create.self') : ((recipientRow as any)?.profiles?.name ?? '');
+  const openAt = group ? new Date(group.open_at) : toPublicCapsule ? new Date(Date.now() + driftDays * 86_400_000) : quick === 'custom' ? customDate(dateText) : quickDate(quick);
   const formatted = (sealedAt ?? openAt)?.toLocaleDateString(language === 'zh' ? 'zh-Hant' : 'en', { year: 'numeric', month: 'long', day: 'numeric', hour: quick === 'dev' ? 'numeric' : undefined, minute: quick === 'dev' ? '2-digit' : undefined }) ?? dateText;
   const validate = () => {
     if (!recipient) return t('create.needRecipient');
+    if (together && !groupName.trim()) return g.needName;
     if (step >= 2 && predicting && !prediction.trim()) return p('need');
     if (step >= 2 && toPublicCapsule && !message.trim()) return t('create.needMessage');
     if (step >= 4 && toPublicCapsule && !openingCoordinates()) return st('needLocation');
     if (step >= 4 && toPublicCapsule && rackWaypost && lockMode === 'own' && !(lockQuestion.trim() && lockAnswer.trim())) return rk.needQuestion;
     // Text and handwriting can sit together; one of them (or a prediction) must have content.
     const inked = hasHand && (step === 2 ? !!drawing.current?.hasInk() : !!drawingData);
-    if (step >= 2 && !predicting && !(hasText && message.trim()) && !inked) return t('create.needMessage');
+    if (step >= 2 && !predicting && !(hasText && message.trim()) && !inked && !together && !pageFor) return t('create.needMessage');
     if (step >= 3 && !vessel) return t('create.chooseFirst');
     if (step >= 3 && chosenVessel && !canUseVessel(chosenVessel)) return t('create.notOwned');
     if (step >= 3 && chosenVessel && !sendable(chosenVessel)) return cp.noCopies;
     if (step >= 4 && !openAt) return t('create.badDate');
+    if (step >= 4 && together && openAt && new Date(deadlineDate(deadline)) >= openAt) return g.badDeadline;
     if (step >= 4 && !toPublicCapsule && placeMode === 'route' && !stops.length) return q.needRoute;
     if (step >= 4 && !toPublicCapsule && placeMode === 'route') { const bad = stops.flatMap(stopProblems)[0]; if (bad) return q.stopProblem[bad]; }
     return '';
@@ -190,7 +227,7 @@ export default function CreateScreen() {
   const saveDrawingDraft = () => {
     if (drawing.current) drawingStrokes.current = drawing.current.getStrokes();
   };
-  const next = async () => { const issue = validate(); if (issue) { setError(issue); void haptics.warn(); return; } if (step === 2 && hasHand) { saveDrawingDraft(); try { setDrawingData(drawing.current?.hasInk() ? await drawing.current.png() ?? null : null); } catch { setError(t('create.sendError')); return; } } setError(''); Keyboard.dismiss(); void haptics.tap(); if (step === 2 && predicting && !vessel) { const cookie = catalog.data?.find(v => v.id === 'fortune-cookie'); if (cookie && canUseVessel(cookie)) setVessel('fortune-cookie'); } if (stepIndex < flow.length) setStepIndex(stepIndex + 1); else setPhase('seal'); };
+  const next = async () => { const issue = validate(); if (issue) { setError(issue); void haptics.warn(); return; } if (step === 2 && hasHand) { saveDrawingDraft(); try { setDrawingData(drawing.current?.hasInk() ? await drawing.current.png() ?? null : null); } catch { setError(t('create.sendError')); return; } } setError(''); Keyboard.dismiss(); void haptics.tap(); if (step === 2 && predicting && !vessel) { const cookie = catalog.data?.find(v => v.id === 'fortune-cookie'); if (cookie && canUseVessel(cookie)) setVessel('fortune-cookie'); } if (stepIndex < flow.length) setStepIndex(stepIndex + 1); else if (pageFor) void savePage(); else if (together) void startGroup(); else setPhase('seal'); };
   const choosePhoto = async (source: 'camera' | 'library') => {
     setPhotoChoices(false); setError('');
     try {
@@ -220,6 +257,45 @@ export default function CreateScreen() {
       Animated.spring(letter, { toValue: .65, ...motion.spring.soft, restDisplacementThreshold: .05, restSpeedThreshold: 2, useNativeDriver: true }),
       Animated.spring(letter, { toValue: .16, ...motion.spring.soft, restDisplacementThreshold: .05, restSpeedThreshold: 2, useNativeDriver: true }),
     ]).start(dropLetter);
+  };
+  // The page as Create holds it: text, handwriting, photo and voice, like a 1→1 letter.
+  const pageNow = async () => {
+    const ink = hasHand ? (drawing.current?.hasInk() ? await drawing.current.png() : drawingData ?? savedPage?.drawing) : null;
+    const typed = hasText ? message.trim() : '';
+    let voice_path = savedPage?.voice_path ?? null;
+    let voice_ms = savedPage?.voice_ms ?? null;
+    if (voice) {
+      voice_path = voicePath.current?.uri === voice.uri ? voicePath.current.path : await uploadVoice(id, voice);
+      voicePath.current = { uri: voice.uri, path: voice_path };
+      voice_ms = Math.round(voice.durationMs);
+    }
+    if (!typed && !ink && !photo && !voice_path) return null;
+    return { message: typed, drawing: ink ?? null, photo, voice_path, voice_ms };
+  };
+  const startGroup = async () => {
+    if (busy || !vessel || !openAt) return;
+    if (!toAll && !recipientRow) { setError(t('create.needRecipient')); return; }
+    setBusy(true);
+    try {
+      const people = (friends.data ?? []).filter(f => invitees.includes(f.friend_id) && f.friend_id !== recipient).map(personOf);
+      const made = await groups.create({ name: groupName.trim().slice(0, GROUP_LIMITS.name), recipient: toAll ? null : personOf(recipientRow), vessel, open_at: openAt.toISOString(),
+        writes_until: deadlineDate(deadline), invite: people, page: await pageNow(), me });
+      void haptics.success();
+      router.replace({ pathname: '/together/[id]', params: { id: made.id } });
+    } catch (e) { setError(e instanceof GroupError ? g.err[e.code] : t('create.sendError')); void haptics.warn(); }
+    finally { setBusy(false); }
+  };
+  const savePage = async () => {
+    if (busy || !pageFor) return;
+    setBusy(true);
+    try {
+      const mine = await pageNow();
+      if (!mine) { setError(t('create.needMessage')); void haptics.warn(); return; }
+      await groups.writePage(pageFor, me, mine);
+      void haptics.success();
+      goBack();
+    } catch (e) { setError(e instanceof GroupError ? g.err[e.code] : t('create.sendError')); void haptics.warn(); }
+    finally { setBusy(false); }
   };
   const sendRef = useRef<() => void>(() => {});
   const send = async () => {
@@ -260,6 +336,15 @@ export default function CreateScreen() {
         finishAnimation();
         return;
       }
+      if (sealFor) {
+        const sealed = await groups.seal(sealFor, me);
+        sentOnce.current = true;
+        setGroup(sealed); setSealedAt(new Date(sealed.open_at));
+        await contact;
+        setStamped(true);
+        finishAnimation();
+        return;
+      }
       const ink = hasHand ? drawingData : null;
       if (!ink && !(hasText && message.trim()) && !predicting) throw new Error('empty drawing');
       // Upload once per recording; a retried send reuses the same pending path.
@@ -286,7 +371,8 @@ export default function CreateScreen() {
       wax.stopAnimation(); waxScale.stopAnimation();
       const msg = String((e as any)?.message ?? e).toLowerCase(), code = String((e as any)?.hint ?? '');
       const routeCode = placeMode === 'route' ? ['bad_rule', 'rejected', 'no_answer', 'blocked_words'].find(c => msg.includes(c) || code === c) : undefined;
-      if (e instanceof RackError) setError(rk.err[e.code]);
+      if (e instanceof GroupError) setError(g.err[e.code]);
+      else if (e instanceof RackError) setError(rk.err[e.code]);
       else if (routeCode) setError(q.sendErrors[routeCode]);
       else if (e instanceof PublicCapsuleError) setError(e.code === 'rejected' ? st('errRejected') : e.code === 'no_spot' ? st('errNoSpot') : t('create.sendError'));
       else setError(code === 'no_copies' || msg.includes('no_copies') ? cp.noCopies : code === 'not_owned' || msg.includes('not owned') ? t('create.notOwned') : code === 'brand_place' || msg.includes('brand vessel') ? t('create.brandRefusal') : msg.includes('not a friend') ? t('create.friendRefusal') : msg.includes('open time must be in the future') ? t('create.badDate') : msg.includes('voice') ? t('voice.uploadError') : t('create.sendError'));
@@ -391,25 +477,26 @@ export default function CreateScreen() {
       {!stamped && <View style={{ position: 'absolute', zIndex: 10, elevation: 10, top: 448, left: 0, right: 0, alignItems: 'center' }}>{Platform.OS === 'web' ? waxControl : <GestureDetector gesture={sealPanGesture}>{waxControl}</GestureDetector>}</View>}
       <Text style={{ position: 'absolute', top: 534, left: 0, right: 0, textAlign: 'center', fontFamily: sans, color: C.muted }}>{busy || sentOnce.current ? t('create.sending') : t('create.drag')}</Text>
     </View>
-    <Toast message={error} /><Button title={t('create.back')} onPress={() => { setPhase('steps'); setError(''); }} disabled={busy || sentOnce.current} />
+    <Toast message={error} /><Button title={t('create.back')} onPress={() => { if (sealFor) goBack(); else setPhase('steps'); setError(''); }} disabled={busy || sentOnce.current} />
   </Screen>;
-  if (phase === 'sealed') return <Screen><View style={{ flex: 1, minHeight: 570, alignItems: 'center', justifyContent: 'center', gap: 18 }}><Image source={toPublicCapsule ? scenes.publicCapsuleSealed : scenes.sealed} style={{ width: '100%', height: 220 }} resizeMode="contain" /><Heading>{t('create.sealed')}</Heading><Body>{rackWaypost && publicCapsuleResult ? rk.sealed(rackName, shortDate(publicCapsuleResult.available_at, language)) : toPublicCapsule && publicCapsuleResult ? st('publicCapsuleSealed', language === 'zh' ? publicCapsuleResult.spot_zh : publicCapsuleResult.spot_en, shortDate(publicCapsuleResult.available_at, language)) : predicting ? p('sealedBody', formatted, recipientName) : t('create.sealedBody', formatted, recipientName, '')}</Body><Button title={t('create.done')} onPress={() => router.replace({ pathname: '/', params: { tab: 'sent' } })} /></View></Screen>;
+  if (phase === 'sealed') return <Screen><View style={{ flex: 1, minHeight: 570, alignItems: 'center', justifyContent: 'center', gap: 18 }}><Image source={toPublicCapsule ? scenes.publicCapsuleSealed : scenes.sealed} style={{ width: '100%', height: 220 }} resizeMode="contain" /><Heading>{t('create.sealed')}</Heading><Body>{rackWaypost && publicCapsuleResult ? rk.sealed(rackName, shortDate(publicCapsuleResult.available_at, language)) : toPublicCapsule && publicCapsuleResult ? st('publicCapsuleSealed', language === 'zh' ? publicCapsuleResult.spot_zh : publicCapsuleResult.spot_en, shortDate(publicCapsuleResult.available_at, language)) : predicting ? p('sealedBody', formatted, recipientName) : group ? t('create.sealedBody', formatted, group.recipient ? pickName(group.recipient.name, language) : g.everyone, '') : t('create.sealedBody', formatted, recipientName, '')}</Body><Button title={t('create.done')} onPress={() => router.replace(group ? { pathname: '/capsules', params: { tab: 'sent' } } : { pathname: '/', params: { tab: 'sent' } })} /></View></Screen>;
   const last = stepIndex === flow.length;
   const goTo = (n: number) => { saveDrawingDraft(); Keyboard.dismiss(); setStepIndex(n); setError(''); void haptics.tap(); };
-  const blockOff = (b: Block) => blocks.includes(b) || (toPublicCapsule && b !== 'text') || (b === 'voice' && !VOICE_ENABLED) || (b === 'predict' && !PREDICTION_ENABLED);
+  const blockOff = (b: Block) => blocks.includes(b) || (toPublicCapsule && b !== 'text') || ((together || !!pageFor) && b === 'predict') || (b === 'voice' && !VOICE_ENABLED) || (b === 'predict' && !PREDICTION_ENABLED);
   const addBlock = (b: Block) => { if (blockOff(b)) return; setBlocks([...blocks, b]); setError(''); void haptics.tick(); if (b === 'photo') setPhotoChoices(true); };
   const removeBlock = (b: Block) => {
     setBlocks(blocks.filter(x => x !== b)); void haptics.tap();
     if (b === 'text') setMessage('');
-    if (b === 'hand') { drawing.current?.clear(); drawingStrokes.current = []; setDrawingData(null); }
+    if (b === 'hand') { drawing.current?.clear(); drawingStrokes.current = []; setDrawingData(null); setSavedPage(old => old && ({ ...old, drawing: null })); }
     if (b === 'photo') { setPhoto(null); setPhotoChoices(false); }
-    if (b === 'voice') setVoice(null);
+    if (b === 'voice') { setVoice(null); setSavedPage(old => old && ({ ...old, voice_path: null, voice_ms: null })); }
     if (b === 'predict') setPrediction('');
   };
   const quickList: Quick[] = toPublicCapsule ? PUBLIC_CAPSULE_QUICK : ['d1', 'm1', 'm6', 'y1', 'y5', 'custom', ...(__DEV__ ? ['dev' as Quick] : [])];
   const quickLabel = (q: Quick) => t(q === 'd1' || q === 'w1' ? `create2.${q}` : `create.${q}`);
   const dateLabel = (d: Date | null) => d?.toLocaleDateString(language === 'zh' ? 'zh-Hant' : 'en', { year: 'numeric', month: 'long', day: 'numeric' }) ?? '';
   const friendName = (f: any) => f?.profiles?.name ?? '';
+  const invitedPeople = (friends.data ?? []).filter(f => invitees.includes(f.friend_id) && f.friend_id !== recipient).map(personOf);
   const usableList = (catalog.data ?? []).filter(v => GAME_ENABLED ? canUseVessel(v) : showVesselInShop(v, ownsVessel(v.id)));
   const query = vesselQuery.trim().toLowerCase();
   const shownVessels = usableList.filter(v => (vesselCat === 'all' || vesselCategory(v) === vesselCat) && (!query || v.id.includes(query) || t(`shop.vessel.${v.id}`).toLowerCase().includes(query)));
@@ -425,41 +512,59 @@ export default function CreateScreen() {
       style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' }}>
       <ArtIcon name={stepIndex > 1 ? 'back' : 'close'} size={20} color={stepIndex > 1 ? C.ink : C.plum} />
     </Pressable>
-    <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontFamily: serif, fontSize: 18, color: C.ink }}>{toPublicCapsule ? t('create2.pubTitle') : t('create.title')}</Text>
+    <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontFamily: serif, fontSize: 18, color: C.ink }}>{pageFor ? g.myPage : together ? g.newTitle : toPublicCapsule ? t('create2.pubTitle') : t('create.title')}</Text>
     <Pressable accessibilityRole='button' onPress={next} style={({ pressed }) => ({ borderRadius: 999, backgroundColor: last ? C.wax : C.blue, paddingHorizontal: 16, paddingVertical: 10, opacity: pressed ? .85 : 1 })}>
-      <Text style={{ fontFamily: sans, color: C.white, fontSize: 15 }}>{last ? t('create2.send') : t('create.next')}</Text>
+      <Text style={{ fontFamily: sans, color: C.white, fontSize: 15 }}>{last ? (pageFor ? g.save : together ? g.start : t('create2.send')) : t('create.next')}</Text>
     </Pressable>
   </View>
-    <View style={{ alignSelf: 'center', width: '100%', maxWidth: toPublicCapsule ? 220 : 400 }}>
+    {!pageFor && <View style={{ alignSelf: 'center', width: '100%', maxWidth: toPublicCapsule ? 220 : 400 }}>
       <WaxSteps step={stepIndex} label={t('create2.step', stepIndex, flow.length)} labels={flow.map(n => t(`create2.s${n}`))} onBack={goTo} labelSize={13} />
-    </View>
+    </View>}
     {/* Errors sit under the header, next to the Next / Send button that caused them. */}
     <Toast message={error || ((friends.error || catalog.error) ? t('create.noData') : '')} />
   </View>;
 
   const self = <View pointerEvents='none'><Avatar avatar={profile?.avatar} size={44} future /></View>;
-  const whoFace = recipient === id ? self : <View pointerEvents='none'><Avatar avatar={(recipientRow as any)?.profiles?.avatar} size={44} /></View>;
+  const whoFace = toAll ? <View pointerEvents='none'><AvatarStack people={[me, ...invitedPeople]} max={2} size={30} /></View> : recipient === id ? self : <View pointerEvents='none'><Avatar avatar={(recipientRow as any)?.profiles?.avatar} size={44} /></View>;
 
   return <Screen scrollGesture={drawScrollGesture} header={header}>
     {step === 1 && <View style={{ gap: 16 }}>
       {title(t('create.who'))}
       {sectionLabel(t('create2.to'))}
-      <PickerRow label={t('create2.to')} icon={whoFace} title={recipientName || t('create.self')} sub={recipient === id ? t('create2.futureSub') : t('create2.friendSub')} onPress={() => setSheet('to')} />
+      <PickerRow label={t('create2.to')} icon={whoFace} title={recipientName || t('create.self')} sub={toAll ? g.allSub : recipient === id ? t('create2.futureSub') : t('create2.friendSub')} onPress={() => setSheet('to')} />
+      {GROUP_CAPSULES && together && <>
+        {sectionLabel(g.name)}
+        <TextInput value={groupName} onChangeText={setGroupName} maxLength={GROUP_LIMITS.name} placeholder={g.namePh} placeholderTextColor={PLACEHOLDER} accessibilityLabel={g.name}
+          style={[card, { color: C.ink, padding: 12, fontFamily: serif, fontSize: 17 }]} />
+      </>}
+      {GROUP_CAPSULES && <>
+        {sectionLabel(g.whoWrites)}
+        <PickerRow label={g.whoWrites} icon={together ? <View pointerEvents='none'><AvatarStack people={[me, ...invitedPeople]} max={2} size={30} /></View> : self} title={together ? g.together : g.onlyMe} sub={together ? g.invited(invitedPeople.length) : g.onlyMeSub} onPress={() => setSheet('writers')} />
+        {together && <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingVertical: 14 }}>
+          {(friends.data ?? []).filter(f => f.friend_id !== recipient).map(f => { const on = invitees.includes(f.friend_id); return <Pressable key={f.friend_id} accessibilityRole='checkbox' accessibilityState={{ checked: on }} accessibilityLabel={friendName(f)} onPress={() => { setInvitees(on ? invitees.filter(x => x !== f.friend_id) : [...invitees, f.friend_id]); void haptics.tick(); }} style={{ width: '25%', alignItems: 'center', gap: 4 }}>
+            <View pointerEvents='none' style={{ opacity: on ? 1 : .55 }}><Avatar avatar={(f as any).profiles?.avatar} size={48} /></View>
+            {on && <View pointerEvents='none' style={{ position: 'absolute', top: 28, right: '16%' }}><WaxTick size={22} /></View>}
+            <Text numberOfLines={1} style={{ fontFamily: sans, fontSize: 12, color: on ? C.ink : C.muted, maxWidth: '90%' }}>{friendName(f)}</Text>
+          </Pressable>; })}
+          {!friends.loading && !friends.data?.length && <Text style={[muted, { paddingHorizontal: 14 }]}>{t('create.noFriends')}</Text>}
+        </View>}
+      </>}
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 12, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: C.line, backgroundColor: C.white }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.glass, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 }}><ArtIcon name="lock" size={12} color={C.blue} /><Text style={{ fontFamily: sans, fontSize: 12, color: C.blue }}>{t('create2.private')}</Text></View>
-        <Text style={{ flex: 1, fontFamily: sans, fontSize: 13, lineHeight: 20, color: C.ink }}>{t('create2.privateNote')}</Text>
+        <Text style={{ flex: 1, fontFamily: sans, fontSize: 13, lineHeight: 20, color: C.ink }}>{together ? g.privateNote : t('create2.privateNote')}</Text>
       </View>
       <ImageBackground source={paperLetter} resizeMode='cover' imageStyle={{ borderRadius: 14 }} style={{ borderRadius: 14, borderWidth: 1, borderColor: C.line, paddingHorizontal: 20, paddingVertical: 22, gap: 6, overflow: 'hidden' }}>
+        {together && !!groupName.trim() && <Text style={{ fontFamily: handwriting, color: C.plum, fontSize: 19, marginBottom: 2 }}>{groupName.trim()}</Text>}
         <Text style={{ fontFamily: serif, color: C.ink, fontSize: 18 }}><Text style={{ fontSize: 12, color: C.muted }}>{t('create2.envTo')}　</Text>{recipientName || t('create.self')}</Text>
-        <Text style={{ fontFamily: serif, color: C.ink, fontSize: 18 }}><Text style={{ fontSize: 12, color: C.muted }}>{t('create2.envFrom')}　</Text>{t('create2.you')}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ fontFamily: serif, color: C.ink, fontSize: 18 }}><Text style={{ fontSize: 12, color: C.muted }}>{t('create2.envFrom')}　</Text>{t('create2.you')}</Text>{together && !!invitedPeople.length && <View pointerEvents='none'><AvatarStack people={invitedPeople} max={4} size={24} /></View>}</View>
         <Image source={sealWax} style={{ position: 'absolute', right: 14, bottom: 10, width: 60, height: 60 }} resizeMode='contain' />
       </ImageBackground>
       {friends.loading && <SealLoader size={44} label={t('create.loading')} />}
     </View>}
 
     <View style={{ gap: 16, display: step === 2 ? 'flex' : 'none' }}>
-      {title(t('create.write'))}
-      <Text style={[muted, { marginTop: -8 }]}>{toPublicCapsule ? t('create2.pubLede') : t('create2.writeLede')}</Text>
+      {title(together || pageFor ? g.myPage : t('create.write'))}
+      {!together && !pageFor && <Text style={[muted, { marginTop: -8 }]}>{toPublicCapsule ? t('create2.pubLede') : t('create2.writeLede')}</Text>}
       <ImageBackground source={paperLetter} resizeMode='cover' imageStyle={{ borderRadius: 6 }} style={{ borderRadius: 6, borderWidth: 1, borderColor: C.line, padding: 16, gap: 14, minHeight: 280, overflow: 'hidden' }}>
         {!blocks.length && <Text style={{ fontFamily: handwriting, color: C.muted, fontSize: 16, lineHeight: 27, textAlign: 'center', marginVertical: 'auto', paddingVertical: 40 }}>{t('create2.empty')}</Text>}
         {blocks.map(b => <View key={b} style={{ gap: 6 }}>
@@ -468,9 +573,9 @@ export default function CreateScreen() {
             <Pressable accessibilityRole='button' accessibilityLabel={t('create2.remove', t(BLOCK_LABEL[b]))} onPress={() => removeBlock(b)} hitSlop={8} style={{ paddingHorizontal: 6 }}><Text style={{ color: C.muted, fontSize: 14 }}>✕</Text></Pressable>
           </View>
           {b === 'text' && <><TextInput value={message} onChangeText={setMessage} placeholder={predicting ? p('letterPlaceholder') : t('create.message')} placeholderTextColor={PLACEHOLDER} maxLength={toPublicCapsule ? PUBLIC_CAPSULE_MESSAGE_MAX : 500} multiline textAlignVertical='top' style={{ minHeight: 120, fontFamily: serif, fontSize: 18, lineHeight: 30, color: C.ink, padding: 0 }} /><Text style={{ color: C.muted, textAlign: 'right', fontSize: 12 }}>{message.length} / {toPublicCapsule ? PUBLIC_CAPSULE_MESSAGE_MAX : 500}</Text></>}
-          {b === 'hand' && <><DrawingPad initialStrokes={drawingStrokes.current} scrollGesture={drawScrollGesture} ref={drawing} label={t('create.pad')} /><Pressable onPress={() => { drawing.current?.clear(); void haptics.tap(); }}><Text style={{ color: C.blue }}>{t('create.clear')}</Text></Pressable></>}
+          {b === 'hand' && (savedPage?.drawing ? <Image source={{ uri: savedPage.drawing }} style={{ width: '100%', height: 220 }} resizeMode='contain' /> : <><DrawingPad initialStrokes={drawingStrokes.current} scrollGesture={drawScrollGesture} ref={drawing} label={t('create.pad')} /><Pressable onPress={() => { drawing.current?.clear(); void haptics.tap(); }}><Text style={{ color: C.blue }}>{t('create.clear')}</Text></Pressable></>)}
           {b === 'predict' && <><PredictionInput value={prediction} onChange={setPrediction} /><Text style={{ fontFamily: sans, fontSize: 12, color: C.plum }}>{t('create2.predictNote')}</Text></>}
-          {b === 'voice' && <VoiceRecorder value={voice} onChange={setVoice} active={step === 2 && phase === 'steps'} />}
+          {b === 'voice' && (savedPage?.voice_path ? <Text style={muted}>{t('voice.ready')}</Text> : <VoiceRecorder value={voice} onChange={setVoice} active={step === 2 && phase === 'steps'} />)}
           {b === 'photo' && (photo ? <Image source={{ uri: photo }} style={{ width: '100%', height: 220, borderRadius: 6 }} resizeMode='cover' /> : <View style={{ gap: 8, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.line, borderRadius: 10, padding: 14, alignItems: 'center' }}>
             <ToolIcon kind="photo" /><Text style={{ fontFamily: sans, color: C.blue }}>{t('create2.photoPick')}</Text>
             {photoChoices && <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}><View style={{ flex: 1 }}><Button title={t('create.camera')} onPress={() => void choosePhoto('camera')} /></View><View style={{ flex: 1 }}><Button title={t('create.library')} onPress={() => void choosePhoto('library')} /></View></View>}
@@ -484,11 +589,11 @@ export default function CreateScreen() {
         </Pressable>; })}
       </View>
       <Text style={muted}>{toPublicCapsule ? t('create2.textOnly') : t('create2.oneEach')}</Text>
-      <View style={{ gap: 8 }}>
+      {!together && !pageFor && <View style={{ gap: 8 }}>
         <Text style={{ fontFamily: sans, color: C.muted, fontSize: 12, letterSpacing: .7 }}>{t('create.hint')}</Text>
         <TextInput value={hint} onChangeText={setHint} maxLength={40} placeholder={t('create.hintPlaceholder')} placeholderTextColor={PLACEHOLDER} style={[card, { color: C.ink, padding: 12 }]} />
         <Text style={{ color: C.muted, textAlign: 'right', fontSize: 12 }}>{hint.length} / 40</Text>
-      </View>
+      </View>}
     </View>
 
     {step === 3 && <View style={{ gap: 14 }}>
@@ -527,8 +632,17 @@ export default function CreateScreen() {
       <PickerRow label={toPublicCapsule && !rackWaypost ? t('create2.appears') : t('create.when')} icon={<Glyph><ToolIcon kind={quick === 'custom' ? 'calendar' : 'clock'} /></Glyph>} title={quickLabel(quick)} sub={quick === 'custom' ? (openAt ? dateLabel(openAt) : t('create2.customSub')) : dateLabel(openAt)} onPress={() => setSheet('when')} />
       {quick === 'custom' && <MonthCalendar value={dateText} onChange={setDateText} language={language} />}
       {!!openAt && <Text style={{ fontFamily: serif, color: C.blue, fontSize: 15 }}>{toPublicCapsule && !rackWaypost ? t('create2.appearsOn', formatted) : t('create2.opensOn', formatted)}</Text>}
+      {together && <>
+        {sectionLabel(g.writeBy)}
+        <View style={{ flexDirection: 'row', gap: 8 }}>{(Object.keys(DEADLINES) as Deadline[]).map(d => <Chip key={d} on={deadline === d} label={g[d]} onPress={() => { setDeadline(d); setError(''); void haptics.tick(); }} />)}</View>
+        <Text style={{ fontFamily: serif, color: C.wax, fontSize: 15 }}>{g.due(dateLabel(new Date(deadlineDate(deadline))))}</Text>
+      </>}
       {sectionLabel(t('create.where'))}
-      {toPublicCapsule ? <View style={{ gap: 10 }}>
+      {together ? <View accessible accessibilityLabel={`${t('create.where')}: ${g.anywhere}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 12 }}>
+        <Glyph><ToolIcon kind="anywhere" /></Glyph>
+        <Text style={{ flex: 1, fontFamily: serif, color: C.ink, fontSize: 17 }}>{g.anywhere}</Text>
+        <ArtIcon name="lock" size={18} color={C.muted} />
+      </View> : toPublicCapsule ? <View style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 12 }}>
           <Glyph><ToolIcon kind="here" /></Glyph>
           <View style={{ flex: 1, gap: 2 }}><Text style={{ fontFamily: serif, color: C.ink, fontSize: 17 }}>{rackWaypost ? rackName : t('create2.here')}</Text><Text style={muted}>{rackWaypost ? rk.rackNote : st('spotNote')}</Text></View>
@@ -549,8 +663,8 @@ export default function CreateScreen() {
       <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center', backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14 }}>
         {vessel ? <Vessel kind={vessel} size={64} /> : null}
         <View style={{ flex: 1, gap: 8 }}>
-          {([['create2.sumTo', toPublicCapsule ? t('create2.anyone') : recipientName], ['create2.sumBody', insideSummary], ['create2.sumVessel', vessel ? t(`shop.vessel.${vessel}`) : '—'], ['create2.sumWhen', openAt ? formatted : '—'], ['create2.sumWhere', rackWaypost ? rackName : toPublicCapsule ? t('create2.nearPublicSpot') : whereLabel || (placeMode === 'route' ? q.whereRoute : t('create.anywhere'))]] as const).map(([k, v]) => <View key={k}>
-            <Text style={{ fontFamily: sans, color: C.muted, fontSize: 12 }}>{t(k)}</Text><Text style={{ fontFamily: sans, color: C.ink, fontSize: 14 }}>{v}</Text>
+          {([...(together ? [['create2.sumName', groupName.trim()]] : []), ['create2.sumTo', toPublicCapsule ? t('create2.anyone') : recipientName], ...(together ? [['create2.sumWriters', g.invited(invitedPeople.length)]] : []), ['create2.sumBody', insideSummary], ['create2.sumVessel', vessel ? t(`shop.vessel.${vessel}`) : '—'], ['create2.sumWhen', openAt ? formatted : '—'], ['create2.sumWhere', together ? g.anywhere : rackWaypost ? rackName : toPublicCapsule ? t('create2.nearPublicSpot') : whereLabel || (placeMode === 'route' ? q.whereRoute : t('create.anywhere'))]] as [string, string][]).map(([k, v]) => <View key={k}>
+            <Text style={{ fontFamily: sans, color: C.muted, fontSize: 12 }}>{k === 'create2.sumName' ? g.name : k === 'create2.sumWriters' ? g.whoWrites : t(k)}</Text><Text style={{ fontFamily: sans, color: C.ink, fontSize: 14 }}>{v}</Text>
           </View>)}
         </View>
       </View>
@@ -559,11 +673,16 @@ export default function CreateScreen() {
 
     <Sheet open={sheet === 'to'} title={t('create2.to')} onClose={() => setSheet(null)}>
       <SheetGroup>{t('create2.groupMe')}</SheetGroup>
-      <SheetOption selected={recipient === id} icon={self} title={t('create.self')} sub={t('create2.futureSub')} onPress={() => { setRecipient(id); setSheet(null); setError(''); void haptics.tick(); }} />
+      <SheetOption selected={recipient === id} icon={self} title={t('create.self')} sub={t('create2.futureSub')} onPress={() => { setRecipient(id); setTogether(false); setSheet(null); setError(''); void haptics.tick(); }} />
+      {GROUP_CAPSULES && <SheetOption selected={toAll} icon={<View pointerEvents='none'><AvatarStack people={[me, ...invitedPeople]} max={2} size={30} /></View>} title={g.all} sub={together ? g.allSub : g.groupOnly} onPress={() => { setTogether(true); setRecipient(ALL); setSheet(null); setError(''); void haptics.tick(); }} />}
       <SheetGroup>{t('create2.groupFriends')}</SheetGroup>
       {(friends.data ?? []).map(f => <SheetOption key={f.friend_id} selected={recipient === f.friend_id} icon={<View pointerEvents='none'><Avatar avatar={(f as any).profiles?.avatar} size={44} /></View>} title={friendName(f)} sub={t('create2.friendSub')} onPress={() => { setRecipient(f.friend_id); setSheet(null); setError(''); void haptics.tick(); }} />)}
       {!friends.loading && !friends.data?.length && <Text style={[muted, { marginHorizontal: 10 }]}>{t('create.noFriends')}</Text>}
       <SheetOption accent icon={<Glyph><ArtIcon name="plus" color={C.blue} /></Glyph>} title={t('create.invite')} sub={t('create2.inviteSub')} onPress={() => { setSheet(null); router.push('/invite'); }} />
+    </Sheet>
+    <Sheet open={sheet === 'writers'} title={g.whoWrites} onClose={() => setSheet(null)}>
+      <SheetOption selected={!together} icon={self} title={g.onlyMe} sub={g.onlyMeSub} onPress={() => { setTogether(false); setSheet(null); setError(''); void haptics.tick(); }} />
+      <SheetOption selected={together} icon={<View pointerEvents='none'><AvatarStack people={[me, ...invitedPeople]} max={2} size={30} /></View>} title={g.together} sub={g.togetherSub} onPress={() => { setTogether(true); setSheet(null); setError(''); void haptics.tick(); }} />
     </Sheet>
     <Sheet open={sheet === 'when'} title={toPublicCapsule && !rackWaypost ? t('create2.appears') : t('create.when')} onClose={() => setSheet(null)}>
       {quickList.map(q => <SheetOption key={q} selected={quick === q} icon={<Glyph><ToolIcon kind={q === 'custom' ? 'calendar' : 'clock'} /></Glyph>} title={quickLabel(q)} sub={q === 'custom' ? t('create2.customSub') : dateLabel(quickDate(q))} onPress={() => { setQuick(q); setSheet(null); setError(''); void haptics.tick(); }} />)}
