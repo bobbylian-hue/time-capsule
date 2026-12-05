@@ -13,8 +13,17 @@ import { landmarkNear, ROUTE_LIMITS, type PoolItem } from "./routes";
 export type EditorQuestType = PrivateHuntQuestType | QuestKind;
 
 export type HuntStatus = "draft" | "published" | "closed";
+/** Who runs a hunt: its owner, or a co-admin the owner added (Part D1). */
+export type HuntRole = "owner" | "co_admin";
 /** A hunt as its owner sees it: the player's view plus what only the owner may know. */
-export type OwnedHunt = PrivateHunt & { status: HuntStatus; joined: number };
+export type OwnedHunt = PrivateHunt & { status: HuntStatus; joined: number; role?: HuntRole };
+/** A co-admin of a hunt, shown with their profile picture. */
+export type CoAdmin = { user: string; name: string; avatar?: Record<string, unknown> | null; added_at?: string };
+/** Part D1 tools (order, reset, co-admins) need Codex's held migration; until then development uses a stand-in. */
+export const ORGANIZER_TOOLS_BACKEND = false;
+export const ORGANIZER_TOOLS = ORGANIZER_TOOLS_BACKEND || (typeof __DEV__ !== "undefined" && __DEV__);
+/** At most this many co-admins per hunt; the server enforces it too. */
+export const MAX_CO_ADMINS = 3;
 /** The editable details of a hunt, without its quests. The area is derived, never typed in. */
 export type HuntDraft = {
   name: string; description: string; cover: string | null;
@@ -169,6 +178,8 @@ export function blankQuest(ordinal: number, at: { lat: number; lng: number } | n
 }
 
 // ---------- live ----------
+/** Development stand-in for co-admins until the D1 backend is live; kept on this device only. */
+const sampleAdmins = new Map<string, CoAdmin[]>();
 type RpcResult = { data: unknown; error: { message?: string; code?: string } | null };
 // Call through the client (never a detached supabase.rpc, which loses its `this`).
 const rpc = (fn: string, args?: Record<string, unknown>): Promise<RpcResult> =>
@@ -179,6 +190,34 @@ const fail = (e: { message?: string } | null) => {
   throw new PrivateHuntError(/hunt_locked/.test(m) ? "hunt_locked" : /area_required/.test(m) ? "area_required" : /not allowed|permission|can_create/i.test(m) ? "not_allowed" : "unknown");
 };
 export const organizer = {
+  /** Puts the quests in this order (every quest id once); the server sets ordinals 1..n in one step. */
+  async reorder(id: string, order: string[]): Promise<void> {
+    if (!ORGANIZER_TOOLS_BACKEND) return;
+    const { error } = await rpc("private_hunt_reorder", { p_hunt: id, p_order: order });
+    fail(error);
+  },
+  /** Clears one player's run, or everyone's when `user` is null; they stay joined. Collected stamps stay. */
+  async reset(id: string, user: string | null): Promise<void> {
+    if (!ORGANIZER_TOOLS_BACKEND) return;
+    const { error } = await rpc("private_hunt_reset", { p_hunt: id, p_user: user });
+    fail(error);
+  },
+  async admins(id: string): Promise<CoAdmin[]> {
+    if (!ORGANIZER_TOOLS_BACKEND) return [...(sampleAdmins.get(id) ?? [])];
+    const { data, error } = await rpc("private_hunt_admins", { p_hunt: id });
+    fail(error); return (data as CoAdmin[] | null) ?? [];
+  },
+  /** Owner only; the person must be one of the owner's friends. */
+  async addAdmin(id: string, friend: CoAdmin): Promise<void> {
+    if (!ORGANIZER_TOOLS_BACKEND) { sampleAdmins.set(id, [...(sampleAdmins.get(id) ?? []), friend]); return; }
+    const { error } = await rpc("private_hunt_admin_add", { p_hunt: id, p_user: friend.user });
+    fail(error);
+  },
+  async removeAdmin(id: string, user: string): Promise<void> {
+    if (!ORGANIZER_TOOLS_BACKEND) { sampleAdmins.set(id, (sampleAdmins.get(id) ?? []).filter((a) => a.user !== user)); return; }
+    const { error } = await rpc("private_hunt_admin_remove", { p_hunt: id, p_user: user });
+    fail(error);
+  },
   /** Whether this account is on the server-owned organizer allow-list. */
   canCreate(profile: Record<string, unknown> | null | undefined) {
     return profile?.can_create_hunts === true;
@@ -187,11 +226,14 @@ export const organizer = {
     const { data, error } = await rpc("private_hunt_organized");
     fail(error); return (data as OwnedHunt[] | null) ?? [];
   },
-  /** `locked`: someone has joined, so the route, times and quests can no longer change (the server refuses with hunt_locked). */
-  async get(userId: string, id: string): Promise<{ draft: HuntDraft; quests: QuestDraft[]; status: HuntStatus; code: string | null; locked?: boolean }> {
+  /**
+   * `locked`: someone has started (joined, with the D1 backend), so the route, times and quests can no
+   * longer change (the server refuses with hunt_locked). `role`: owner or co-admin; older servers send none.
+   */
+  async get(userId: string, id: string): Promise<{ draft: HuntDraft; quests: QuestDraft[]; status: HuntStatus; code: string | null; locked?: boolean; role?: HuntRole }> {
     const { data, error } = await rpc("private_hunt_edit_state", { p_hunt: id });
     fail(error);
-    const state = data as { draft: HuntDraft; quests: SavedQuest[]; status: HuntStatus; code: string | null; locked: boolean };
+    const state = data as { draft: HuntDraft; quests: SavedQuest[]; status: HuntStatus; code: string | null; locked: boolean; role?: HuntRole };
     return { ...state, quests: state.quests.map(questFromSaved) };
   },
   async create(userId: string, draft: HuntDraft): Promise<string> {
