@@ -157,9 +157,11 @@ function privateTasks(hunt: PrivateHunt, t: HuntText, typeName: (type: Quest["qu
   return inOrder(hunt).map((w) => {
     const shut = locked(hunt, w);
     const catching = (w.quest_type === "restore" || w.quest_type === "catch") && !w.done_at && !!w.catch_count;
+    const kind = typeName(w.quest_type);
+    const progress = catching ? ` · ${t.caught(w.caught_count ?? 0, w.catch_count!)}` : "";
     return {
       key: w.id, label: w.name, done: !!w.done_at, locked: shut,
-      sub: (catching ? t.caught(w.caught_count ?? 0, w.catch_count!) : typeName(w.quest_type)) + (shut ? `　${t.questLocked}` : ""),
+      sub: kind + progress + (shut ? `　${t.questLocked}` : ""),
       right: t.pointsShort(w.points),
       glyph: <QuestGlyph type={w.quest_type} size={15} color={C.blue} />,
       onPress: onPress ? () => onPress(w) : undefined,
