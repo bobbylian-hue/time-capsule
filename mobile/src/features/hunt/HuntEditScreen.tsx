@@ -74,12 +74,16 @@ export default function HuntEditScreen() {
   const [friends, setFriends] = useState<CoAdmin[] | null>(null);
   const [picking, setPicking] = useState(false);
   const [resetting, setResetting] = useState<{ user: string; name: string } | "all" | null>(null);
+  const editRevision = useRef(0);
 
-  const load = useCallback(() => {
+  const load = useCallback((revision = editRevision.current) => {
     if (!userId || !id) return;
     return organizer.get(userId, id)
-      .then((s) => { setDraft(s.draft); setQuests(s.quests); setStatus(s.status); setCode(s.code); setLocked(!!s.locked); setRole(s.role ?? "owner"); })
-      .catch(() => setToast(h.perr.unknown));
+      .then((s) => {
+        if (editRevision.current !== revision) return;
+        setDraft(s.draft); setQuests(s.quests); setStatus(s.status); setCode(s.code); setLocked(!!s.locked); setRole(s.role ?? "owner");
+      })
+      .catch(() => { if (editRevision.current === revision) setToast(h.perr.unknown); });
   }, [userId, id]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   useEffect(() => { if (!toast) return; const x = setTimeout(() => setToast(""), 2600); return () => clearTimeout(x); }, [toast]);
@@ -95,25 +99,31 @@ export default function HuntEditScreen() {
     saveTimer.current = null;
     const next = unsaved.current;
     unsaved.current = null;
-    if (next) saving.current = saving.current.catch(() => {}).then(() => organizer.update(userId, id, next));
-    return saving.current;
-  };
-  // A refused save says why and reloads, so the screen never shows times the server didn't keep.
-  const saveFailed = (e: unknown) => {
-    saving.current = Promise.resolve();
-    void haptics.warn();
-    setToast(h.perr[e instanceof PrivateHuntError ? e.code : "unknown"]);
-    void load();
+    if (!next) return saving.current;
+    const revision = editRevision.current;
+    const save = saving.current.catch(() => {}).then(() => organizer.update(userId, id, next));
+    saving.current = save;
+    // Autosave and Update share the same error handling. A newer edit takes precedence over this response.
+    void save.catch((e: unknown) => {
+      if (saving.current !== save) return;
+      saving.current = Promise.resolve();
+      if (editRevision.current !== revision) return;
+      void haptics.warn();
+      setToast(h.perr[e instanceof PrivateHuntError ? e.code : "unknown"]);
+      void load(revision);
+    });
+    return save;
   };
   const edit = (patch: Partial<HuntDraft>) => {
     if (!draft) return;
     const next = { ...draft, ...patch };
+    editRevision.current++;
     setDraft(next);
     if (saveTimer.current) clearTimeout(saveTimer.current);
     // The server refuses an end before the start, so that save waits until the times make sense.
     if (huntProblems(next, quests).includes("window")) { unsaved.current = null; return; }
     unsaved.current = next;
-    saveTimer.current = setTimeout(() => void flush.current().catch(saveFailed), 600);
+    saveTimer.current = setTimeout(() => void flush.current().catch(() => {}), 600);
   };
   // Moving the start past the end carries the end along, keeping the hunt's length.
   const setStart = (v: string) => {

@@ -142,6 +142,7 @@ describe("errorCode", () => {
     expect(errorCode("not_ready")).toBe("not_ready");
     expect(errorCode("hunt_locked")).toBe("hunt_locked");
     expect(errorCode('new row for relation "hunts" violates check constraint "hunts_check"')).toBe("bad_window");
+    expect(errorCode('violates check constraint "hunts_area_radius_m_check"')).toBe("unknown");
     expect(errorCode("not allowed")).toBe("not_allowed");
     expect(errorCode("something else")).toBe("unknown");
   });

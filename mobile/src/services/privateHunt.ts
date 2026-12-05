@@ -64,7 +64,7 @@ const CODES = ["bad_code", "too_far", "closed", "not_joined", "hunt_locked", "lo
 export type PrivateHuntErrorCode = typeof CODES[number];
 /** The error code inside a server message. The hunts table's own check (start before end) has no code of its own. */
 export const errorCode = (message: string): PrivateHuntErrorCode =>
-  /check constraint|starts_at < ends_at/.test(message) ? "bad_window"
+  /check constraint "hunts_check"|starts_at < ends_at/.test(message) ? "bad_window"
     : /not allowed|permission|can_create/i.test(message) ? "not_allowed"
     : CODES.find((c) => message.includes(c)) ?? "unknown";
 export class PrivateHuntError extends Error { constructor(public code: PrivateHuntErrorCode) { super(code); } }
