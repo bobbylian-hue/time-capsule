@@ -180,7 +180,7 @@ export default function CreateScreen() {
       setBlocks(['text', ...(mine.photo ? ['photo' as Block] : [])]);
     }).catch(() => {});
   }, [sealFor, pageFor, id]);
-  // 我們每一個人 only exists with 一起寫; future me becomes everyone, and back.
+  // 所有人 (everyone) only exists with 一起寫; future me becomes everyone, and back.
   useEffect(() => { if (!together && recipient === ALL) setRecipient(id); if (together && recipient === id) setRecipient(ALL); }, [together]);
   // A public capsule is an ordinary capsule addressed to whoever passes by: typed only, available after its delay.
   const toPublicCapsule = PUBLIC_CAPSULE_ENABLED && recipient === PUBLIC_CAPSULE_RECIPIENT;
@@ -499,7 +499,7 @@ export default function CreateScreen() {
       style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: C.line, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' }}>
       <ArtIcon name={stepIndex > 1 ? 'back' : 'close'} size={20} color={stepIndex > 1 ? C.ink : C.plum} />
     </Pressable>
-    <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontFamily: serif, fontSize: 18, color: C.ink }}>{pageFor ? g.myPage : toPublicCapsule ? t('create2.pubTitle') : t('create.title')}</Text>
+    <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontFamily: serif, fontSize: 18, color: C.ink }}>{pageFor ? g.myPage : together ? g.newTitle : toPublicCapsule ? t('create2.pubTitle') : t('create.title')}</Text>
     <Pressable accessibilityRole='button' onPress={next} style={({ pressed }) => ({ borderRadius: 999, backgroundColor: last ? C.wax : C.blue, paddingHorizontal: 16, paddingVertical: 10, opacity: pressed ? .85 : 1 })}>
       <Text style={{ fontFamily: sans, color: C.white, fontSize: 15 }}>{last ? (pageFor ? g.save : together ? g.start : t('create2.send')) : t('create.next')}</Text>
     </Pressable>
@@ -519,6 +519,11 @@ export default function CreateScreen() {
       {title(t('create.who'))}
       {sectionLabel(t('create2.to'))}
       <PickerRow label={t('create2.to')} icon={whoFace} title={recipientName || t('create.self')} sub={toAll ? g.allSub : recipient === id ? t('create2.futureSub') : t('create2.friendSub')} onPress={() => setSheet('to')} />
+      {GROUP_CAPSULES && together && <>
+        {sectionLabel(g.name)}
+        <TextInput value={groupName} onChangeText={setGroupName} maxLength={GROUP_LIMITS.name} placeholder={g.namePh} placeholderTextColor={PLACEHOLDER} accessibilityLabel={g.name}
+          style={[card, { color: C.ink, padding: 12, fontFamily: serif, fontSize: 17 }]} />
+      </>}
       {GROUP_CAPSULES && <>
         {sectionLabel(g.whoWrites)}
         <PickerRow label={g.whoWrites} icon={together ? <View pointerEvents='none'><AvatarStack people={[me, ...invitedPeople]} max={2} size={30} /></View> : self} title={together ? g.together : g.onlyMe} sub={together ? g.invited(invitedPeople.length) : g.onlyMeSub} onPress={() => setSheet('writers')} />
@@ -530,11 +535,6 @@ export default function CreateScreen() {
           </Pressable>; })}
           {!friends.loading && !friends.data?.length && <Text style={[muted, { paddingHorizontal: 14 }]}>{t('create.noFriends')}</Text>}
         </View>}
-        {together && <>
-          {sectionLabel(g.name)}
-          <TextInput value={groupName} onChangeText={setGroupName} maxLength={GROUP_LIMITS.name} placeholder={g.namePh} placeholderTextColor={PLACEHOLDER} accessibilityLabel={g.name}
-            style={[card, { color: C.ink, padding: 12, fontFamily: serif, fontSize: 17 }]} />
-        </>}
       </>}
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 12, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: C.line, backgroundColor: C.white }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.glass, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 }}><ArtIcon name="lock" size={12} color={C.blue} /><Text style={{ fontFamily: sans, fontSize: 12, color: C.blue }}>{t('create2.private')}</Text></View>
