@@ -20,17 +20,18 @@ export type ExplorerCity = {
   known_zh?: string; known_en?: string; landmark_zh?: string; landmark_en?: string;
 };
 
-// The four cities the game covers, then the six we only have map tiles for.
+// The four cities the game covers, then the six we only have map tiles for. A city opened in admin (R4) keeps its
+// Known-for line and Landmark name here until admin can edit them.
 export const CITIES: ExplorerCity[] = [
   { id: "taipei", name_zh: "台北", name_en: "Taipei", lat: 25.033667, lng: 121.56481, playable: true, known_zh: "珍珠奶茶、鳳梨酥、平溪天燈", known_en: "Bubble tea, pineapple cake, sky lanterns", landmark_zh: "台北101", landmark_en: "Taipei 101" },
   { id: "hongkong", name_zh: "香港", name_en: "Hong Kong", lat: 22.3374255, lng: 114.2629606, playable: true, known_zh: "菠蘿油、叮叮車、點心", known_en: "Pineapple bun, the Ding-ding tram, dim sum", landmark_zh: "香港科技大學", landmark_en: "HKUST" },
   { id: "macau", name_zh: "澳門", name_en: "Macau", lat: 22.193683, lng: 113.53989, playable: true, known_zh: "葡式蛋撻、葡國公雞、三輪車", known_en: "Egg tarts, the Portuguese rooster, pedicabs", landmark_zh: "議事亭前地", landmark_en: "Senado Square" },
   { id: "singapore", name_zh: "新加坡", name_en: "Singapore", lat: 1.2868, lng: 103.8545, playable: true, known_zh: "榴槤、卓錦萬代蘭、娘惹瓷", known_en: "Durian, the Miss Joaquim orchid, Peranakan porcelain", landmark_zh: "魚尾獅", landmark_en: "Merlion" },
-  { id: "tokyo", name_zh: "東京", name_en: "Tokyo", lat: 35.7148, lng: 139.7967, playable: false },
+  { id: "tokyo", name_zh: "東京", name_en: "Tokyo", lat: 35.7148, lng: 139.7967, playable: false, known_zh: "拉麵、招財貓、遊樂場", known_en: "Ramen, lucky cats, arcades", landmark_zh: "淺草寺", landmark_en: "Sensō-ji" },
   { id: "kyoto", name_zh: "京都", name_en: "Kyoto", lat: 34.9671, lng: 135.7727, playable: false },
-  { id: "seoul", name_zh: "首爾", name_en: "Seoul", lat: 37.5796, lng: 126.977, playable: false },
+  { id: "seoul", name_zh: "首爾", name_en: "Seoul", lat: 37.5796, lng: 126.977, playable: false, known_zh: "人生四格、愛情鎖、拍立得", known_en: "Photo booths, love locks, instant cameras", landmark_zh: "景福宮", landmark_en: "Gyeongbokgung" },
   { id: "bangkok", name_zh: "曼谷", name_en: "Bangkok", lat: 13.75, lng: 100.4913, playable: false },
-  { id: "beijing", name_zh: "北京", name_en: "Beijing", lat: 39.9129, lng: 116.3972, playable: false },
+  { id: "beijing", name_zh: "北京", name_en: "Beijing", lat: 39.9129, lng: 116.3972, playable: false, landmark_zh: "午門", landmark_en: "Meridian Gate" },
   { id: "kualalumpur", name_zh: "吉隆坡", name_en: "Kuala Lumpur", lat: 3.1579, lng: 101.7117, playable: false },
 ];
 
