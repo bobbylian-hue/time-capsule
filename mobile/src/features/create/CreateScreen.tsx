@@ -71,6 +71,9 @@ export default function CreateScreen() {
   // Group capsules reuse this screen: ?page=<id> writes my page (step 2 only), ?seal=<id> runs the same seal ceremony.
   const pageFor = GROUP_CAPSULES ? params.page : undefined, sealFor = GROUP_CAPSULES ? params.seal : undefined;
   const [group, setGroup] = useState<GroupCapsule | null>(null);
+  const [loadedGroupDraft, setLoadedGroupDraft] = useState('');
+  const groupDraftKey = sealFor ? 'seal:' + sealFor : pageFor ? 'page:' + pageFor : '';
+  const groupDraftReady = !groupDraftKey || loadedGroupDraft === groupDraftKey;
   const [together, setTogether] = useState(false), [groupName, setGroupName] = useState(''), [invitees, setInvitees] = useState<string[]>([]), [deadline, setDeadline] = useState<Deadline>('w1');
   const rk = useRackText();
   const p = usePredictionText();
@@ -148,7 +151,7 @@ export default function CreateScreen() {
   }, [sealTouched, reduced, idleNudge]);
   useEffect(() => { if ((!recipient || recipient === 'future') && id) setRecipient(id); }, [id, recipient]);
   useEffect(() => {
-    if (phase !== 'seal') return;
+    if (phase !== 'seal' || !groupDraftReady) return;
     letterEntry.setValue(reduced ? 0 : 44);
     letterOpacity.setValue(0);
     letterFade.setValue(1);
@@ -156,7 +159,7 @@ export default function CreateScreen() {
       reduced ? Animated.timing(letterEntry, { toValue: 0, duration: motion.fade.quick, useNativeDriver: true }) : Animated.spring(letterEntry, { toValue: 0, ...motion.spring.soft, restDisplacementThreshold: 1, restSpeedThreshold: 2, useNativeDriver: true }),
       Animated.timing(letterOpacity, { toValue: 1, duration: motion.fade.quick, useNativeDriver: true }),
     ]).start();
-  }, [phase, reduced]);
+  }, [phase, reduced, groupDraftReady]);
   useFocusEffect(useCallback(() => { void owned.refresh(); void catalog.refresh(); }, [id]));
   const chosenVessel = catalog.data?.find(v => v.id === vessel);
   // Earned (landmark) vessels are only usable once earned by opening a capsule at their place.
@@ -170,24 +173,37 @@ export default function CreateScreen() {
   const me: GroupPerson = { id, name: profile?.name ?? '', avatar: (profile?.avatar as Record<string, unknown>) ?? null };
   const toAll = together && recipient === ALL;
   const personOf = (f: any): GroupPerson => ({ id: f.friend_id, name: f.profiles?.name ?? '', avatar: f.profiles?.avatar ?? null });
-  // Sealing a group capsule or writing my page: load it once, and refill my page when editing.
+  // Wait for the room and any existing page before showing the composer or wax.
   useEffect(() => {
     const groupId = sealFor ?? pageFor;
     if (!groupId || !id) return;
-    groups.get(groupId, me).then(found => { setGroup(found); setVessel(found.vessel as VesselKind); }).catch(e => setError(g.err[e instanceof GroupError ? e.code : 'unknown']));
-    if (pageFor) groups.myPage(pageFor, me).then(mine => {
-      if (!mine) return;
-      setSavedPage(mine);
-      setMessage(mine.message);
-      setPhoto(mine.photo);
-      const existing: Block[] = [];
-      if (mine.message) existing.push('text');
-      if (mine.drawing) existing.push('hand');
-      if (mine.photo) existing.push('photo');
-      if (mine.voice_path) existing.push('voice');
-      setBlocks(existing);
-    }).catch(() => {});
-  }, [sealFor, pageFor, id]);
+    let live = true;
+    setError('');
+    const load = async () => {
+      try {
+        const [found, mine] = await Promise.all([groups.get(groupId, me), pageFor ? groups.myPage(pageFor, me) : null]);
+        if (!live) return;
+        setGroup(found);
+        setVessel(found.vessel as VesselKind);
+        if (pageFor) {
+          setSavedPage(mine);
+          setMessage(mine?.message ?? '');
+          setPhoto(mine?.photo ?? null);
+          const existing: Block[] = [];
+          if (!mine || mine.message) existing.push('text');
+          if (mine?.drawing) existing.push('hand');
+          if (mine?.photo) existing.push('photo');
+          if (mine?.voice_path) existing.push('voice');
+          setBlocks(existing);
+        }
+        setLoadedGroupDraft(groupDraftKey);
+      } catch (e) {
+        if (live) setError(g.err[e instanceof GroupError ? e.code : 'unknown']);
+      }
+    };
+    void load();
+    return () => { live = false; };
+  }, [sealFor, pageFor, id, groupDraftKey]);
   // 所有人 (everyone) only exists with 一起寫; future me becomes everyone, and back.
   useEffect(() => { if (!together && recipient === ALL) setRecipient(id); if (together && recipient === id) setRecipient(ALL); }, [together]);
   // A public capsule is an ordinary capsule addressed to whoever passes by: typed only, available after its delay.
@@ -457,6 +473,10 @@ export default function CreateScreen() {
   const waxControl = <Animated.View {...(Platform.OS === 'web' ? pan.panHandlers : {})} accessible accessibilityRole='button' accessibilityLabel={t('create.drag')} accessibilityActions={[{ name: 'activate', label: t('create.sealSend') }]} onAccessibilityAction={() => sendRef.current()} style={{ width: 76, height: 76, justifyContent: 'center', alignItems: 'center', transform: [...wax.getTranslateTransform(), { scale: waxScale }, { translateY: idleNudge }] }}><Image source={sealWax} style={{ width: 76, height: 76 }} resizeMode="contain" /></Animated.View>;
   if (authLoading) return <Screen><SealLoader size={44} label={t('create.loading')} /></Screen>;
   if (!session) return <Screen><Body>{t('create.signIn')}</Body><Button title={t('create.close')} onPress={() => router.replace('/')} /></Screen>;
+  if (!groupDraftReady) return <Screen>
+    {error ? <Body>{error}</Body> : <SealLoader size={44} label={t('create.loading')} />}
+    <Button title={t('create.back')} onPress={() => goBack()} />
+  </Screen>;
   if (phase === 'seal') return <Screen dragContent scrollGesture={sealScrollGesture} scrollEnabled={!busy}>
     <Heading>{t('create.sealSend')}</Heading>
     <View style={{ height: 570, width: '100%' }}>
