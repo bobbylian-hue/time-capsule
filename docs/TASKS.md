@@ -2,7 +2,7 @@ CE1 Macau correction (2026-11-20): PR #166 merged as `1ef5d61` after CI 44426566
 
 # Task board
 
-Catch dungeons (D2) — the held migration passed hosted rollback and local real-JWT checks in all three contexts. The backend remains held pending the flag-off deployment check.
+Catch dungeons (D2) — [#249](https://github.com/royai202600-cyber/time-capsule/pull/249) passed the flag-off production check. Backend [#259](https://github.com/royai202600-cyber/time-capsule/pull/259) passed hosted rollback and local real-JWT checks, and migration `20261205014307` is live. Owner release `b726ebc` enabled the dungeon and wired the approved [#254](https://github.com/royai202600-cyber/time-capsule/pull/254) illustration to Catch pins. Follow-up `3dc68c7` hides the old City Hunt catch count. Production passed the three contexts at 375 and 1440 px in Traditional Chinese and English. Every run could retry after a loss, win in three stages and complete once with both ball balances still zero. All 143 fixture reference checks returned zero.
 
 Map Builder city picker — [#253](https://github.com/royai202600-cyber/time-capsule/pull/253) merged as `3c810de`. Migration `20261205010439` is applied and the hosted public types are regenerated. The signed-in production picker switched between Tokyo, Seoul and Beijing at 375 and 1440 px in both languages. Roy controls publication. [City review](review/map-builder-r4-three-cities.md)
 
