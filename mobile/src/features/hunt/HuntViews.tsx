@@ -108,7 +108,16 @@ export type TaskRow = {
   /** Private quests carry a glyph for their type; City Hunt quests leave the circle empty. */
   glyph?: React.ReactNode;
   onPress?: () => void;
+  /** The organizer's order arrows (Part D1); an end with no neighbour gets no handler and shows dimmed. */
+  move?: { up?: () => void; down?: () => void; upLabel: string; downLabel: string };
 };
+
+function MoveButton({ icon, label, onPress }: { icon: "up" | "down"; label: string; onPress?: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={!onPress} onPress={onPress} hitSlop={4}
+    style={({ pressed }) => ({ width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: radii.sm, backgroundColor: pressed ? C.glass : "transparent", opacity: onPress ? 1 : .3 })}>
+    <ArtIcon name={icon} size={16} color={C.blue} />
+  </Pressable>;
+}
 
 export function TaskList({ rows, compact = false }: { rows: TaskRow[]; compact?: boolean }) {
   const size = compact ? 22 : 26;
@@ -127,6 +136,14 @@ export function TaskList({ rows, compact = false }: { rows: TaskRow[]; compact?:
         {!!r.right && <Text style={{ fontFamily: serif, fontSize: compact ? 13 : 15, color: r.done ? C.muted : C.ink }}>{r.right}</Text>}
       </>;
       const style = { flexDirection: "row" as const, alignItems: "center" as const, gap: spacing.sm, opacity: r.locked ? .55 : 1 };
+      // The arrows sit beside the row, not inside it, so they aren't buttons nested in a button on web.
+      if (r.move) return <View key={r.key} style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+        {r.onPress
+          ? <Pressable accessibilityRole="button" onPress={r.onPress} style={({ pressed }) => ({ ...style, flex: 1, paddingVertical: 6, paddingHorizontal: spacing.sm, marginLeft: -spacing.sm, borderRadius: radii.sm, backgroundColor: pressed ? C.glass : "transparent" })}>{body}</Pressable>
+          : <View style={{ ...style, flex: 1, paddingVertical: 2 }}>{body}</View>}
+        <MoveButton icon="up" label={r.move.upLabel} onPress={r.move.up} />
+        <MoveButton icon="down" label={r.move.downLabel} onPress={r.move.down} />
+      </View>;
       return r.onPress
         ? <Pressable key={r.key} accessibilityRole="button" disabled={r.locked} onPress={r.onPress}
           style={({ pressed }) => ({ ...style, paddingVertical: 6, paddingHorizontal: spacing.sm, marginHorizontal: -spacing.sm, borderRadius: radii.sm, backgroundColor: pressed ? C.glass : "transparent" })}>{body}</Pressable>

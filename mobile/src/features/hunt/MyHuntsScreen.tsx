@@ -18,7 +18,7 @@ const TONE = { draft: C.muted, published: C.blue, closed: C.muted } as const;
 export default function MyHuntsScreen() {
   const o = useOrganizerText();
   const h = useHuntText();
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const userId = session?.user.id ?? "";
   const [list, setList] = useState<OwnedHunt[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,7 +41,8 @@ export default function MyHuntsScreen() {
     } finally { setBusy(false); }
   };
 
-  const open = (list ?? []).filter((x) => x.status !== "closed").length;
+  // Only hunts I own count against my limit; ones I co-admin are someone else's.
+  const open = (list ?? []).filter((x) => x.status !== "closed" && x.role !== "co_admin").length;
   return <Screen>
     <Bar><BackButton label={o.back} onPress={goBack} /><Heading>{o.myHunts}</Heading></Bar>
 
@@ -57,6 +58,7 @@ export default function MyHuntsScreen() {
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <Text style={{ fontFamily: sans, fontSize: 11, letterSpacing: 1.2, color: TONE[x.status] }}>{o.status[x.status]}</Text>
         {!!x.join_code && <Text style={{ fontFamily: serif, fontSize: 12, letterSpacing: 2, color: C.brass }}>{x.join_code}</Text>}
+        {x.role === "co_admin" && <Text style={{ marginLeft: "auto", fontFamily: sans, fontSize: 11, color: C.blue, borderWidth: 1, borderColor: C.lightBlue, borderRadius: radii.pill, paddingHorizontal: 8, paddingVertical: 2 }}>{o.coAdminTag}</Text>}
       </View>
       <Text style={{ fontFamily: serif, fontSize: 19, color: C.ink }}>{x.name || o.untitled}</Text>
       <Text style={{ fontFamily: sans, fontSize: 12, color: C.muted }}>
@@ -64,7 +66,7 @@ export default function MyHuntsScreen() {
       </Text>
     </Pressable>)}
 
-    {open < LIMITS.unfinishedHunts
+    {!organizer.canCreate(profile) ? null : open < LIMITS.unfinishedHunts
       ? <Btn title={o.newHunt} disabled={busy || !userId} onPress={() => void start()} />
       : <Text style={{ fontFamily: sans, fontSize: 12, color: C.muted, textAlign: "center" }}>{h.perr.too_many}</Text>}
     {!!toast && <Text accessibilityRole="alert" style={{ fontFamily: sans, fontSize: 13, color: C.wax, textAlign: "center" }}>{toast}</Text>}

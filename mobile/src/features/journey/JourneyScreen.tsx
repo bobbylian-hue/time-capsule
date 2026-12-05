@@ -20,7 +20,7 @@ import { dodgeFights, game, GAME_ACTION_RADIUS_M, GAME_ENABLED, type CityLandmar
 import { useCapsules, usePlaces } from "../../services/hooks";
 import { clockText } from "../../services/huntClock";
 import { atGuide, guideSpot, guideStage, inOrder, onPrivateHuntChange, placed, playsAtPin, PrivateHuntError, sharedQuest, privateHunt as privateHunts, type LeaderRow, type PrivateHunt, type Quest } from "../../services/privateHunt";
-import { organizer } from "../../services/privateHuntOrganizer";
+import { organizer, ORGANIZER_TOOLS_BACKEND } from "../../services/privateHuntOrganizer";
 import { MAP_PMTILES_URL, PUBLIC_CAPSULE_ENABLED, PUBLIC_CAPSULE_PICKUP_RADIUS_M, PUBLIC_CAPSULE_RECIPIENT, publicCapsule, PublicCapsuleError, type PublicCapsule } from "../../services/publicCapsule";
 import { supabase } from "../../services/supabase";
 import { C, radii, sans, serif, shadows, spacing } from "../../theme";
@@ -69,6 +69,12 @@ const FALLBACK = { lat: 22.19358, lng: 113.53917 };
 export default function JourneyScreen() {
   const insets = useSafeAreaInsets();
   const { session, profile } = useAuth();
+  // A co-admin who can't create hunts still reaches My Hunts for the ones they help run (Part D1).
+  const [coAdmin, setCoAdmin] = useState(false);
+  useEffect(() => {
+    if (!ORGANIZER_TOOLS_BACKEND || !session || organizer.canCreate(profile)) return;
+    organizer.mine(session.user.id).then((list) => setCoAdmin(list.some((x) => x.role === "co_admin"))).catch(() => {});
+  }, [session?.user.id, profile]);
   const userId = session?.user.id ?? "";
   const [remoteCities, setRemoteCities] = useState<ExplorerCity[]>([]);
   useEffect(() => {
@@ -711,7 +717,7 @@ export default function JourneyScreen() {
       privateTab={{
         count: privateList.length,
         onEnterCode: () => { setQuestOpen(false); setLinkCode(null); setJoinFound(null); setJoinError(null); setJoinOpen(true); },
-        onMyHunts: organizer.canCreate(profile) ? () => { setQuestOpen(false); router.push("/hunts"); } : undefined,
+        onMyHunts: organizer.canCreate(profile) || coAdmin ? () => { setQuestOpen(false); router.push("/hunts"); } : undefined,
         children: privateList.map((ph) => <PrivateHuntCard key={ph.id} hunt={ph} busy={busy}
           onShowOnMap={showQuests} onCollect={collectPrivate} onLeaderboard={showLeaderboard} onReport={reportPrivate}
           onOpenQuest={(x, w) => { setQuestOpen(false); openPrivateQuest(x, w); if (placed(w)) map.current?.focus(w.location_lat, w.location_lng); }} />),

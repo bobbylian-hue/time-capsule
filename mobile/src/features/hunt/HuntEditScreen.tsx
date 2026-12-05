@@ -16,9 +16,10 @@ import { Sheet, SheetOption, PickerRow, Glyph, ToolIcon, MonthCalendar } from ".
 import { clockText } from "../../services/huntClock";
 import { PrivateHuntError } from "../../services/privateHunt";
 import {
-  LIMITS, appLink, blankQuest, canPublish, hasSpot, huntArea, huntProblems, nextOrdinal, organizer, shareLink,
-  type EditorQuestType, type HuntDraft, type HuntStatus, type Review, type QuestDraft,
+  LIMITS, MAX_CO_ADMINS, ORGANIZER_TOOLS, ORGANIZER_TOOLS_BACKEND, appLink, blankQuest, canPublish, hasSpot, huntArea, huntProblems, nextOrdinal, organizer, shareLink,
+  type CoAdmin, type EditorQuestType, type HuntDraft, type HuntRole, type HuntStatus, type Review, type QuestDraft,
 } from "../../services/privateHuntOrganizer";
+import { friendships } from "../../services/data";
 import { Btn, TaskList, keeperPortrait, type TaskRow } from "./HuntViews";
 import { QuestGlyph } from "./QuestGlyph";
 import { useHuntText } from "./strings";
@@ -64,11 +65,17 @@ export default function HuntEditScreen() {
   const [placingGuide, setPlacingGuide] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
+  // Part D1: who I am on this hunt, its co-admins, and whose progress is about to be reset ("all" = everyone).
+  const [role, setRole] = useState<HuntRole>("owner");
+  const [admins, setAdmins] = useState<CoAdmin[]>([]);
+  const [friends, setFriends] = useState<CoAdmin[] | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [resetting, setResetting] = useState<{ user: string; name: string } | "all" | null>(null);
 
   const load = useCallback(() => {
     if (!userId || !id) return;
     return organizer.get(userId, id)
-      .then((s) => { setDraft(s.draft); setQuests(s.quests); setStatus(s.status); setCode(s.code); setLocked(!!s.locked); })
+      .then((s) => { setDraft(s.draft); setQuests(s.quests); setStatus(s.status); setCode(s.code); setLocked(!!s.locked); setRole(s.role ?? "owner"); })
       .catch(() => setToast(h.perr.unknown));
   }, [userId, id]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -141,6 +148,33 @@ export default function HuntEditScreen() {
       .catch(() => setReview(null));
   }, [section, userId, id, draft]);
 
+  // Co-admins are the owner's to manage, so only the owner loads them and their friends to pick from.
+  const owner = role === "owner";
+  useEffect(() => {
+    if (!ORGANIZER_TOOLS || !owner || section !== "details" || !id) return;
+    organizer.admins(id).then(setAdmins).catch(() => setAdmins([]));
+  }, [owner, section, id]);
+  const openPicker = () => {
+    setPicking(true);
+    void friendships.list(userId).then(({ data }) => setFriends(((data ?? []) as unknown as { friend_id: string; profiles?: { name?: string; avatar?: Record<string, unknown> | null } }[])
+      .map((f) => ({ user: f.friend_id, name: f.profiles?.name ?? "", avatar: f.profiles?.avatar ?? null }))));
+  };
+  const addAdmin = (f: CoAdmin) => void act(() => organizer.addAdmin(id, f), async () => { setPicking(false); setAdmins(await organizer.admins(id)); });
+  const removeAdmin = (a: CoAdmin) => void act(() => organizer.removeAdmin(id, a.user), async () => setAdmins(await organizer.admins(id)));
+  const reset = () => {
+    const who = resetting;
+    if (!who) return;
+    void act(() => organizer.reset(id, who === "all" ? null : who.user), async () => { setResetting(null); setToast(o.resetDone); await load(); });
+  };
+  // Order arrows: swap with the neighbour, show it at once, and save the whole order in one step.
+  const move = (list: QuestDraft[], from: number, to: number) => {
+    const next = [...list];
+    [next[from], next[to]] = [next[to]!, next[from]!];
+    const renumbered = next.map((w, i) => ({ ...w, ordinal: i + 1 }));
+    setQuests(renumbered);
+    void act(() => organizer.reorder(id, renumbered.map((w) => w.id!)), ORGANIZER_TOOLS_BACKEND ? load : undefined);
+  };
+
   if (!draft) return <Screen><Bar><BackButton label={o.back} onPress={goBack} /><Heading>{o.myHunts}</Heading></Bar></Screen>;
 
   const problems = huntProblems(draft, quests);
@@ -149,9 +183,15 @@ export default function HuntEditScreen() {
   const placedQuests = orderedQuests.filter(hasSpot);
   const mapNumber = (w: QuestDraft) => placedQuests.findIndex((q) => q.id === w.id) + 1 || w.ordinal;
   const typeName = (type: EditorQuestType) => type in h.questTypes ? h.questTypes[type as PrivateHuntQuestType] : q.kind[type as QuestKind];
-  const rows: TaskRow[] = orderedQuests.map((w) => {
+  const reorderable = ORGANIZER_TOOLS && !locked && orderedQuests.length > 1 && orderedQuests.every((w) => !!w.id);
+  const rows: TaskRow[] = orderedQuests.map((w, i) => {
     const hasQr = w.quest_type === "arrive" && w.arrive_check === "gps_qr" && !!w.qr_token;
     return {
+      move: reorderable ? {
+        up: i > 0 && !busy ? () => move(orderedQuests, i, i - 1) : undefined,
+        down: i < orderedQuests.length - 1 && !busy ? () => move(orderedQuests, i, i + 1) : undefined,
+        upLabel: o.moveUp, downLabel: o.moveDown,
+      } : undefined,
       key: w.id ?? String(w.ordinal),
       label: w.name || o.newQuest,
       sub: [typeName(w.quest_type) + ((w.quest_type === "restore" || w.quest_type === "catch") && w.catch_count ? ` × ${w.catch_count}` : ""), hasQr && o.viewQuestQr].filter(Boolean).join(" · "),
@@ -182,7 +222,10 @@ export default function HuntEditScreen() {
     </View>
 
     {status === "closed" && <Note text={o.closed} />}
-    {locked && status !== "closed" && (section === "details" || section === "quests") && <Note text={o.lockedNote} />}
+    {locked && status !== "closed" && (section === "details" || section === "quests") && <Note text={ORGANIZER_TOOLS_BACKEND ? o.lockedNoteStarted : o.lockedNote} />}
+    {ORGANIZER_TOOLS && locked && status !== "closed" && (section === "details" || section === "quests") && <Pressable accessibilityRole="button" onPress={() => setResetting("all")} style={{ alignSelf: "flex-start", paddingVertical: 4 }}>
+      <Text style={{ fontFamily: sans, fontSize: 13, color: C.blue, textDecorationLine: "underline" }}>{o.resetToEdit}</Text>
+    </Pressable>}
 
     {section === "details" && <>
       <Field label={o.nameLabel}>
@@ -228,6 +271,17 @@ export default function HuntEditScreen() {
       <Toggle label={o.leaderboardLabel} on={draft.leaderboard_visible}
         onText={o.leaderboardOn} offText={o.leaderboardOff}
         onPress={() => edit({ leaderboard_visible: !draft.leaderboard_visible })} />
+
+      {ORGANIZER_TOOLS && owner && <Field label={o.coAdmins}>
+        {admins.map((a) => <View key={a.user} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: radii.md, paddingVertical: 10, paddingHorizontal: spacing.md }}>
+          <Avatar avatar={a.avatar} size={30} />
+          <Text numberOfLines={1} style={{ flex: 1, fontFamily: sans, fontSize: 14, color: C.ink }}>{a.name}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${o.removeCoAdmin} ${a.name}`} disabled={busy} onPress={() => removeAdmin(a)} hitSlop={6}>
+            <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax }}>{o.removeCoAdmin}</Text>
+          </Pressable>
+        </View>)}
+        {admins.length < MAX_CO_ADMINS && <Btn quiet title={o.addCoAdmin} disabled={busy} onPress={openPicker} />}
+      </Field>}
     </>}
 
     {section === "quests" && <>
@@ -305,7 +359,13 @@ export default function HuntEditScreen() {
           <Text style={{ fontFamily: sans, fontSize: 11, color: C.muted }}>{m.duration_s != null ? h.finishedIn(clockText(m.duration_s)) : o.stillGoing}</Text>
         </View>
         <Text style={{ fontFamily: serif, fontSize: 15, color: C.ink }}>{h.rankPoints(m.points)}</Text>
+        {ORGANIZER_TOOLS && <Pressable accessibilityRole="button" accessibilityLabel={`${o.reset} ${m.name}`} disabled={busy} onPress={() => setResetting({ user: m.user, name: m.name })} hitSlop={6}>
+          <Text style={{ fontFamily: sans, fontSize: 13, color: C.blue }}>{o.reset}</Text>
+        </Pressable>}
       </View>)}
+      {ORGANIZER_TOOLS && !!review?.members.length && <Pressable accessibilityRole="button" disabled={busy} onPress={() => setResetting("all")} style={{ alignSelf: "center", paddingVertical: 8 }}>
+        <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax, textDecorationLine: "underline" }}>{o.resetEveryone}</Text>
+      </Pressable>}
       {!!review?.stats.per_quest.length && !!review.stats.joined && <View style={{ gap: 6 }}>
         <Text style={{ fontFamily: sans, fontSize: 12, letterSpacing: 1, color: C.muted }}>{o.perQuest}</Text>
         {review.stats.per_quest.map((s) => {
@@ -350,6 +410,25 @@ export default function HuntEditScreen() {
       {qrQuest?.qr_token && <QuestQrCard eventName={draft.name} name={qrQuest.name || o.unnamedSpot} ordinal={mapNumber(qrQuest)}
         lat={qrQuest.location_lat} lng={qrQuest.location_lng} token={qrQuest.qr_token} />}
       <Btn quiet title={o.cancel} onPress={() => setQrQuest(null)} />
+    </Sheet>
+
+    <Sheet open={!!resetting} title={resetting === "all" ? o.resetAllTitle : resetting ? o.resetOneTitle(resetting.name) : ""} onClose={() => setResetting(null)}>
+      <View style={{ gap: spacing.md, paddingHorizontal: spacing.lg }}>
+        <Text style={{ fontFamily: sans, fontSize: 14, lineHeight: 21, color: C.ink }}>{o.resetSub}</Text>
+        <Btn title={resetting === "all" ? o.resetEveryone : o.reset} disabled={busy} onPress={reset} />
+        <Btn quiet title={o.cancel} onPress={() => setResetting(null)} />
+      </View>
+    </Sheet>
+    <Sheet open={picking} title={o.pickFriend} onClose={() => setPicking(false)}>
+      <ScrollView contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg }}>
+        {friends?.length === 0 && <Text style={{ fontFamily: sans, fontSize: 14, color: C.muted, textAlign: "center", paddingVertical: spacing.md }}>{o.noFriends}</Text>}
+        {friends?.filter((f) => !admins.some((a) => a.user === f.user)).map((f) => <Pressable key={f.user} accessibilityRole="button" disabled={busy} onPress={() => addAdmin(f)}
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: pressed ? C.glass : C.white, borderWidth: 1, borderColor: C.line, borderRadius: radii.md, paddingVertical: 10, paddingHorizontal: spacing.md })}>
+          <Avatar avatar={f.avatar} size={36} />
+          <Text numberOfLines={1} style={{ flex: 1, fontFamily: sans, fontSize: 15, color: C.ink }}>{f.name}</Text>
+          <ArtIcon name="plus" size={16} color={C.blue} />
+        </Pressable>)}
+      </ScrollView>
     </Sheet>
 
     {!!editing && <QuestEditor huntId={id} eventName={draft.name} mapNumber={mapNumber(editing)} quest={editing} busy={busy}
