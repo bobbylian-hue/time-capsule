@@ -146,7 +146,7 @@ export default function HomeScreen() {
   const groupCard = (g: GroupCapsule, i: number) => {
     const state = groupState(g, side, now), writing = state === "writing", value = groupHeadline(g);
     return <Animated.View style={cardMotion(i)}><Pressable onPress={() => tapCard(i, () => openGroup(g))} accessibilityRole="button" accessibilityLabel={`${g.name}, ${value}`} style={cardFrame}>
-      <GroupCardBody g={g} side={side} me={me?.id ?? ""} writing={writing} now={now} labels={{ from: t("home.from"), to: t("home.to"), anywhere: t("home.anywhere") }}
+      <GroupCardBody g={g} side={side} me={me?.id ?? ""} writing={writing} labels={{ from: t("home.from"), to: t("home.to"), anywhere: t("home.anywhere") }}
         vessel={<CardVessel kind={g.vessel as VesselKind} state={state} reduced={reduced} active={i === index} />}
         headline={state === "time" ? bigNumbers(value) : <Text numberOfLines={2} style={{ fontFamily: serif, color: C.ink, fontSize: 20, textAlign: "center" }}>{value}</Text>} />
     </Pressable></Animated.View>;

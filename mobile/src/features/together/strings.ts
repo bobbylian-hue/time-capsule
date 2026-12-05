@@ -20,7 +20,7 @@ const strings = {
     started: (n: number) => n ? `已邀請 ${n} 位朋友` : "膠囊建好了，分享邀請碼吧",
     // Cards and room
     drafting: "集體",
-    closesIn: "倒數", closesEnd: "截止", dayUnit: "天",
+    closesIn: "距離寫信截止",
     leftWithMe: (n: number) => `尚有 ${n} 人未寫，包括您`, leftDone: (n: number) => `您已完成，目前尚有 ${n} 人未寫`, leftOthers: (n: number) => `尚有 ${n} 人未寫`, allDone: "大功告成，大家都寫完了！",
     notMine: "你的那一頁還沒寫",
     progress: (a: number, b: number) => `${a} / ${b} 位寫好了`,
@@ -74,7 +74,7 @@ const strings = {
     save: "Save",
     started: (n: number) => n ? `${n} friend${n === 1 ? "" : "s"} invited` : "Capsule ready. Share the invite code",
     drafting: "Group",
-    closesIn: "Closes in", closesEnd: "", dayUnit: "d",
+    closesIn: "Writing closes in",
     leftWithMe: (n: number) => `${n} left, including you`, leftDone: (n: number) => `You're done, ${n} left`, leftOthers: (n: number) => `${n} haven't written yet`, allDone: "Good job, everyone is done!",
     notMine: "Your page isn't written yet",
     progress: (a: number, b: number) => `${a} of ${b} have written`,
