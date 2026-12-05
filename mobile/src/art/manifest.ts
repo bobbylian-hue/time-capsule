@@ -2329,4 +2329,4 @@ export const stamps: Record<string, ImageSourcePropType> = {
   'landmark-default': require('../../../public/art/stamps/stamp-landmark-default.webp'),
 };
 /** The stamps a Landmark can give in the map builder: the default, then each Landmark's own. */
-export const LANDMARK_STAMPS = ["landmark-default", "taipei101", "senado", "hkust", "merlion", "beimen", "esplanade", "guia"] as const;
+export const LANDMARK_STAMPS = ["landmark-default", "taipei101", "senado", "hkust", "merlion", "beimen", "esplanade", "guia", "sensoji", "gyeongbok", "wumen"] as const;
