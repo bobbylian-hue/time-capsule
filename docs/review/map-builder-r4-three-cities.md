@@ -75,3 +75,15 @@ Vercel served `e83925c` in `dpl_5uc1iTka9pdwopbivXEyo8pgLeDx` before the catalog
 The audited spawn transaction assigned Tanghulu as common, Peking Opera mask as uncommon and Jingtailan vase as rare. All three are year-round. The old assignments stayed active until the 10:20 Taipei time boundary. Wave `2994062` resolved 8 Tanghulu, 11 masks and 1 vase across Beijing’s 20 Corrupted Capsule spots. Other regions’ assignments matched across the boundary. Activity entries `3440` through `3448` can be undone in reverse order. The hosted rollback rehearsal restored the original assignments and removed the new rules. The Activity screen showed Undo on all nine release rows.
 
 At 375 and 1440 px in Traditional Chinese and English, Chrome rendered all three vessels on the staff map and in the Shop, Cabinet and Album. A real Tanghulu fight on each configuration restored three copies. The two other ownership rows were seeded on the disposable staff account for the collection screens. A regular account received zero Beijing Wayposts and Corrupted Capsules. Both accounts signed out and were removed, and all 164 fixture reference checks returned zero. All nine release Activity entries remain. Local Time Capsule Supabase containers were stopped. Beijing, Tokyo and Seoul remain Staff only.
+
+## Today’s Hunt booking check
+
+The first eligible request for a city’s local date calls the same production scheduler for all seven cities. For Staff-only cities, a staff account can make that request. The automatic path uses published questions and prices. It prefers items outside the 30-day window and reuses the item with the oldest previous booking when every eligible item is within that window.
+
+| City | Complete days already booked, Dec 5–18 | Complete days forecast, Dec 19–Jan 31 |
+|---|---:|---:|
+| Tokyo | 14 | 44 |
+| Seoul | 14 | 44 |
+| Beijing | 14 | 44 |
+
+The hosted rollback called the production scheduler for each forecast date and checked the question, price and catch slots, pool publication and reuse order. All four public-city controls also produced 44 complete dates. The rollback left zero forecast slots and plays. A signed-in staff review account read the three current hunts in production.
