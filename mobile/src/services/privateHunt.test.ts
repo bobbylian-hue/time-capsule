@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 // The helpers under test are pure; these two keep the module's native imports out of the test run.
 vi.mock("@react-native-async-storage/async-storage", () => ({ default: { getItem: vi.fn(), setItem: vi.fn() } }));
 vi.mock("./supabase", () => ({ supabase: { auth: { getSession: vi.fn() }, rpc: vi.fn() } }));
-import { atGuide, byRank, cleanCode, collectAnywhere, doneCount, guideSpot, guideStage, huntOpen, inOrder, locked, sameAnswer, totalPoints, waitLeft, type LeaderRow, type PrivateHunt, type Quest, questQr, questToken, qrGroups } from "./privateHunt";
+import { atGuide, byRank, cleanCode, errorCode, collectAnywhere, doneCount, guideSpot, guideStage, huntOpen, inOrder, locked, sameAnswer, totalPoints, waitLeft, type LeaderRow, type PrivateHunt, type Quest, questQr, questToken, qrGroups } from "./privateHunt";
 
 const wp = (id: string, ordinal: number, points: number, done?: string | null): Quest =>
   ({ id, ordinal, points, name: id, location_lat: 25, location_lng: 121, quest_type: "arrive", done_at: done ?? null });
@@ -134,4 +134,15 @@ describe("server QR tokens", () => {
     expect(questToken(qrGroups(token))).toBe(token.toUpperCase());
   });
   it("prints the code in groups of four", () => expect(qrGroups(token)).toBe("9F86 D081 884C 7D65 9A2F EAA0 C55A D015"));
+});
+
+describe("errorCode", () => {
+  it("names the reasons an organizer's save is refused", () => {
+    expect(errorCode("closed")).toBe("closed");
+    expect(errorCode("not_ready")).toBe("not_ready");
+    expect(errorCode("hunt_locked")).toBe("hunt_locked");
+    expect(errorCode('new row for relation "hunts" violates check constraint "hunts_check"')).toBe("bad_window");
+    expect(errorCode("not allowed")).toBe("not_allowed");
+    expect(errorCode("something else")).toBe("unknown");
+  });
 });

@@ -98,13 +98,28 @@ export default function HuntEditScreen() {
     if (next) saving.current = saving.current.catch(() => {}).then(() => organizer.update(userId, id, next));
     return saving.current;
   };
+  // A refused save says why and reloads, so the screen never shows times the server didn't keep.
+  const saveFailed = (e: unknown) => {
+    saving.current = Promise.resolve();
+    void haptics.warn();
+    setToast(h.perr[e instanceof PrivateHuntError ? e.code : "unknown"]);
+    void load();
+  };
   const edit = (patch: Partial<HuntDraft>) => {
     if (!draft) return;
     const next = { ...draft, ...patch };
     setDraft(next);
-    unsaved.current = next;
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => void flush.current().catch(() => {}), 600);
+    // The server refuses an end before the start, so that save waits until the times make sense.
+    if (huntProblems(next, quests).includes("window")) { unsaved.current = null; return; }
+    unsaved.current = next;
+    saveTimer.current = setTimeout(() => void flush.current().catch(saveFailed), 600);
+  };
+  // Moving the start past the end carries the end along, keeping the hunt's length.
+  const setStart = (v: string) => {
+    if (!draft) return;
+    const start = new Date(v).getTime(), was = new Date(draft.starts_at).getTime(), end = new Date(draft.ends_at).getTime();
+    edit(start < end ? { starts_at: v } : { starts_at: v, ends_at: new Date(start + Math.max(end - was, 3_600_000)).toISOString() });
   };
   useEffect(() => () => { void flush.current().catch(() => {}); }, []);
 
@@ -257,6 +272,7 @@ export default function HuntEditScreen() {
       <Field label={o.endLabel2}>
         <PickerRow label={o.endLabel2} icon={<Glyph><ToolIcon kind="calendar" /></Glyph>}
           title={o.timeAt(dateText(draft.ends_at), timeText(draft.ends_at))} onPress={() => setSheet("end")} />
+        {problems.includes("window") && <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax }}>{o.problems.window}</Text>}
       </Field>
 
       <PickerRow label={o.routeLabel} icon={<Glyph><ToolIcon kind="landmark" /></Glyph>}
@@ -403,11 +419,12 @@ export default function HuntEditScreen() {
         title={m ? o.limitMinutes(m) : o.limitNone} onPress={() => { edit({ time_limit_min: m }); setSheet(null); }} />)}
     </Sheet>
     <Sheet open={sheet === "start"} title={o.startLabel2} onClose={() => setSheet(null)}>
-      <WhenPicker language={language} value={draft.starts_at} onChange={(v) => edit({ starts_at: v })} o={o} />
+      <WhenPicker language={language} value={draft.starts_at} onChange={setStart} o={o} />
     </Sheet>
     <Sheet open={sheet === "end"} title={o.endLabel2} onClose={() => setSheet(null)}>
       <WhenPicker language={language} value={draft.ends_at}
         onChange={(v) => edit({ ends_at: v })} o={o} />
+      {huntProblems(draft, quests).includes("window") && <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax, paddingHorizontal: spacing.lg }}>{o.problems.window}</Text>}
     </Sheet>
 
     <Sheet open={!!qrQuest?.qr_token} title={o.viewQuestQr} onClose={() => setQrQuest(null)}>

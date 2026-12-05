@@ -60,8 +60,13 @@ export type LeaderRow = { user: string; name: string; avatar?: Record<string, un
 export type QuestResult = { hunt: PrivateHunt; points_gained: number; tries_left: number; wait_s: number };
 
 // "hunt_locked" comes before "locked", since codes are matched by substring.
-const CODES = ["bad_code", "too_far", "closed", "not_joined", "hunt_locked", "locked", "already_done", "wrong_answer", "no_tries", "not_started", "time_up", "wrong_qr", "not_allowed", "not_ready", "too_many", "not_finished", "catch_required", "area_required", "unknown"] as const;
+const CODES = ["bad_code", "too_far", "closed", "not_joined", "hunt_locked", "locked", "already_done", "wrong_answer", "no_tries", "not_started", "time_up", "wrong_qr", "not_allowed", "not_ready", "too_many", "not_finished", "catch_required", "area_required", "bad_window", "unknown"] as const;
 export type PrivateHuntErrorCode = typeof CODES[number];
+/** The error code inside a server message. The hunts table's own check (start before end) has no code of its own. */
+export const errorCode = (message: string): PrivateHuntErrorCode =>
+  /check constraint|starts_at < ends_at/.test(message) ? "bad_window"
+    : /not allowed|permission|can_create/i.test(message) ? "not_allowed"
+    : CODES.find((c) => message.includes(c)) ?? "unknown";
 export class PrivateHuntError extends Error { constructor(public code: PrivateHuntErrorCode) { super(code); } }
 
 // ---------- pure helpers (shared by the live path and the demo) ----------

@@ -3,7 +3,7 @@
 // Organizers use the server functions. Nothing here grants any game reward.
 import { supabase } from "./supabase";
 import {
-  PrivateHuntError, byRank, cleanCode, totalPoints,
+  PrivateHuntError, byRank, errorCode, cleanCode, totalPoints,
   type GuideMode, type LeaderRow, type PrivateHuntQuestType, type PrivateHunt, type Quest,
 } from "./privateHunt";
 import type { QuestKind } from "./quests";
@@ -186,8 +186,7 @@ const rpc = (fn: string, args?: Record<string, unknown>): Promise<RpcResult> =>
   (supabase as unknown as { rpc: (f: string, a?: Record<string, unknown>) => Promise<RpcResult> }).rpc(fn, args);
 const fail = (e: { message?: string } | null) => {
   if (!e) return;
-  const m = e.message ?? "";
-  throw new PrivateHuntError(/hunt_locked/.test(m) ? "hunt_locked" : /area_required/.test(m) ? "area_required" : /not allowed|permission|can_create/i.test(m) ? "not_allowed" : "unknown");
+  throw new PrivateHuntError(errorCode(e.message ?? ""));
 };
 export const organizer = {
   /** Puts the quests in this order (every quest id once); the server sets ordinals 1..n in one step. */
