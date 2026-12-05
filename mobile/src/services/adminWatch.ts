@@ -2,8 +2,6 @@ import { ADMIN_SAMPLE, type AdminRole } from "./admin";
 import { adminHuntLoop, type PoolEntry } from "./adminHuntLoop";
 import { supabase } from "./supabase";
 export const MAP_BUILDER_R6_BACKEND =
-  typeof __DEV__ !== "undefined" &&
-  __DEV__ &&
   process.env.EXPO_PUBLIC_MAP_BUILDER_R6_BACKEND === "1";
 export const MAP_BUILDER_R6 = MAP_BUILDER_R6_BACKEND || ADMIN_SAMPLE;
 type Person = { id: string; name: string; avatar: Record<string, unknown> };

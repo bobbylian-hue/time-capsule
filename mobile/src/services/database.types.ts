@@ -1608,6 +1608,24 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_private_hunt_answers: { Args: { p_id: string }; Returns: Json }
+      admin_private_hunt_detail: { Args: { p_id: string }; Returns: Json }
+      admin_private_hunt_visibility: {
+        Args: { p_hidden: boolean; p_id: string }
+        Returns: undefined
+      }
+      admin_private_hunts: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_question_bank: {
+        Args: {
+          p_city?: string
+          p_cursor?: string
+          p_located?: boolean
+          p_status?: string
+          p_type?: string
+          p_used?: boolean
+        }
+        Returns: Json
+      }
       admin_question_pool_list: {
         Args: { city: string; cursor?: string; filter?: string }
         Returns: Json
