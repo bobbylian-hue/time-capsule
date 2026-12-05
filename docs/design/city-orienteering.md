@@ -188,7 +188,7 @@ Private hunts with question, price, catch or landmark quests could not be played
 
 **When a hunt locks.** A hunt now locks when the first player **starts** (talks to the guide), not when someone joins. Joined players who haven't started don't block editing.
 
-**Reset.** In a new **Players** tab in the hunt editor, each player has **Reset**, and the list has **Reset everyone**. Both ask first.
+**Reset.** On the hunt editor's How it's going tab, each player has **Reset**, and the list has **Reset everyone**. Both ask first. A locked hunt also offers **Reset everyone to edit** on Details and Quests.
 - Reset clears that player's run: start time, finish time, points, every quest's progress, tries and waits, and any Corrupted Capsules or dungeon attempts started for the hunt. They stay joined and can start again at the guide.
 - A stamp already collected stays. Collecting again after a replay gives no second stamp or reward.
 - Reset everyone does the same for all players, which unlocks the hunt for editing.
@@ -196,7 +196,7 @@ Private hunts with question, price, catch or landmark quests could not be played
 **Order.** Quests → List has an up and a down arrow on each row while the hunt is unlocked. The new order saves at once, in one step, and map numbers follow it.
 
 **Co-admins.** The owner picks up to 3 co-admins from their Friends (profile pictures, never initials).
-- Co-admins can do everything the owner can in the editor: details, quests, order, guide, publish, close, QR codes, Players and Reset.
+- Co-admins can do everything the owner can in the editor: details, quests, order, guide, publish, close, QR codes, How it's going and Reset.
 - Only the owner can delete the hunt and add or remove co-admins.
 - The hunt shows in a co-admin's My Hunts with a 「共同管理」 / "Co-admin" tag, even if they can't create hunts themselves. It doesn't count against the co-admin's own limit.
 
@@ -204,14 +204,13 @@ Private hunts with question, price, catch or landmark quests could not be played
 
 | RPC | Who | Does |
 |---|---|---|
-| `private_hunt_members(p_hunt)` | owner, co-admin | rows: `user`, `name`, `avatar`, `joined_at`, `started_at`, `finished_at`, `points`, `done` (quests done), `reward_collected_at` |
 | `private_hunt_reset(p_hunt, p_user uuid default null)` | owner, co-admin | resets one player, or everyone when `p_user` is null; returns `{ reset: n, locked: boolean }` |
 | `private_hunt_reorder(p_hunt, p_order uuid[])` | owner, co-admin | every quest id exactly once; sets ordinals 1..n atomically; `hunt_locked` when locked, `bad_order` otherwise |
 | `private_hunt_admins(p_hunt)` | owner, co-admin | rows: `user`, `name`, `avatar`, `added_at` |
 | `private_hunt_admin_add(p_hunt, p_user)` | owner | must be the owner's friend; at most 3 (`too_many`); `not_friend` |
 | `private_hunt_admin_remove(p_hunt, p_user)` | owner | |
 
-- Every existing organizer RPC (get, save, quest save and delete, guide, publish, close, QR) also accepts a co-admin. Delete stays owner-only.
+- Every existing organizer RPC (get, save, quest save and delete, guide, publish, close, QR, review) also accepts a co-admin. The players list reuses `private_hunt_review`, which already returns each player's id. Delete stays owner-only.
 - The organizer's hunt list returns co-admin hunts with `role: 'owner' | 'co_admin'`, and the organizer state returns `role` too.
 - `locked` in the organizer state, and every `hunt_locked` refusal, use the new rule: any member with `started_at`.
 
