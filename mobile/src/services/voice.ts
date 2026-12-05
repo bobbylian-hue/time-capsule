@@ -24,7 +24,7 @@ export type VoiceClip = { uri: string; durationMs: number };
 export type OpenedVoice = Pick<Database["public"]["Functions"]["open_capsule"]["Returns"][number], "voice_path" | "voice_ms">;
 
 // iPhone Safari records only audio/mp4. Prefer it everywhere it is supported, so a note recorded
-// in a desktop browser still plays in the iOS app and alarm; fall back to WebM (older Chrome/Firefox).
+// in a desktop browser still plays in the iOS app; fall back to WebM (older Chrome/Firefox).
 export function webVoiceMime() {
   if (typeof MediaRecorder === "undefined") return "audio/mp4";
   return ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find(t => MediaRecorder.isTypeSupported(t)) ?? "audio/webm";
@@ -51,19 +51,6 @@ export async function voiceUrl(capsuleId: string, content: OpenedVoice | null | 
   const { data, error } = await supabase.storage.from(VOICE_BUCKET).createSignedUrl(content.voice_path, SIGNED_URL_SECONDS);
   if (error) throw error;
   return data.signedUrl;
-}
-
-/**
- * For the daily alarm: the sender's voice for an opened capsule, or null if it has none.
- * Re-reads the opened content through `open_capsule()` (allowed again once opened) and signs a
- * 10-minute URL. Download/cache the file right away if it must play later.
- */
-export async function voiceNoteForCapsule(capsuleId: string): Promise<{ url: string; durationMs: number | null } | null> {
-  const { data, error } = await supabase.rpc("open_capsule", { p_id: capsuleId });
-  if (error) throw error;
-  const row = data?.[0];
-  const url = await voiceUrl(capsuleId, row);
-  return url ? { url, durationMs: row?.voice_ms ?? null } : null;
 }
 
 /** iOS needs a recording session to use the mic, and silent mode must not mute a voice the user asked to hear. */

@@ -1,7 +1,9 @@
 import { useLanguage } from "../../i18n";
 import type { RackErrorCode, RackFilter } from "../../services/racks";
 import type { LevelItem } from "../../services/waypostLevels";
-import { vesselName } from "../alarm/strings";
+import { VESSELS } from "../shop/strings";
+
+const vesselName = (kind: string, language: "zh" | "en") => (VESSELS as any)[kind]?.name[language] ?? kind;
 
 const pct = (i: LevelItem) => i.chance < 100 ? i.chance : null;
 const count = (i: LevelItem) => i.min === i.max ? `${i.min}` : `${i.min}–${i.max}`;
