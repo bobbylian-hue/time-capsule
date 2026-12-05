@@ -55,7 +55,7 @@ const strings = {
     err: {
       no_name: "幫這顆膠囊取個名字", bad_deadline: "寫信截止要在打開之前", not_friend: "只能邀請朋友",
       recipient: "這顆膠囊是寫給你的，打開那天再看吧", full: "最多 50 位一起寫", no_pages: "至少要有一頁才能封存",
-      sealed: "這顆膠囊已經封存了", not_allowed: "你沒有權限這樣做", not_found: "找不到這顆膠囊",
+      sealed: "這顆膠囊已經封存了", cancelled: "這顆膠囊已經取消了", locked: "還沒到打開的時間", empty_page: "這一頁還是空的", not_allowed: "你沒有權限這樣做", not_found: "找不到這顆膠囊",
       not_owned: "你還沒有這個容器", no_copies: "這個容器用完了", unknown: "出了點問題，再試一次",
     } satisfies Record<GroupErrorCode, string>,
   },
@@ -107,7 +107,7 @@ const strings = {
     err: {
       no_name: "Give this capsule a name", bad_deadline: "Writing has to close before it opens", not_friend: "You can only invite friends",
       recipient: "This capsule is for you. Wait until it opens", full: "Up to 50 people can write", no_pages: "It needs at least one page to seal",
-      sealed: "This capsule is already sealed", not_allowed: "You can't do that", not_found: "Capsule not found",
+      sealed: "This capsule is already sealed", cancelled: "This capsule was cancelled", locked: "It isn't time to open it yet", empty_page: "This page is still empty", not_allowed: "You can't do that", not_found: "Capsule not found",
       not_owned: "You don't have this vessel yet", no_copies: "No copies of this vessel left", unknown: "Something went wrong. Try again",
     } satisfies Record<GroupErrorCode, string>,
   },

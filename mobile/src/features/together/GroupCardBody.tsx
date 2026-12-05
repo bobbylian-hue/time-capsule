@@ -1,6 +1,5 @@
 import React from "react";
 import { Text, View } from "react-native";
-import { ArtIcon } from "../../components/ArtIcon";
 import { useLanguage } from "../../i18n";
 import { type GroupCapsule } from "../../services/groupCapsules";
 import { C, handwriting, sans, serif } from "../../theme";
@@ -13,7 +12,7 @@ import { pickName, useTogetherText } from "./strings";
  *  a 集體 tag and stacked pictures. While writing, the headline counts down to when writing closes. */
 export function GroupCardBody({ g: cap, side, me, writing, vessel, headline, labels }: {
   g: GroupCapsule; side: "inbox" | "sent"; me: string; writing: boolean; vessel: React.ReactNode; headline: React.ReactNode;
-  labels: { from: string; to: string; anywhere: string };
+  labels: { from: string; to: string };
 }) {
   const { language } = useLanguage();
   const g = useTogetherText();
@@ -39,7 +38,6 @@ export function GroupCardBody({ g: cap, side, me, writing, vessel, headline, lab
         <Text numberOfLines={1} style={{ color: C.ink, fontFamily: sans, fontSize: 13, marginTop: 6 }}>{status.split(/(\d+)/).map((p, n) => /^\d/.test(p) ? <Text key={n} style={{ color: C.blue, fontWeight: "700" }}>{p}</Text> : p)}</Text>
       </> : headline}
     </View>
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, maxWidth: "100%", marginBottom: 12 }}><ArtIcon name="pin" size={18} color="#4A5466" /><Text numberOfLines={1} style={{ color: "#4A5466", fontFamily: serif, fontSize: 15 }}>{labels.anywhere}</Text></View>
     <View style={{ width: "100%", borderTopWidth: 1, borderColor: C.line, paddingTop: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 1 }}>
         <Text style={{ color: C.muted, fontSize: 11 }}>{side === "inbox" ? labels.from : labels.to}</Text>

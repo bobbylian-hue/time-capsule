@@ -1,12 +1,12 @@
 // Group capsules (一起寫): several writers, one capsule (docs/design/group-capsules.md).
 // n→1 goes to one friend; n→n (recipient null) goes to everyone who wrote.
-// The contract is Codex's GC1 backend. Until it ships, development builds keep group capsules
-// in a sample on this device; production hides 一起寫.
+// The backend is Codex's GC1 (docs/review/group-capsules-backend.md). Until its switch is on,
+// development builds keep group capsules in a sample on this device; production hides 一起寫.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "./supabase";
 
-/** Codex's GC1 backend is live. Switch on when its migration and hosted types are applied. */
-export const GROUP_CAPSULES_BACKEND = false;
+import { GROUP_CAPSULES_BACKEND } from "./groupCapsuleFlag";
+export { GROUP_CAPSULES_BACKEND };
 export const GROUP_SAMPLE = !GROUP_CAPSULES_BACKEND && typeof __DEV__ !== "undefined" && __DEV__;
 /** Create offers 一起寫 wherever this is on. */
 export const GROUP_CAPSULES = GROUP_CAPSULES_BACKEND || GROUP_SAMPLE;
@@ -27,6 +27,8 @@ export type GroupCapsule = {
   invite_code: string; writers: GroupWriter[];
   /** n→1: when the recipient opened it. n→n: when I opened it. */
   opened_at: string | null;
+  /** From the backend room: whether I may seal it now. */
+  may_seal?: boolean;
 };
 export type GroupPage = { message: string; drawing: string | null; photo: string | null; voice_path: string | null; voice_ms: number | null };
 export type WrittenPage = GroupPage & { writer: string };
@@ -36,21 +38,30 @@ export type CreateGroup = {
   invite: GroupPerson[]; page: GroupPage | null; me: GroupPerson;
 };
 
-export type GroupErrorCode = "no_name" | "bad_deadline" | "not_friend" | "recipient" | "full" | "no_pages" | "sealed" | "not_allowed" | "not_found" | "not_owned" | "no_copies" | "unknown";
+export type GroupErrorCode = "no_name" | "bad_deadline" | "not_friend" | "recipient" | "full" | "no_pages" | "empty_page" | "sealed" | "cancelled" | "locked" | "not_allowed" | "not_found" | "not_owned" | "no_copies" | "unknown";
 export class GroupError extends Error { constructor(public code: GroupErrorCode) { super(code); } }
-const CODES: GroupErrorCode[] = ["no_name", "bad_deadline", "not_friend", "recipient", "full", "no_pages", "sealed", "not_allowed", "not_found", "not_owned", "no_copies"];
-const fail = (e: unknown): never => {
-  const text = `${(e as any)?.message ?? ""} ${(e as any)?.hint ?? ""}`;
-  throw new GroupError(CODES.find((c) => text.includes(c)) ?? "unknown");
+/** GC1's error codes, raised or returned as `{ error }`, mapped to what the screens say. */
+const BACKEND_CODES: Record<string, GroupErrorCode> = {
+  name_required: "no_name", name_too_long: "no_name",
+  deadline_not_before_open: "bad_deadline", deadline_not_future: "bad_deadline",
+  invitee_not_friend: "not_friend", recipient_not_friend: "not_friend", recipient_cannot_write: "recipient",
+  too_many_writers: "full", no_pages: "no_pages", empty_page: "empty_page",
+  group_sealed: "sealed", writing_deadline_passed: "sealed", group_cancelled: "cancelled", locked: "locked",
+  seal_forbidden: "not_allowed", organizer_only: "not_allowed", organizer_cannot_leave: "not_allowed", writer_removed: "not_allowed",
+  group_not_found: "not_found", writer_not_found: "not_found",
+  vessel_not_owned: "not_owned", unknown_vessel: "not_owned", no_copies: "no_copies",
 };
+const toError = (text: string) => new GroupError(Object.entries(BACKEND_CODES).find(([k]) => text.includes(k))?.[1] ?? "unknown");
 
 export const everyone = (g: GroupCapsule) => g.recipient === null;
 export const writerOf = (g: GroupCapsule, me: string) => g.writers.find((w) => w.id === me);
 export const wroteCount = (g: GroupCapsule) => g.writers.filter((w) => w.wrote).length;
-/** The organizer seals n→1; anyone who joined may seal n→n. */
-export const canSeal = (g: GroupCapsule, me: string) => g.status === "writing" && (g.organizer === me || (everyone(g) && !!writerOf(g, me)));
-export const inInbox = (g: GroupCapsule, me: string) => g.status === "sealed" && (g.recipient?.id === me || (everyone(g) && !!writerOf(g, me)));
-export const inSent = (g: GroupCapsule, me: string) => g.status !== "cancelled" && !!writerOf(g, me);
+/** The organizer seals n→1; anyone who joined may seal n→n. The backend room says so itself. */
+export const canSeal = (g: GroupCapsule, me: string) => g.may_seal ?? (g.status === "writing" && (g.organizer === me || (everyone(g) && !!writerOf(g, me))));
+/** n→1: the recipient. n→n: everyone who wrote a page. */
+export const inInbox = (g: GroupCapsule, me: string) => g.status === "sealed" && (g.recipient?.id === me || (everyone(g) && !!writerOf(g, me)?.wrote));
+/** While writing, everyone invited. Once sealed, only those who wrote a page: the others sent nothing. */
+export const inSent = (g: GroupCapsule, me: string) => g.status === "writing" ? !!writerOf(g, me) : g.status === "sealed" && !!writerOf(g, me)?.wrote;
 /** The same states as a 1→1 card, plus writing. */
 export function groupState(g: GroupCapsule, side: "inbox" | "sent", now = Date.now()) {
   if (g.status === "writing") return "writing" as const;
@@ -133,22 +144,54 @@ const gone = (g: GroupCapsule) => { if (g.status !== "writing") throw new GroupE
 
 // ---------- The API the screens use ----------
 
+// GC1 RPCs. Refusals come as a raised error, or as `{ error }` data when a lazy seal or cancel
+// committed in the same request.
 const rpc = async <T>(name: string, args: Record<string, unknown>): Promise<T> => {
   const { data, error } = await (supabase.rpc as any)(name, args);
-  if (error) fail(error);
+  if (error) throw toError(`${error.message ?? ""} ${error.hint ?? ""}`);
+  if (data && typeof data === "object" && "error" in data) throw toError(String((data as any).error));
   return data as T;
+};
+type Profile = GroupPerson;
+type Card = {
+  id: string; name: string; organizer: Profile; recipient: Profile | null; vessel: string; open_at: string; writing_deadline: string;
+  status: GroupStatus; sealed_at: string | null; opened_at: string | null; invite_code?: string; may_seal?: boolean;
+  writers: { profile: Profile; joined: boolean; wrote: boolean; opened_at: string | null }[];
+};
+const fromCard = (c: Card): GroupCapsule => ({
+  id: c.id, name: c.name, organizer: c.organizer.id, recipient: c.recipient, vessel: c.vessel, open_at: c.open_at, writes_until: c.writing_deadline,
+  status: c.status, sealed_at: c.sealed_at, opened_at: c.opened_at, invite_code: c.invite_code ?? "", may_seal: c.may_seal,
+  writers: c.writers.map((w) => ({ ...w.profile, wrote: w.wrote, opened_at: w.opened_at })),
+});
+const fromPage = (p: any): GroupPage => ({ message: p?.message ?? "", drawing: p?.drawing ?? null, photo: p?.photo ?? null, voice_path: p?.voice_path ?? null, voice_ms: p?.voice_ms ?? null });
+const pageArgs = (p: GroupPage | null) => ({ p_message: p?.message || null, p_drawing: p?.drawing ?? null, p_photo: p?.photo ?? null, p_voice_path: p?.voice_path ?? null, p_voice_ms: p?.voice_ms ?? null });
+const listBackend = async () => {
+  const r = await rpc<{ writing: Card[]; inbox: Card[]; sent: Card[] }>("list_group_capsules", {});
+  const all = new Map<string, GroupCapsule>();
+  for (const c of [...r.writing, ...r.inbox, ...r.sent]) all.set(c.id, fromCard(c));
+  return [...all.values()];
+};
+/** The room is for writers; the n→1 recipient finds the sealed card in their list instead. */
+const getBackend = async (id: string) => {
+  try { return fromCard(await rpc<Card>("group_capsule_room", { p_id: id })); }
+  catch (e) {
+    if (!(e instanceof GroupError) || e.code !== "not_found") throw e;
+    const found = (await listBackend()).find((g) => g.id === id);
+    if (!found) throw e;
+    return found;
+  }
 };
 
 /** `me` is the signed-in person; the sample needs their name and picture to seat them in the samples. */
 export const groups = {
   async list(me: GroupPerson): Promise<GroupCapsule[]> {
-    if (GROUP_CAPSULES_BACKEND) return rpc("group_capsule_list", {});
+    if (GROUP_CAPSULES_BACKEND) return listBackend();
     const s = await loadSample(me);
     s.groups.forEach((g) => settle(g));
     return copy(s.groups.filter((g) => inSent(g, me.id) || inInbox(g, me.id)));
   },
   async get(id: string, me: GroupPerson): Promise<GroupCapsule> {
-    if (GROUP_CAPSULES_BACKEND) return rpc("group_capsule_room", { p_id: id });
+    if (GROUP_CAPSULES_BACKEND) return getBackend(id);
     const s = await loadSample(me), g = findSample(s, id);
     // The n→1 recipient never sees it before sealing.
     if (!writerOf(g, me.id) && !(g.status === "sealed" && g.recipient?.id === me.id)) throw new GroupError("not_allowed");
@@ -157,11 +200,13 @@ export const groups = {
   async create(args: CreateGroup): Promise<GroupCapsule> {
     if (!args.name.trim()) throw new GroupError("no_name");
     if (new Date(args.writes_until) >= new Date(args.open_at)) throw new GroupError("bad_deadline");
-    if (GROUP_CAPSULES_BACKEND) return rpc("group_capsule_create", {
-      p_name: args.name.trim(), p_recipient: args.recipient?.id ?? null, p_vessel: args.vessel, p_open_at: args.open_at, p_writes_until: args.writes_until,
-      p_invite: args.invite.map((p) => p.id), p_message: args.page?.message ?? null, p_drawing: args.page?.drawing ?? null, p_photo: args.page?.photo ?? null,
-      p_voice: args.page?.voice_path ?? null, p_voice_ms: args.page?.voice_ms ?? null,
-    });
+    if (GROUP_CAPSULES_BACKEND) {
+      const { id } = await rpc<{ id: string }>("create_group_capsule", {
+        p_name: args.name.trim(), p_recipient_id: args.recipient?.id ?? null, p_vessel: args.vessel, p_open_at: args.open_at, p_writing_deadline: args.writes_until,
+        p_invited: args.invite.map((p) => p.id), ...pageArgs(args.page),
+      });
+      return getBackend(id);
+    }
     const s = await loadSample(args.me);
     const g: GroupCapsule = { id: `group-${Date.now()}`, name: args.name.trim(), organizer: args.me.id, recipient: args.recipient, vessel: args.vessel,
       open_at: args.open_at, writes_until: args.writes_until, status: "writing", sealed_at: null, invite_code: code(),
@@ -171,18 +216,18 @@ export const groups = {
     return copy(g);
   },
   async myPage(id: string, me: GroupPerson): Promise<GroupPage | null> {
-    if (GROUP_CAPSULES_BACKEND) return rpc("group_capsule_my_page", { p_id: id });
+    if (GROUP_CAPSULES_BACKEND) { const p = await rpc<unknown>("read_my_group_capsule_page", { p_id: id }); return p ? fromPage(p) : null; }
     const s = await loadSample(me);
     return copy(s.pages[id]?.[me.id] ?? null);
   },
   async writePage(id: string, me: GroupPerson, p: GroupPage): Promise<void> {
-    if (GROUP_CAPSULES_BACKEND) { await rpc("group_capsule_write", { p_id: id, p_message: p.message, p_drawing: p.drawing, p_photo: p.photo, p_voice: p.voice_path, p_voice_ms: p.voice_ms }); return; }
+    if (GROUP_CAPSULES_BACKEND) { await rpc("write_group_capsule_page", { p_id: id, ...pageArgs(p) }); return; }
     const s = await loadSample(me), g = findSample(s, id); gone(g);
     const w = writerOf(g, me.id); if (!w) throw new GroupError("not_allowed");
     (s.pages[id] ??= {})[me.id] = p; w.wrote = true; saveSample();
   },
   async invite(id: string, me: GroupPerson, people: GroupPerson[]): Promise<void> {
-    if (GROUP_CAPSULES_BACKEND) { await rpc("group_capsule_invite", { p_id: id, p_invite: people.map((p) => p.id) }); return; }
+    if (GROUP_CAPSULES_BACKEND) { await rpc("invite_group_capsule_friends", { p_id: id, p_invited: people.map((p) => p.id) }); return; }
     const s = await loadSample(me), g = findSample(s, id); gone(g);
     for (const p of people) {
       if (p.id === g.recipient?.id) throw new GroupError("recipient");
@@ -191,7 +236,10 @@ export const groups = {
     saveSample();
   },
   async preview(inviteCode: string, me: GroupPerson): Promise<GroupPreview> {
-    if (GROUP_CAPSULES_BACKEND) return rpc("group_capsule_preview", { p_code: inviteCode });
+    if (GROUP_CAPSULES_BACKEND) {
+      const r = await rpc<{ name: string; organizer: Profile; recipient: Profile | null; writer_count: number; writing_deadline: string; still_writing: boolean }>("group_capsule_invite_preview", { p_code: inviteCode });
+      return { id: "", name: r.name, organizer: r.organizer, recipient: r.recipient, writers: r.writer_count, writes_until: r.writing_deadline, status: r.still_writing ? "writing" : "sealed" };
+    }
     const s = await loadSample(me);
     let g = s.groups.find((x) => x.invite_code === inviteCode.toUpperCase());
     if (!g && inviteCode.toUpperCase() === SAMPLE_JOIN_CODE) { g = benInvite(); s.groups.push(g); s.pages[g.id] = { [SAMPLE_PEOPLE.tina!.id]: page(SAMPLE_LETTERS.tina!), [SAMPLE_PEOPLE.kiki!.id]: page(SAMPLE_LETTERS.kiki!) }; saveSample(); }
@@ -201,7 +249,7 @@ export const groups = {
     return { id: g.id, name: g.name, organizer, recipient: g.recipient, writers: g.writers.length, writes_until: g.writes_until, status: g.status };
   },
   async join(inviteCode: string, me: GroupPerson): Promise<string> {
-    if (GROUP_CAPSULES_BACKEND) return rpc("group_capsule_join", { p_code: inviteCode });
+    if (GROUP_CAPSULES_BACKEND) return (await rpc<{ id: string }>("join_group_capsule", { p_code: inviteCode })).id;
     const s = await loadSample(me), g = s.groups.find((x) => x.invite_code === inviteCode.toUpperCase());
     if (!g) throw new GroupError("not_found");
     settle(g); gone(g);
@@ -210,25 +258,25 @@ export const groups = {
     return g.id;
   },
   async leave(id: string, me: GroupPerson): Promise<void> {
-    if (GROUP_CAPSULES_BACKEND) { await rpc("group_capsule_leave", { p_id: id }); return; }
+    if (GROUP_CAPSULES_BACKEND) { await rpc("leave_group_capsule", { p_id: id }); return; }
     const s = await loadSample(me), g = findSample(s, id); gone(g);
     if (g.organizer === me.id) throw new GroupError("not_allowed");
     g.writers = g.writers.filter((w) => w.id !== me.id); delete s.pages[id]?.[me.id]; saveSample();
   },
   async remove(id: string, me: GroupPerson, writerId: string): Promise<void> {
-    if (GROUP_CAPSULES_BACKEND) { await rpc("group_capsule_remove", { p_id: id, p_writer: writerId }); return; }
+    if (GROUP_CAPSULES_BACKEND) { await rpc("remove_group_capsule_writer", { p_id: id, p_writer_id: writerId }); return; }
     const s = await loadSample(me), g = findSample(s, id); gone(g);
     if (g.organizer !== me.id || writerId === me.id) throw new GroupError("not_allowed");
     g.writers = g.writers.filter((w) => w.id !== writerId); delete s.pages[id]?.[writerId]; saveSample();
   },
   async cancel(id: string, me: GroupPerson): Promise<void> {
-    if (GROUP_CAPSULES_BACKEND) { await rpc("group_capsule_cancel", { p_id: id }); return; }
+    if (GROUP_CAPSULES_BACKEND) { await rpc("cancel_group_capsule", { p_id: id }); return; }
     const s = await loadSample(me), g = findSample(s, id); gone(g);
     if (g.organizer !== me.id) throw new GroupError("not_allowed");
     g.status = "cancelled"; saveSample();
   },
   async seal(id: string, me: GroupPerson): Promise<GroupCapsule> {
-    if (GROUP_CAPSULES_BACKEND) return rpc("group_capsule_seal", { p_id: id });
+    if (GROUP_CAPSULES_BACKEND) { await rpc("seal_group_capsule", { p_id: id }); return getBackend(id); }
     const s = await loadSample(me), g = findSample(s, id); gone(g);
     if (!canSeal(g, me.id)) throw new GroupError("not_allowed");
     if (!wroteCount(g)) throw new GroupError("no_pages");
@@ -237,7 +285,13 @@ export const groups = {
   },
   /** After the open time by the server clock: every written page, in the order people joined. */
   async open(id: string, me: GroupPerson): Promise<{ group: GroupCapsule; pages: WrittenPage[] }> {
-    if (GROUP_CAPSULES_BACKEND) return rpc("group_capsule_open", { p_id: id });
+    if (GROUP_CAPSULES_BACKEND) {
+      const before = await getBackend(id);
+      const r = await rpc<{ opened_at: string; opened_by: { profile: Profile; opened_at: string }[]; pages: (GroupPage & { writer_id: string })[] }>("open_group_capsule", { p_id: id });
+      const opened = new Map(r.opened_by.map((o) => [o.profile.id, o.opened_at]));
+      const group = { ...before, opened_at: r.opened_at, writers: before.writers.map((w) => ({ ...w, opened_at: opened.get(w.id) ?? w.opened_at })) };
+      return { group, pages: r.pages.map((p) => ({ ...fromPage(p), writer: p.writer_id })) };
+    }
     const s = await loadSample(me), g = findSample(s, id);
     if (!inInbox(g, me.id)) throw new GroupError("not_allowed");
     if (new Date(g.open_at).getTime() > Date.now()) throw new GroupError("not_allowed");
