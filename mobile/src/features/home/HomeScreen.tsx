@@ -23,7 +23,7 @@ import { usePlaceDistance } from "../journey/location";
 import { distance, formatDate, loadBundle, pointOpeningPlace, status, type Bundle, type Row } from "../capsule/model";
 import { isPrediction } from "../../services/prediction";
 import { predictionText } from "../prediction/strings";
-import { GROUP_CAPSULES, groups, groupState, inInbox, inSent, wroteCount, type GroupCapsule } from "../../services/groupCapsules";
+import { GROUP_CAPSULES, groups, groupState, homeCapsules, inSent, needsMe, wroteCount, type GroupCapsule } from "../../services/groupCapsules";
 import { GroupCardBody } from "../together/GroupCardBody";
 import { useTogetherText } from "../together/strings";
 import { useMe } from "../together/TogetherScreen";
@@ -75,13 +75,16 @@ export default function HomeScreen() {
   const me = useMe(), gt = useTogetherText();
   const [groupList, setGroupList] = useState<GroupCapsule[]>([]);
   const rows = bundle.capsules.filter(c => side === "inbox" ? c.recipient === session?.user.id : c.sender === session?.user.id);
-  // Group capsules still being written come first in Sent: they're waiting on someone.
-  const myGroups = groupList.filter(g => side === "inbox" ? inInbox(g, me?.id ?? "") : inSent(g, me?.id ?? ""));
-  const items: Item[] = [
-    ...myGroups.filter(g => g.status === "writing").map(g => ({ key: g.id, group: g })),
-    ...rows.map(c => ({ key: c.id, one: c })),
-    ...myGroups.filter(g => g.status !== "writing").map(g => ({ key: g.id, group: g })),
-  ];
+  const myId = me?.id ?? "";
+  const items: Item[] = homeCapsules(rows, groupList, side, myId);
+  const sentDot = GROUP_CAPSULES && groupList.some(g => inSent(g, myId) && needsMe(g, myId));
+  // When a new capsule lands at the front (a group just created), show it instead of keeping the old position.
+  const firstKey = items[0]?.key;
+  const lastFirst = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (lastFirst.current !== undefined && firstKey !== lastFirst.current) { scrollOffset.current = 0; indexRef.current = 0; dotPosition.setValue(0); setIndex(0); list.current?.scrollToOffset({ offset: 0, animated: false }); }
+    lastFirst.current = firstKey;
+  }, [firstKey]);
   const active = items[index]?.one ?? rows[0];
   const placeFor = (c: Row) => c.place ? bundle.places[c.place] : pointOpeningPlace(c);
   const activePlace = active ? placeFor(active) : undefined;
@@ -139,7 +142,7 @@ export default function HomeScreen() {
     void haptics.tap();
     router.push({ pathname: "/capsule/[id]", params: { id: c.id, side } });
   };
-  const ready = rows.filter(c => status(c, side, fix, placeFor(c), now) === "ready").length + myGroups.filter(g => groupState(g, side, now) === "ready").length;
+  const ready = rows.filter(c => status(c, side, fix, placeFor(c), now) === "ready").length + items.filter(({ group }) => group && groupState(group, side, now) === "ready").length;
   const cardFrame = { width: W, height: 470, backgroundColor: C.white, borderWidth: 1.5, borderColor: "#5B6474", borderRadius: 20, padding: 18, alignItems: "center", justifyContent: "space-between", ...shadows.card } as const;
   const cardMotion = (i: number) => { const inputRange = [(i - 1) * STEP, i * STEP, (i + 1) * STEP]; return { opacity: scroll.interpolate({ inputRange, outputRange: [0.5, 1, 0.5], extrapolate: "clamp" }), transform: [{ perspective: 900 }, { scale: scroll.interpolate({ inputRange, outputRange: [0.9, 1, 0.9], extrapolate: "clamp" }) }, { rotateY: scroll.interpolate({ inputRange, outputRange: ["8deg", "0deg", "-8deg"], extrapolate: "clamp" }) }] }; };
   const tapCard = (i: number, go: () => void) => { const centre = Math.max(0, Math.min(items.length - 1, Math.round(scrollOffset.current / STEP))); if (i === centre) go(); else { list.current?.scrollToIndex({ index: i, animated: true }); setIndex(i); void haptics.tick(); } };
@@ -149,12 +152,13 @@ export default function HomeScreen() {
       <GroupCardBody g={g} side={side} me={me?.id ?? ""} writing={writing} labels={{ from: t("home.from"), to: t("home.to") }}
         vessel={<CardVessel kind={g.vessel as VesselKind} state={state} reduced={reduced} active={i === index} />}
         headline={state === "time" ? bigNumbers(value) : <Text numberOfLines={2} style={{ fontFamily: serif, color: C.ink, fontSize: 20, textAlign: "center" }}>{value}</Text>} />
+      {needsMe(g, myId) && <View testID="group-card-action-dot" pointerEvents="none" style={{ position: "absolute", top: 14, right: 14, width: 12, height: 12, borderRadius: 6, backgroundColor: C.wax, borderWidth: 2, borderColor: C.white }} />}
     </Pressable></Animated.View>;
   };
   return <SafeAreaView style={{ flex: 1, backgroundColor: C.paper }}><View style={{ flex: 1, width: "100%", maxWidth: 640, alignSelf: "center" }}>
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingTop: 8 }}>
       <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel={t("back")} hitSlop={6} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><ArtIcon name="close" size={22} color={C.ink} /></Pressable>
-      <View style={{ flexDirection: "row", backgroundColor: C.glass, borderRadius: 999, padding: 4 }}>{(["inbox", "sent"] as const).map(tab => <Pressable key={tab} onPress={() => { setSide(tab); void haptics.tick(); }} accessibilityRole="tab" accessibilityState={{ selected: side === tab }} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: side === tab ? C.white : "transparent" }}><Text style={{ color: C.ink, fontFamily: sans }}>{t(`home.${tab}`)}</Text></Pressable>)}</View>
+      <View style={{ flexDirection: "row", backgroundColor: C.glass, borderRadius: 999, padding: 4 }}>{(["inbox", "sent"] as const).map(tab => <Pressable key={tab} onPress={() => { setSide(tab); void haptics.tick(); }} accessibilityRole="tab" accessibilityState={{ selected: side === tab }} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: side === tab ? C.white : "transparent" }}><Text style={{ color: C.ink, fontFamily: sans }}>{t(`home.${tab}`)}</Text>{tab === "sent" && sentDot && <View testID="group-sent-action-dot" pointerEvents="none" style={{ position: "absolute", top: 4, right: 4, width: 8, height: 8, borderRadius: 4, backgroundColor: C.wax }} />}</Pressable>)}</View>
       <View style={{ flexDirection: "row", alignItems: "center" }}><Pressable onPress={() => setLanguage(language === "zh" ? "en" : "zh")} accessibilityLabel={language === "zh" ? "English" : "繁體中文"}><Text style={{ color: C.plum, padding: 7, fontFamily: serif }}>{language === "zh" ? "EN" : "中"}</Text></Pressable><Pressable onPress={() => router.push("/shop")} accessibilityLabel={t("home.shop")} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><ArtIcon name="shop" color={C.plum} /></Pressable></View>
     </View>
     {loading ? <View style={{ flex: 1, justifyContent: "center" }}><SealLoader /></View> : error ? <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Text style={{ color: C.wax }}>{error}</Text><Pressable onPress={() => void refresh()}><Text style={{ color: C.blue, padding: 16 }}>{t("capsule.retry")}</Text></Pressable></View> : items.length ? <>
@@ -171,7 +175,7 @@ export default function HomeScreen() {
           <View style={{ width: "100%", borderTopWidth: 1, borderColor: C.line, paddingTop: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><View style={{ flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 1 }}><Text style={{ color: C.muted, fontSize: 11 }}>{t(side === "inbox" ? "home.from" : "home.to")}</Text><Avatar avatar={p.avatar as any} size={30} future={side === "sent" && c.recipient === session?.user.id} /><Text numberOfLines={1} style={{ color: C.ink, fontSize: 11, flexShrink: 1 }}>{p.name}</Text></View><Text style={{ color: C.muted, fontSize: 10 }}>{formatDate(c.sealed_at, language)}</Text></View>
         </Pressable></Animated.View>;
       }} /></View>
-      <View style={{ alignItems: "center", gap: 2, paddingBottom: 6 }}><PagerDots count={items.length} index={index} position={dotPosition} onSelect={i => list.current?.scrollToIndex({ index: i, animated: !reduced })} label={n => t("capsule.page", n)} /><Text style={{ color: C.muted, fontFamily: sans, fontSize: 12 }}>{side === "inbox" ? t("home.summaryIn", items.length, ready) : t("home.summaryOut", items.length, rows.filter(c => !c.opened_at).length + myGroups.filter(g => !g.opened_at).length)}</Text></View>
+      <View style={{ alignItems: "center", gap: 2, paddingBottom: 6 }}><PagerDots count={items.length} index={index} position={dotPosition} onSelect={i => list.current?.scrollToIndex({ index: i, animated: !reduced })} label={n => t("capsule.page", n)} /><Text style={{ color: C.muted, fontFamily: sans, fontSize: 12 }}>{side === "inbox" ? t("home.summaryIn", items.length, ready) : t("home.summaryOut", items.length, rows.filter(c => !c.opened_at).length + items.filter(({ group }) => group && !group.opened_at).length)}</Text></View>
     </> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 10 }}><Image source={side === 'inbox' ? scenes.emptyInbox : scenes.emptySent} style={{ width: '100%', height: 240 }} resizeMode="contain" /><Text style={{ fontFamily: serif, fontSize: 22, color: C.ink }}>{t(side === "inbox" ? "home.emptyIn" : "home.emptyOut")}</Text><Text style={{ color: C.muted }}>{t("home.emptyHint")}</Text></View>}
     <View style={{ alignItems: "center", paddingBottom: 14 }}><Pressable onPress={() => router.push("/create")} accessibilityRole="button" accessibilityLabel={t("home.new")} style={({ pressed }) => ({ width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.95 : 1 }], ...shadows.card })}><SealPlusIcon /></Pressable></View>
   </View></SafeAreaView>;

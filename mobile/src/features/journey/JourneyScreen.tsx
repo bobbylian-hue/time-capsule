@@ -1,4 +1,5 @@
 import { gameArt } from "../../art/manifest";
+import { useGroupDot } from "../together/useGroupDot";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -208,6 +209,7 @@ export default function JourneyScreen() {
   const [senders, setSenders] = useState<Record<string, unknown>>({});
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
+  const groupDot = useGroupDot();
   // Time capsules ready to open now, for the badge on the dock's Capsules button.
   const readyCount = (capsuleData.data ?? []).filter((c) => {
     const place = c.place ? (placeData.data ?? []).find((p) => p.id === c.place) : pointOpeningPlace(c as never);
@@ -625,7 +627,7 @@ export default function JourneyScreen() {
 
   const homeBar = <HomeBar mode={mode} onMode={pickMode} avatar={profile?.avatar}
     right={GAME_ENABLED && gameState ? <BallsChip balls={gameState.wax_balls} label={g("balls", gameState.wax_balls)} /> : null} />;
-  const homeDock = <HomeDock passportLabel={s("passport")} cabinetLabel={h.cabinet} ready={readyCount} onPassport={() => setPassport(true)}
+  const homeDock = <HomeDock passportLabel={s("passport")} cabinetLabel={h.cabinet} ready={readyCount} capsuleDot={groupDot} onPassport={() => setPassport(true)}
     questLabel={h.quest} questDot={questDot} onQuest={GAME_ENABLED ? () => setQuestOpen(true) : undefined} />;
 
   return <JourneyViewport>

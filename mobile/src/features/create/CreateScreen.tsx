@@ -27,7 +27,7 @@ import { VoiceRecorder } from '../voice/VoiceRecorder';
 import { uploadVoice, VOICE_ENABLED, type VoiceClip } from '../../services/voice';
 import { PREDICTION_ENABLED, predictionSendArgs, type CapsuleKind } from '../../services/prediction';
 import { PredictionInput } from '../prediction/PredictionParts';
-import { Chip, Glyph, MonthCalendar, PickerRow, Sheet, SheetGroup, SheetOption, ToolIcon, VESSEL_CATEGORIES, vesselCategory, type ToolKind, type VesselCategory } from './CreateParts';
+import { Chip, Glyph, MonthCalendar, PickerRow, TimeStepper, Sheet, SheetGroup, SheetOption, ToolIcon, VESSEL_CATEGORIES, vesselCategory, type ToolKind, type VesselCategory } from './CreateParts';
 import { usePredictionText } from '../prediction/strings';
 import { DRIFT_CHOICES, publicCapsule, PublicCapsuleError, PUBLIC_CAPSULE_ENABLED, PUBLIC_CAPSULE_MESSAGE_MAX, PUBLIC_CAPSULE_AVATAR, PUBLIC_CAPSULE_RECIPIENT, type DriftDays, type ThrowResult } from '../../services/publicCapsule';
 import { shortDate, usePublicCapsuleText } from '../publicCapsule/strings';
@@ -39,7 +39,7 @@ import { openingCoordinates, useForegroundLocation } from '../journey/location';
 import { RouteError, routes, ROUTES_BACKEND, stopForSend, stopProblems, type RouteStop } from '../../services/routes';
 import { useQuestText } from '../quests/strings';
 import { RouteBuilder } from './RouteBuilder';
-import { DEADLINES, deadlineDate, GROUP_CAPSULES, GROUP_LIMITS, GroupError, groups, type Deadline, type GroupCapsule, type GroupPage, type GroupPerson } from '../../services/groupCapsules';
+import { GROUP_CAPSULES, GROUP_LIMITS, GroupError, groups, type GroupCapsule, type GroupPage, type GroupPerson } from '../../services/groupCapsules';
 import { pickName, useTogetherText } from '../together/strings';
 import { AvatarStack, WaxTick } from '../together/parts';
 
@@ -74,7 +74,7 @@ export default function CreateScreen() {
   const [loadedGroupDraft, setLoadedGroupDraft] = useState('');
   const groupDraftKey = sealFor ? 'seal:' + sealFor : pageFor ? 'page:' + pageFor : '';
   const groupDraftReady = !groupDraftKey || loadedGroupDraft === groupDraftKey;
-  const [together, setTogether] = useState(false), [groupName, setGroupName] = useState(''), [invitees, setInvitees] = useState<string[]>([]), [deadline, setDeadline] = useState<Deadline>('w1');
+  const [together, setTogether] = useState(false), [groupName, setGroupName] = useState(''), [invitees, setInvitees] = useState<string[]>([]), [deadlineAt, setDeadlineAt] = useState<Date | null>(null), [editDeadline, setEditDeadline] = useState(false), [byLink, setByLink] = useState(true), [deadlineSet, setDeadlineSet] = useState(false);
   const rk = useRackText();
   const p = usePredictionText();
   const cp = useCopiesText();
@@ -235,7 +235,8 @@ export default function CreateScreen() {
     if (step >= 3 && chosenVessel && !canUseVessel(chosenVessel)) return t('create.notOwned');
     if (step >= 3 && chosenVessel && !sendable(chosenVessel)) return cp.noCopies;
     if (step >= 4 && !openAt) return t('create.badDate');
-    if (step >= 4 && together && openAt && new Date(deadlineDate(deadline)) >= openAt) return g.badDeadline;
+    if (step >= 4 && together && deadline().getTime() <= Date.now()) return g.pastDeadline;
+    if (step >= 4 && together && openAt && deadline() >= openAt) return g.badDeadline;
     if (step >= 4 && !toPublicCapsule && placeMode === 'route' && !stops.length) return q.needRoute;
     if (step >= 4 && !toPublicCapsule && placeMode === 'route') { const bad = stops.flatMap(stopProblems)[0]; if (bad) return q.stopProblem[bad]; }
     return '';
@@ -294,10 +295,11 @@ export default function CreateScreen() {
     setBusy(true);
     try {
       const people = (friends.data ?? []).filter(f => invitees.includes(f.friend_id) && f.friend_id !== recipient).map(personOf);
+      const page = await pageNow();
       const made = await groups.create({ name: groupName.trim().slice(0, GROUP_LIMITS.name), recipient: toAll ? null : personOf(recipientRow), vessel, open_at: openAt.toISOString(),
-        writes_until: deadlineDate(deadline), invite: people, page: await pageNow(), me });
+        writes_until: deadline().toISOString(), invite: people, page, me });
       void haptics.success();
-      router.replace({ pathname: '/together/[id]', params: { id: made.id } });
+      router.replace({ pathname: '/together/[id]', params: { id: made.id, ...(byLink ? { invite: '1' } : {}) } });
     } catch (e) { setError(e instanceof GroupError ? g.err[e.code] : t('create.sendError')); void haptics.warn(); }
     finally { setBusy(false); }
   };
@@ -514,6 +516,10 @@ export default function CreateScreen() {
   };
   const quickList: Quick[] = toPublicCapsule ? PUBLIC_CAPSULE_QUICK : ['d1', 'm1', 'm6', 'y1', 'y5', 'custom', ...(__DEV__ ? ['dev' as Quick] : [])];
   const quickLabel = (q: Quick) => t(q === 'd1' || q === 'w1' ? `create2.${q}` : `create.${q}`);
+  // The writing deadline: one hour after the capsule is created unless chosen.
+  const deadline = () => deadlineSet && deadlineAt ? deadlineAt : new Date(Date.now() + 3_600_000);
+  const deadlineLabel = (d: Date) => d.toLocaleString(language === 'zh' ? 'zh-Hant' : 'en', { month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const dayValue = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const dateLabel = (d: Date | null) => d?.toLocaleDateString(language === 'zh' ? 'zh-Hant' : 'en', { year: 'numeric', month: 'long', day: 'numeric' }) ?? '';
   const friendName = (f: any) => f?.profiles?.name ?? '';
   const invitedPeople = (friends.data ?? []).filter(f => invitees.includes(f.friend_id) && f.friend_id !== recipient).map(personOf);
@@ -561,6 +567,11 @@ export default function CreateScreen() {
         {sectionLabel(g.whoWrites)}
         <PickerRow label={g.whoWrites} icon={together ? <View pointerEvents='none'><AvatarStack people={[me, ...invitedPeople]} max={2} size={30} /></View> : self} title={together ? g.together : g.onlyMe} sub={together ? g.invited(invitedPeople.length) : g.onlyMeSub} onPress={() => setSheet('writers')} />
         {together && <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingVertical: 14 }}>
+          <Pressable accessibilityRole='checkbox' accessibilityState={{ checked: byLink }} accessibilityLabel={g.byLink} onPress={() => { setByLink(!byLink); void haptics.tick(); }} style={{ width: '25%', alignItems: 'center', gap: 4 }}>
+            <View pointerEvents='none' style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1.5, borderStyle: byLink ? 'solid' : 'dashed', borderColor: C.blue, backgroundColor: byLink ? C.glass : C.white, alignItems: 'center', justifyContent: 'center' }}><ArtIcon name="share" size={22} color={C.blue} /></View>
+            {byLink && <View pointerEvents='none' style={{ position: 'absolute', top: 28, right: '16%' }}><WaxTick size={22} /></View>}
+            <Text numberOfLines={1} style={{ fontFamily: sans, fontSize: 12, color: C.blue, maxWidth: '90%' }}>{g.byLink}</Text>
+          </Pressable>
           {(friends.data ?? []).filter(f => f.friend_id !== recipient).map(f => { const on = invitees.includes(f.friend_id); return <Pressable key={f.friend_id} accessibilityRole='checkbox' accessibilityState={{ checked: on }} accessibilityLabel={friendName(f)} onPress={() => { setInvitees(on ? invitees.filter(x => x !== f.friend_id) : [...invitees, f.friend_id]); void haptics.tick(); }} style={{ width: '25%', alignItems: 'center', gap: 4 }}>
             <View pointerEvents='none' style={{ opacity: on ? 1 : .55 }}><Avatar avatar={(f as any).profiles?.avatar} size={48} /></View>
             {on && <View pointerEvents='none' style={{ position: 'absolute', top: 28, right: '16%' }}><WaxTick size={22} /></View>}
@@ -654,8 +665,11 @@ export default function CreateScreen() {
       {!!openAt && <Text style={{ fontFamily: serif, color: C.blue, fontSize: 15 }}>{toPublicCapsule && !rackWaypost ? t('create2.appearsOn', formatted) : t('create2.opensOn', formatted)}</Text>}
       {together && <>
         {sectionLabel(g.writeBy)}
-        <View style={{ flexDirection: 'row', gap: 8 }}>{(Object.keys(DEADLINES) as Deadline[]).map(d => <Chip key={d} on={deadline === d} label={g[d]} onPress={() => { setDeadline(d); setError(''); void haptics.tick(); }} />)}</View>
-        <Text style={{ fontFamily: serif, color: C.wax, fontSize: 15 }}>{g.due(dateLabel(new Date(deadlineDate(deadline))))}</Text>
+        <PickerRow label={g.writeBy} icon={<Glyph><ToolIcon kind="clock" /></Glyph>} title={deadlineLabel(deadline())} sub={deadlineSet ? g.custom : g.hourAfter} onPress={() => { if (!editDeadline && !deadlineSet) setDeadlineAt(deadline()); setEditDeadline(!editDeadline); }} />
+        {editDeadline && deadlineAt && <>
+          <MonthCalendar allowToday value={dayValue(deadlineAt)} onChange={v => { const [y, m, d] = v.split('-').map(Number); const next = new Date(deadlineAt); next.setFullYear(y!, m! - 1, d!); setDeadlineAt(next); setDeadlineSet(true); setError(''); }} language={language} />
+          <TimeStepper value={deadlineAt} label={g.pickTime} hour={g.timeHour} minute={g.timeMinute} onChange={d => { setDeadlineAt(d); setDeadlineSet(true); setError(''); void haptics.tick(); }} />
+        </>}
       </>}
       {sectionLabel(t('create.where'))}
       {together ? <View accessible accessibilityLabel={`${t('create.where')}: ${g.anywhere}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 12 }}>

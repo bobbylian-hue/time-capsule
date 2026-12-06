@@ -17,13 +17,13 @@ It is not a separate feature. It lives inside the normal Create flow and the nor
 
 1. **Create, step 1.** 寄給 has 未來的我, 所有人 / Everyone and each friend. 誰來寫 has 只有我 (today's 1→1) and 一起寫.
    - Choosing 所有人 switches Create to 一起寫. Switching from 只有我 to 一起寫 changes 未來的我 to 所有人.
-   - With 一起寫, pick friends to invite (wax ticks) and/or share a link. Zero picked friends is fine; the link can fill it.
+   - With 一起寫, pick friends to invite (wax ticks) and/or share a link. The first tile in the friend grid is 連結邀請 / Invite by link, ticked by default, so it's clear that people who aren't on the app can be invited. When it's ticked, the share sheet (code, the phone's own Share button, Copy link) opens as soon as the capsule is started. Zero picked friends is fine; the link can fill it.
    - **Name is required** with 一起寫 (例如：CES 2026、2025 畢業旅行), up to 40 characters. It sits right under 寄給.
 2. **Step 2** is the organizer's own page. It may be left empty and written later in the room.
 3. **Step 3** is the vessel. The organizer must own it or it must be a starter, as with 1→1. The room reserves one finite copy and spends it when sealed.
-4. **Step 4** sets the open time and the **writing deadline** (3 days, 1 week or 2 weeks). The deadline is always before the open time. **The place is always 不限地點**, shown as a locked row. A group capsule never has a Trail.
+4. **Step 4** sets the open time and the **writing deadline**: by default 1 hour after the capsule is started, or any day and time picked with the month calendar and an hour and minute stepper. The deadline is always before the open time. **The place is always 不限地點**, shown as a locked row. A group capsule never has a Trail.
 5. The last button is **開始一起寫**. It creates the capsule in the writing state and opens the room.
-6. **The room (一起寫).** It shows the name, the recipient, the open date, the deadline in wax, a private note, progress (3 / 7 位寫好了) and every writer's picture. A writer who has written gets a wax-seal tick (the WaxSteps done drop). The organizer gets a 發起人 tag.
+6. **The room (一起寫).** Since 2026-12-06 it uses the 1→1 capsule page layout: the name as the title with the 集體 tag, the big vessel (dashed ring while writing), 距離寫信截止 over the full-size flip countdown and the who's-left line, then the buttons, a timeline (大家一起寫 → 已封存並寄出 → 送到…手上 → …打開) showing the writers' pictures at each step, and the blurred sealed letter. Earlier description: It shows the name, the recipient, the open date, the deadline in wax, a private note, progress (3 / 7 位寫好了) and every writer's picture. A writer who has written gets a wax-seal tick (the WaxSteps done drop). The organizer gets a 發起人 tag.
    - Buttons: 寫你的一頁 / 修改我的一頁, 邀請 (friends or the link code) and 現在封存.
    - **Nobody reads anyone else's page before opening, the organizer included.** The room shows only who has written.
    - Each writer can edit their own page until sealing.
@@ -31,7 +31,7 @@ It is not a separate feature. It lives inside the normal Create flow and the nor
    - In n→1 the recipient can never be a writer and never sees the capsule or its room before it is sealed.
    - At most 50 writers.
 8. **Leaving.** A writer can leave before sealing, which deletes their page. The organizer can remove a writer, and can cancel the capsule before sealing. The organizer cannot leave.
-9. **Sealing.** The organizer seals n→1. Any writer who has joined may seal n→n.
+9. **Sealing.** Only the organizer seals, for n→1 and n→n, so nobody seals it by mistake before everyone has written. (Changed 2026-12-06; GC1 first let any n→n writer seal.)
    - The 現在封存？ confirmation explains that contributions will close and shows the pictures of anyone who still has a page to write.
    - Then comes the **same seal ceremony as 1→1**: drag the wax onto the letter, which is labelled with the capsule name, then 已封存.
    - At least one page must be written.
@@ -42,6 +42,7 @@ It is not a separate feature. It lives inside the normal Create flow and the nor
     - A plum **集體 / Group** tag sits before the name. There is no place row, since the place is always Anywhere.
     - **While writing** (shown to writers, under Sent): a dashed ring around the vessel; 距離寫信截止 / Writing closes in over a small brass flip countdown (the capsule page's, two thirds the size); then one line in black with the number in blue: 尚有 N 人未寫，包括您 / N left, including you; 您已完成，目前尚有 N 人未寫 / You're done, N left; or 大功告成，大家都寫完了！/ Good job, everyone is done! No sealed date while writing.
     - **After sealing**, it behaves like any capsule: n→1 is in the recipient's Inbox and in Sent for everyone who wrote a page; n→n is in Inbox and Sent for everyone who wrote a page. Invited friends who never wrote no longer see it.
+    - **Red dot** (2026-12-06): on the card, the 寄件 tab and the dock's Capsules button when my page isn't written yet, or, for the organizer, when everyone has written and it's ready to seal. Sent puts writing capsules that need my action first, then other writing capsules. Within each writing tier the next deadline comes first. In both Sent and Inbox, sealed group and 1→1 capsules share one order, newest seal first.
     - **The blue glow is only for Inbox capsules ready to open.** It never appears in Sent or while writing.
 11. **Opening** is the usual press-and-hold once the open time passes.
     - The letter has one page per contributor. Navigate with the page dots or the Previous and Next buttons.
@@ -59,7 +60,7 @@ This was the brief for Codex; the shipped RPCs are in [the backend contract](../
 - **Invite more friends**, for any writer.
 - **Write or replace my page**, with the same fields and limits as a 1→1 letter (message, drawing, photo, voice). Read **my own page** back while writing, so I can edit it. No one reads anyone else's page.
 - **Leave**, **remove a writer** (organizer) and **cancel** (organizer).
-- **Seal** (organizer for n→1, any writer for n→n). Uses one copy of the vessel and records the sealed time. Plus **automatic sealing at the deadline** (or cancelling when nobody wrote). This should work without a scheduled job if possible, for example sealed lazily when the deadline has passed.
+- **Seal** (organizer only). Uses one copy of the vessel and records the sealed time. Plus **automatic sealing at the deadline** (or cancelling when nobody wrote). This should work without a scheduled job if possible, for example sealed lazily when the deadline has passed.
 - **Lists for Home**: my writing capsules (as a writer), and sealed group capsules in Inbox and Sent per the rules above, with the name, writers' profiles, progress counts and deadline. The current `capsules` reads (`recipient = me`, `sender = me`) must keep working for 1→1 and must not leak a writing group capsule to the n→1 recipient.
 - **Open** after the open time by the server clock: returns every written page with its writer. n→1 records the opening as today. n→n records an opening per writer and returns who has opened it.
 - **Sealed means sealed**: page content stays in a table clients can't read, as with `capsule_contents` today.

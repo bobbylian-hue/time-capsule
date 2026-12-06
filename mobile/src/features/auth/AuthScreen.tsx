@@ -19,7 +19,7 @@ function GoogleMark() {
     <Path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
   </Svg>;
 }
-export default function AuthScreen() {
+export default function AuthScreen({ beforeExternalAuth }: { beforeExternalAuth?: () => Promise<void> }) {
   const { t, language, setLanguage } = useLanguage(),
     auth = useAuth();
   const { width } = useWindowDimensions();
@@ -56,6 +56,7 @@ export default function AuthScreen() {
           setMessage(t("weakPw", 8));
           return;
         }
+        await beforeExternalAuth?.();
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -67,6 +68,7 @@ export default function AuthScreen() {
           setMode("check");
         }
       } else {
+        await beforeExternalAuth?.();
         const { error } = await supabase.auth.resetPasswordForEmail(
           email.trim(),
           { redirectTo: redirectUri() },
@@ -81,6 +83,19 @@ export default function AuthScreen() {
       setBusy(false);
     }
   };
+  const google = async () => {
+    setBusy(true);
+    setMessage("");
+    try {
+      await beforeExternalAuth?.();
+      await signInGoogle();
+    } catch (e) {
+      const message = e instanceof Error ? e.message : t("errGeneric");
+      setMessage(message === "EXPO_GO_OAUTH_UNSUPPORTED" ? t("oauthNeedsBuild") : message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const primary = auth.recovery ? "newPwBtn" : mode === "forgot" ? "sendReset" : mode === "signup" ? "signUpBtn" : "signInBtn";
   return <SafeAreaView style={{ flex: 1, backgroundColor: C.paper }}><KeyboardScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: 22, paddingBottom: 28 }}>
     <View style={{ alignItems: "flex-end", paddingTop: 10 }}><Pressable accessibilityRole="button" accessibilityLabel={t("langAria")} onPress={() => setLanguage(language === "zh" ? "en" : "zh")} style={{ height: 30, minWidth: 34, paddingHorizontal: 8, borderWidth: 1.5, borderColor: "#CDD5DF", borderRadius: 999, backgroundColor: C.white, justifyContent: "center", alignItems: "center" }}><Text style={{ color: "#4A5466", fontSize: 13, fontFamily: sans }}>{language === "zh" ? "EN" : "繁中"}</Text></Pressable></View>
@@ -88,7 +103,7 @@ export default function AuthScreen() {
     {auth.inviter && <View style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: C.white, borderWidth: 1.5, borderColor: C.line, borderRadius: 12, padding: 12, marginBottom: 14 }}><Avatar avatar={auth.inviter.avatar} size={36} /><Text style={{ color: C.ink, flex: 1 }}>{t("inviteBanner", auth.inviter.name)}</Text></View>}
     {!isConfigured && <Text style={{ color: C.wax }}>{t("configMissing")}</Text>}
     {mode === "check" && !auth.recovery ? <View style={{ gap: 16 }}><Text style={{ fontFamily: serif, fontSize: 20, color: C.ink }}>{t("checkEmail")}</Text><Text style={{ color: C.ink }}>{t(checkKind === "reset" ? "checkReset" : "checkVerify", email)}</Text><Pressable onPress={() => setMode("signin")} style={[pill, { backgroundColor: C.blue }]}><Text style={{ color: C.white }}>{t("backToSignIn")}</Text></Pressable></View> : <>
-      {!auth.recovery && mode !== "forgot" && <><Pressable accessibilityRole="button" disabled={busy || !isConfigured} onPress={() => { setBusy(true); signInGoogle().catch(e => setMessage(e.message === "EXPO_GO_OAUTH_UNSUPPORTED" ? t("oauthNeedsBuild") : e.message)).finally(() => setBusy(false)); }} style={[pill, { backgroundColor: C.white, borderWidth: 1, borderColor: "#4A5466" }]}><GoogleMark /><Text style={{ fontFamily: sans, fontSize: 16, color: "#1F1F1F" }}>{t("google")}</Text></Pressable><View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 18, marginBottom: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: "#CDD5DF" }} /><Text style={{ fontFamily: sans, fontSize: 13, color: C.muted }}>{t("orEmail")}</Text><View style={{ flex: 1, height: 1, backgroundColor: "#CDD5DF" }} /></View><View accessibilityRole="tablist" style={{ flexDirection: "row", borderWidth: 1.5, borderColor: "#4A5466", borderRadius: 999, padding: 3, backgroundColor: C.white, marginBottom: 14 }}>{(["signin", "signup"] as const).map(m => <Pressable key={m} accessibilityRole="tab" accessibilityState={{ selected: mode === m }} onPress={() => setMode(m)} style={{ flex: 1, borderWidth: 1.5, borderColor: mode === m ? "#4A5466" : "transparent", borderRadius: 999, alignItems: "center", paddingVertical: 6 }}><Text style={{ color: mode === m ? C.blue : "#4A5466", fontFamily: serif, fontWeight: mode === m ? "700" : "400", fontSize: 17 }}>{t(m === "signin" ? "signInTab" : "signUpTab")}</Text></Pressable>)}</View></>}
+      {!auth.recovery && mode !== "forgot" && <><Pressable accessibilityRole="button" disabled={busy || !isConfigured} onPress={() => void google()} style={[pill, { backgroundColor: C.white, borderWidth: 1, borderColor: "#4A5466" }]}><GoogleMark /><Text style={{ fontFamily: sans, fontSize: 16, color: "#1F1F1F" }}>{t("google")}</Text></Pressable><View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 18, marginBottom: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: "#CDD5DF" }} /><Text style={{ fontFamily: sans, fontSize: 13, color: C.muted }}>{t("orEmail")}</Text><View style={{ flex: 1, height: 1, backgroundColor: "#CDD5DF" }} /></View><View accessibilityRole="tablist" style={{ flexDirection: "row", borderWidth: 1.5, borderColor: "#4A5466", borderRadius: 999, padding: 3, backgroundColor: C.white, marginBottom: 14 }}>{(["signin", "signup"] as const).map(m => <Pressable key={m} accessibilityRole="tab" accessibilityState={{ selected: mode === m }} onPress={() => setMode(m)} style={{ flex: 1, borderWidth: 1.5, borderColor: mode === m ? "#4A5466" : "transparent", borderRadius: 999, alignItems: "center", paddingVertical: 6 }}><Text style={{ color: mode === m ? C.blue : "#4A5466", fontFamily: serif, fontWeight: mode === m ? "700" : "400", fontSize: 17 }}>{t(m === "signin" ? "signInTab" : "signUpTab")}</Text></Pressable>)}</View></>}
       {auth.recovery && <Text style={{ fontFamily: serif, fontSize: 20, color: C.ink, marginBottom: 12 }}>{t("newPwH")}</Text>}
       {mode === "forgot" && <Text style={{ fontFamily: serif, fontSize: 20, color: C.ink, marginBottom: 8 }}>{t("forgotH")}</Text>}
       {!auth.recovery && <View style={{ marginBottom: 12 }}><Text style={fieldLabel}>{t("emailLabel")}</Text><TextInput accessibilityLabel={t("emailLabel")} autoCapitalize="none" autoComplete="email" keyboardType="email-address" value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor={C.muted} style={input} /></View>}
