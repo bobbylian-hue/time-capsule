@@ -12,7 +12,7 @@ The idea comes from kepigame's シールあつめ (play earns coins, coins buy p
 
 ## The rules
 
-1. **Stickers (New).** Each city has a series of about six stickers: things the city is known for, each with a face, drawn by Codex in our style (Taipei test in #278: bubble tea, pineapple cake, Pingxi sky lantern).
+1. **Stickers (New).** Each city has a series of six stickers: things the city is known for, each with a face, drawn by Codex in our style. #278 has all 24 for Taipei, Hong Kong, Macau and Singapore, and the demo uses them.
 2. **Rarity: our game's colours, with sticker effects.** Grey, blue, yellow and orange, as for elites and loot boxes (Roy, 2026-12-06). The colour shows on the sticker's box (in the Shop odds, the opening, the tray and My stickers). Each tier also has its own effect, drawn in code, with no glow:
    - Grey: the plain white die-cut edge.
    - Blue: glitter, a bright shine stripe that sweeps across the sticker from left to right, over and over. Blue, yellow and orange all have it.

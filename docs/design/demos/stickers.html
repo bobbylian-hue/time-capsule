@@ -230,28 +230,35 @@ const CITIES = {
   taipei: { zh: "台北", en: "Taipei", color: "#2F5D8A" },
   hk: { zh: "香港", en: "Hong Kong", color: "#6E2B3F" },
   macau: { zh: "澳門", en: "Macau", color: "#3F6E5B" },
+  singapore: { zh: "新加坡", en: "Singapore", color: "#A3364F" },
 };
 const cityName = c => L(CITIES[c].zh, CITIES[c].en);
 // face: x, y (centre between eyes, % of box), s (eye gap, % of box)
 const S = [
   { id: "bubble-tea", city: "taipei", zh: "珍珠奶茶", en: "Bubble tea", art: true },
   { id: "pineapple-cake", city: "taipei", zh: "鳳梨酥", en: "Pineapple cake", art: true },
-  { id: "bento", city: "taipei", zh: "便當", en: "Bento", face: [50, 58, 16] },
-  { id: "sky-lantern", city: "taipei", zh: "天燈", en: "Sky lantern", art: true },
-  { id: "hot-air-balloon", city: "taipei", zh: "熱氣球", en: "Hot-air balloon", face: [50, 38, 14] },
-  { id: "north-gate", city: "taipei", zh: "北門", en: "North Gate", face: [50, 60, 12] },
-  { id: "bolo-bun", city: "hk", zh: "菠蘿油", en: "Pineapple bun", face: [50, 52, 14] },
-  { id: "tram", city: "hk", zh: "叮叮", en: "Ding-ding tram", face: [50, 56, 12] },
-  { id: "dim-sum-steamer", city: "hk", zh: "點心蒸籠", en: "Dim sum steamer", face: [50, 60, 15] },
-  { id: "postbox", city: "hk", zh: "郵筒", en: "Postbox", face: [50, 50, 11] },
-  { id: "phone-booth", city: "hk", zh: "電話亭", en: "Phone booth", face: [50, 50, 11] },
-  { id: "red-bird", city: "hk", zh: "火鳥", en: "Red Bird", face: [50, 58, 13] },
-  { id: "egg-tart", city: "macau", zh: "葡撻", en: "Egg tart", face: [50, 55, 15] },
-  { id: "rooster", city: "macau", zh: "葡國雞", en: "Portuguese rooster", face: [44, 34, 9] },
-  { id: "pedicab", city: "macau", zh: "三輪車", en: "Pedicab", face: [50, 52, 12] },
-  { id: "candy-box", city: "macau", zh: "糖果盒", en: "Candy box", face: [50, 56, 14] },
-  { id: "senado-fountain", city: "macau", zh: "議事亭噴泉", en: "Senado fountain", face: [50, 60, 13] },
-  { id: "lantern", city: "macau", zh: "月餅燈籠", en: "Mid-Autumn lantern", face: [50, 54, 13] },
+  { id: "sky-lantern", city: "taipei", zh: "平溪天燈", en: "Pingxi sky lantern", art: true },
+  { id: "soup-dumplings", city: "taipei", zh: "小籠包", en: "Soup dumplings", art: true },
+  { id: "beef-noodles", city: "taipei", zh: "牛肉麵", en: "Beef noodles", art: true },
+  { id: "taipei-101", city: "taipei", zh: "台北101", en: "Taipei 101", art: true },
+  { id: "bolo-bun", city: "hk", zh: "菠蘿油", en: "Pineapple bun", art: true },
+  { id: "tram", city: "hk", zh: "叮叮", en: "Ding-ding tram", art: true },
+  { id: "egg-waffle", city: "hk", zh: "雞蛋仔", en: "Egg waffle", art: true },
+  { id: "milk-tea", city: "hk", zh: "港式奶茶", en: "Milk tea", art: true },
+  { id: "harbour-ferry", city: "hk", zh: "渡海小輪", en: "Harbour ferry", art: true },
+  { id: "har-gow", city: "hk", zh: "蝦餃", en: "Har gow", art: true },
+  { id: "egg-tart", city: "macau", zh: "葡撻", en: "Egg tart", art: true },
+  { id: "rooster", city: "macau", zh: "葡國雞", en: "Portuguese rooster", art: true },
+  { id: "st-pauls", city: "macau", zh: "大三巴", en: "Ruins of St. Paul's", art: true },
+  { id: "pork-chop-bun", city: "macau", zh: "豬扒包", en: "Pork chop bun", art: true },
+  { id: "almond-cookie", city: "macau", zh: "杏仁餅", en: "Almond cookie", art: true },
+  { id: "pedicab", city: "macau", zh: "三輪車", en: "Pedicab", art: true },
+  { id: "merlion", city: "singapore", zh: "魚尾獅噴泉", en: "Lion-fish fountain", art: true },
+  { id: "kaya-toast", city: "singapore", zh: "咖椰吐司", en: "Kaya toast", art: true },
+  { id: "chilli-crab", city: "singapore", zh: "辣椒螃蟹", en: "Chilli crab", art: true },
+  { id: "orchid", city: "singapore", zh: "卓錦萬代蘭", en: "Miss Joaquim orchid", art: true },
+  { id: "durian", city: "singapore", zh: "榴槤", en: "Durian", art: true },
+  { id: "ice-kacang", city: "singapore", zh: "紅豆冰", en: "Ice kacang", art: true },
 ];
 const byId = Object.fromEntries(S.map(s => [s.id, s]));
 const sName = id => L(byId[id].zh, byId[id].en);
@@ -267,8 +274,8 @@ const ME = { n: 1 };
 // My collection: copies[id][tier] = n
 const copies = {};
 const own = (id, t, n = 1) => { copies[id] ??= {}; copies[id][t] = (copies[id][t] || 0) + n; };
-[["bubble-tea", "grey", 12], ["bubble-tea", "blue", 1], ["pineapple-cake", "grey", 4], ["bento", "grey", 2], ["bento", "yellow", 1],
- ["hot-air-balloon", "grey", 1], ["egg-tart", "grey", 6], ["egg-tart", "orange", 1], ["pedicab", "grey", 2], ["tram", "grey", 3], ["bolo-bun", "blue", 1]]
+[["bubble-tea", "grey", 12], ["bubble-tea", "blue", 1], ["pineapple-cake", "grey", 4], ["soup-dumplings", "grey", 2], ["soup-dumplings", "yellow", 1],
+ ["taipei-101", "grey", 1], ["kaya-toast", "grey", 3], ["orchid", "blue", 1], ["egg-tart", "grey", 6], ["egg-tart", "orange", 1], ["pedicab", "grey", 2], ["tram", "grey", 3], ["bolo-bun", "blue", 1]]
   .forEach(a => own(...a));
 const total = id => Object.values(copies[id] || {}).reduce((a, b) => a + b, 0);
 const best = id => [...TIERS].reverse().find(t => copies[id]?.[t]);
@@ -281,9 +288,9 @@ const spare = (id, t) => copies[id]?.[t] || 0;
 // The Waypost board
 const WP = { zh: "台北市民廣場", en: "Taipei Civic Square" };
 const board = [
-  { id: "bubble-tea", t: "grey", x: 22, y: 18, r: -10, p: 2 }, { id: "north-gate", t: "blue", x: 58, y: 14, r: 7, p: 3 },
+  { id: "bubble-tea", t: "grey", x: 22, y: 18, r: -10, p: 2 }, { id: "taipei-101", t: "blue", x: 58, y: 14, r: 7, p: 3 },
   { id: "pineapple-cake", t: "yellow", x: 82, y: 32, r: -4, p: 4 }, { id: "sky-lantern", t: "grey", x: 36, y: 40, r: 12, p: 5 },
-  { id: "hot-air-balloon", t: "orange", x: 70, y: 56, r: -7, p: 6 }, { id: "bento", t: "grey", x: 20, y: 66, r: 5, p: 7 },
+  { id: "beef-noodles", t: "orange", x: 70, y: 56, r: -7, p: 6 }, { id: "soup-dumplings", t: "grey", x: 20, y: 66, r: 5, p: 7 },
   { id: "egg-tart", t: "grey", x: 48, y: 78, r: -12, p: 8 }, { id: "tram", t: "blue", x: 84, y: 82, r: 9, p: 2 },
 ];
 
@@ -362,9 +369,9 @@ function intro() {
     <div class="row"><div style="width:64px;height:64px;flex:none;display:grid;place-items:center">${packEl("taipei", false, 76)}</div><div><b>${L("商店的貼紙包", "Sticker packs in the Shop")}${NEW}</b><span>${L("用金幣買，每個城市一種，每包 3 張。容器照舊靠修復破損膠囊和打贏 Landmark，商店的品牌容器不變。", "Bought with coins, one per city, 3 stickers each. Vessels still come from restoring Corrupted Capsules and Landmark wins; the Shop's brand vessels stay.")}</span></div></div>
     <div class="row">${stk("pineapple-cake", "blue", 56)}<div><b>${L("我的貼紙", "My stickers")}${NEW}</b><span>${L("沒有貼紙簿。拿到的貼紙放在商店的「我的貼紙」，只用在兩個地方：Waypost 貼紙牆和膠囊裡。", "There's no sticker book. Your stickers wait in the Shop's My stickers tab, and are used in two places only: a Waypost board and a capsule.")}</span></div></div>
     <div class="row">${stk("tram", "yellow", 56)}<div><b>${L("10 張升一級", "10 spares level up")}${NEW}</b><span>${L("10 張一樣的 + 金幣 → 1 張高一級的（灰→藍→黃）。橙色只會從貼紙包抽到。", "10 of the same + coins → 1 of the next colour (grey → blue → yellow). Orange only comes from packs.")}</span></div></div>
-    <div class="row">${stk("north-gate", "orange", 56)}<div><b>${L("Waypost 貼紙牆", "Waypost sticker board")}${NEW}</b><span>${L("轉完 Waypost 後，原本的膠囊架換成貼紙牆。路過的人都看得到是誰貼的。", "After a Waypost spin, the capsule rack is replaced by a sticker board. Everyone who comes by sees who stuck what.")}</span></div></div>
+    <div class="row">${stk("taipei-101", "orange", 56)}<div><b>${L("Waypost 貼紙牆", "Waypost sticker board")}${NEW}</b><span>${L("轉完 Waypost 後，原本的膠囊架換成貼紙牆。路過的人都看得到是誰貼的。", "After a Waypost spin, the capsule rack is replaced by a sticker board. Everyone who comes by sees who stuck what.")}</span></div></div>
     <div class="row">${stk("sky-lantern", "grey", 56)}<div><b>${L("膠囊裡的貼紙", "Stickers in a capsule")}${NEW}</b><span>${L("建立膠囊第 2 步「內容」多一個「貼紙」按鈕，最多貼 5 張。一對一和集體膠囊都可以，打開時才看得到。", "Create step 2 (Letter) gets a Stickers button, up to 5. Works for 1→1 and group capsules; seen when the capsule opens.")}</span></div></div>
-    <div class="row">${stk("red-bird", "orange", 56)}<div><b>${L("沒有交易", "No trading")}</b><span>${L("沒有買賣、交換和排行榜。別人看到你的貼紙，是在 Waypost 上或打開你寄的膠囊時。", "No selling, trading or rankings. People see your stickers on Wayposts, or in a capsule you send them.")}</span></div></div>
+    <div class="row">${stk("merlion", "orange", 56)}<div><b>${L("沒有交易", "No trading")}</b><span>${L("沒有買賣、交換和排行榜。別人看到你的貼紙，是在 Waypost 上或打開你寄的膠囊時。", "No selling, trading or rankings. People see your stickers on Wayposts, or in a capsule you send them.")}</span></div></div>
     <button class="btn" data-a="spin">${L("試試看：轉一個 Waypost", "Try it: spin a Waypost")}</button>
   </div>`;
   app.querySelector("[data-a=spin]").onclick = () => go("spin");
@@ -445,7 +452,7 @@ function reward() {
 // ---- Shop: sticker packs for coins ----
 // The pack, drawn in code after Roy's reference: a foil pack with crimped zigzag ends, a pastel body with sparkles,
 // the title on top, a big white window with the city's sticker, a ×3 badge and the city name on a label.
-const PACK_TINT = { taipei: ["#F7E3EA", "#E8E2F7"], hk: ["#E3EEF9", "#E4E2F7"], macau: ["#FBF0D8", "#F8E2D6"] };
+const PACK_TINT = { taipei: ["#F7E3EA", "#E8E2F7"], hk: ["#E3EEF9", "#E4E2F7"], macau: ["#FBF0D8", "#F8E2D6"], singapore: ["#E2F1EA", "#E3ECF8"] };
 const zig = (y0, y1, n, from, to) => { let d = ""; const w = (to - from) / n; for (let i = 0; i < n; i++) d += `L${from + w * (i + .5)} ${y1} L${from + w * (i + 1)} ${y0} `; return d; };
 const crimp = (y0, y1) => Array.from({ length: 31 }, (_, i) => `M${10 + i * 6} ${y0} V${y1}`).join(" ");
 const sparkle = (x, y, r) => `<path d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r}Z" fill="#fff"/>`;
