@@ -17,7 +17,7 @@ The idea comes from kepigame's シールあつめ (play earns coins, coins buy p
    - Grey: the plain white die-cut edge.
    - Blue: glitter, a shine sweeping from left to right.
    - Yellow: puffy, a thicker edge, a raised highlight and a deeper shadow.
-   - Orange: a thick rainbow edge, plus the glitter and sparkles (the reference's Jewel and Legend in one, because our system has one tier fewer).
+   - Orange (legend): a thick rainbow edge with a thin dark-brass outline, plus the glitter and sparkles (the reference's Jewel and Legend in one, because our system has one tier fewer).
    Orange is new to the code: its box colour `#FCEBDD`/`#C27030` is a proposal. Proposed odds per sticker: grey 85%, blue 12%, yellow 2.7%, orange 0.3%.
 3. **Gold coins (金幣, New)**, a second currency next to wax balls (Roy, 2026-12-06).
    - Earned in play: Today's Hunt 40 (plus its wax balls), a Landmark win 60, a Corrupted Capsule restored 10 (plus its 3 copies), a Waypost spin 5 (plus its 10 wax balls). The amounts are proposals.

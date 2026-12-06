@@ -91,11 +91,16 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .t-orange .rim { filter: brightness(0) invert(1)
   drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)
   drop-shadow(3px 0 0 #f2a7c0) drop-shadow(-3px 0 0 #9fd0f2) drop-shadow(0 3px 0 #f5dc8a) drop-shadow(0 -3px 0 #b9e6c9)
-  drop-shadow(0 3px 4px rgba(22,38,63,.28)); animation: hue 4s linear infinite; }
+  drop-shadow(3px 0 0 #9fd0f2) drop-shadow(-3px 0 0 #f5dc8a) drop-shadow(0 3px 0 #b9e6c9) drop-shadow(0 -3px 0 #f2a7c0)
+  drop-shadow(1.5px 0 0 #8c6a2c) drop-shadow(-1.5px 0 0 #8c6a2c) drop-shadow(0 1.5px 0 #8c6a2c) drop-shadow(0 -1.5px 0 #8c6a2c)
+  drop-shadow(0 4px 5px rgba(22,38,63,.3)); animation: hue 4s linear infinite; }
 @keyframes hue { to { filter: brightness(0) invert(1)
   drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)
   drop-shadow(3px 0 0 #9fd0f2) drop-shadow(-3px 0 0 #f5dc8a) drop-shadow(0 3px 0 #b9e6c9) drop-shadow(0 -3px 0 #f2a7c0)
-  drop-shadow(0 3px 4px rgba(22,38,63,.28)); } }
+  drop-shadow(3px 0 0 #f5dc8a) drop-shadow(-3px 0 0 #b9e6c9) drop-shadow(0 3px 0 #f2a7c0) drop-shadow(0 -3px 0 #9fd0f2)
+  drop-shadow(1.5px 0 0 #8c6a2c) drop-shadow(-1.5px 0 0 #8c6a2c) drop-shadow(0 1.5px 0 #8c6a2c) drop-shadow(0 -1.5px 0 #8c6a2c)
+  drop-shadow(0 4px 5px rgba(22,38,63,.3)); } }
+.t-orange .spark { width: 18px; height: 18px; }
 .stk.ghost .pic, .stk.ghost .face, .stk.ghost .shine, .stk.ghost .puff, .stk.ghost .spark { display: none; }
 .stk.ghost .rim { filter: brightness(0); opacity: .09; animation: none; }
 
@@ -352,7 +357,7 @@ function go(v, s = {}) { view = v; st = s; render(); }
 function toast(msg) { const d = document.createElement("div"); d.className = "toast"; d.textContent = msg; app.appendChild(d); setTimeout(() => d.remove(), 1900); }
 
 function demoBar() {
-  const b = [["intro", L("說明", "About")], ["spin", L("轉 Waypost", "Spin a Waypost")], ["hunt", L("今日尋寶", "Today's Hunt")], ["catch", L("修復破損膠囊", "Restore a capsule")], ["shop", L("商店", "Shop")], ["letter", L("膠囊裡貼貼紙", "Stickers in a capsule")],
+  const b = [["intro", L("說明", "About")], ["tiers", L("四種稀有度", "The 4 tiers")], ["spin", L("轉 Waypost", "Spin a Waypost")], ["hunt", L("今日尋寶", "Today's Hunt")], ["catch", L("修復破損膠囊", "Restore a capsule")], ["shop", L("商店", "Shop")], ["letter", L("膠囊裡貼貼紙", "Stickers in a capsule")],
     ["book", L("貼紙簿", "Sticker book")], ["board", L("Waypost 貼紙牆", "Waypost board")], ["friend", L("朋友的貼紙簿", "Friend's book")]];
   document.getElementById("demo").innerHTML = `<b>Demo</b>` + b.map(([v, n]) => `<button class="${view === v || (v === "book" && view === "book") ? "on" : ""}" data-go="${v}">${n}</button>`).join("")
     + `<button data-lang>${EN ? "中文" : "EN"}</button>`;
@@ -365,7 +370,7 @@ document.getElementById("demo").addEventListener("click", e => {
 
 function render() {
   demoBar();
-  ({ intro, spin, reward, shop, letter, pack, book: bookView, board: boardView, friend })[view === "book" ? "book" : view]();
+  ({ intro, tiers, spin, reward, shop, letter, pack, book: bookView, board: boardView, friend })[view === "book" ? "book" : view]();
 }
 
 // ---- Explainer ----
@@ -385,6 +390,17 @@ function intro() {
     <button class="btn" data-a="spin">${L("試試看：轉一個 Waypost", "Try it: spin a Waypost")}</button>
   </div>`;
   app.querySelector("[data-a=spin]").onclick = () => go("spin");
+}
+
+// ---- The four tiers, big ----
+function tiers() {
+  st.id ??= "sky-lantern";
+  app.innerHTML = `<div class="top"><span></span><h2>${L("四種稀有度", "The 4 tiers")}</h2><span></span></div>
+    <div class="chips">${["sky-lantern", "bubble-tea", "pineapple-cake"].map(id => `<button data-id="${id}" class="${id === st.id ? "on" : ""}">${sName(id)}</button>`).join("")}</div>
+    <div style="flex:1;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px;align-content:start">
+      ${TIERS.map(t => `<div class="tbox tb-${t}" style="border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 8px 12px">${stk(st.id, t, 140)}${tierTag(t)}<small>${TIER_ODDS[t]}</small></div>`).join("")}
+    </div>`;
+  app.querySelectorAll("[data-id]").forEach(b => b.onclick = () => go("tiers", { id: b.dataset.id }));
 }
 
 // ---- Spin a Waypost → rewards with a pack ----
