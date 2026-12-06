@@ -6,7 +6,7 @@
      Open it directly from the file or from a local server; add #en for English.
      Sticker pictures are existing vessel art with code-drawn faces, as placeholders until Codex draws real stickers.
      Names and counts are sample data. The code is not for porting. -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&family=LXGW+WenKai+TC&display=swap">
 <style>
 :root {
   --paper: #F6F8FB; --ink: #16263F; --blue: #2F5D8A; --light-blue: #5A8FD0; --plum: #6E2B3F; --brass: #C9A15A; --wax: #A3364F;
@@ -33,6 +33,19 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .top .back { font-size: 24px; color: var(--blue); line-height: 1; }
 .top .count { justify-self: end; display: inline-flex; align-items: center; gap: 4px; font: 500 14px var(--serif); }
 .ball { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d77a8e, var(--wax) 55%, #6d1f33); display: inline-block; vertical-align: -2px; }
+.coin { width: 15px; height: 15px; border-radius: 50%; display: inline-block; vertical-align: -2px; position: relative; background: radial-gradient(circle at 35% 30%, #f3e2bb, var(--brass) 55%, #8c6a2c); box-shadow: inset 0 0 0 1.5px #8c6a2c, inset 0 0 0 3px rgba(243,226,187,.7); }
+.coin::after { content: ""; position: absolute; inset: 28%; background: #8c6a2c; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.top .count { gap: 10px; } .top .count span { display: inline-flex; align-items: center; gap: 4px; }
+.top { grid-template-columns: 70px 1fr 70px; }
+.shop { flex: 1; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 6px 16px 20px; }
+.packs { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; width: 100%; padding: 10px calc(50% - 95px) 18px; scrollbar-width: none; }
+.packs::-webkit-scrollbar { display: none; }
+.packs .pack { flex: none; scroll-snap-align: center; transition: transform .2s, opacity .2s; cursor: pointer; }
+.packs .pack:not(.on) { transform: scale(.86); opacity: .6; }
+.odds { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: 12.5px; }
+.earn { width: 100%; background: var(--white); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 13.5px; }
+.earn b { font: 500 14px var(--serif); grid-column: 1 / -1; }
+.earn span:nth-child(odd) { text-align: right; font: 500 13.5px var(--serif); white-space: nowrap; }
 .btn { display: block; width: 100%; padding: 13px; border-radius: 999px; background: var(--blue); color: #fff; font-weight: 500; text-align: center; }
 .btn.wax { background: var(--wax); }
 .btn.ghost { background: none; color: var(--blue); border: 1.5px solid var(--blue); }
@@ -142,6 +155,14 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .page .handle.del { left: -22px; top: -22px; color: var(--wax); border-color: var(--wax); }
 .page .pnum { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font: 500 12px var(--serif); color: var(--muted); }
 .page .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--blue); font-size: 14px; padding: 30px; pointer-events: none; }
+.letter { position: relative; margin: 8px 16px 0; flex: 1; min-height: 0; border-radius: 6px; background: #FBF3DF url(../../../public/art/textures/paper-letter.webp) center / 360px; box-shadow: 0 6px 16px rgba(22,38,63,.14); overflow: hidden; touch-action: none; padding: 22px 22px; }
+.letter p { margin: 0 0 10px; font: 17px/1.9 "LXGW WenKai TC", var(--serif); color: var(--ink); pointer-events: none; }
+.letter .placed { position: absolute; transform-origin: center; cursor: grab; touch-action: none; }
+.letter .placed.sel { outline: 1.5px dashed var(--light-blue); outline-offset: 8px; border-radius: 8px; }
+.letter .handle { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: var(--white); border: 1.5px solid var(--light-blue); display: grid; place-items: center; color: var(--blue); font-size: 14px; line-height: 1; }
+.letter .handle.rot { right: -22px; top: -22px; } .letter .handle.del { left: -22px; top: -22px; color: var(--wax); border-color: var(--wax); }
+.steps { display: flex; justify-content: center; gap: 6px; padding: 0 16px 4px; flex: none; }
+.steps i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); } .steps i.on { background: var(--wax); }
 .tray { flex: none; margin: 10px 0 0; padding: 8px 16px 6px; display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; }
 .tray .it { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; }
 .tray .it .stk { --sz: 56px; }
@@ -277,7 +298,9 @@ const own = (id, t, n = 1) => { copies[id] ??= {}; copies[id][t] = (copies[id][t
   .forEach(a => own(...a));
 const total = id => Object.values(copies[id] || {}).reduce((a, b) => a + b, 0);
 const best = id => [...TIERS].reverse().find(t => copies[id]?.[t]);
-let wax = 46;
+let wax = 46, coins = 180;
+const PACK_PRICE = 100;
+const UP_COST = { normal: 20, glitter: 50, puffy: 100 };
 
 // Pages in my book: placed stickers (each uses a copy)
 const book = {
@@ -319,6 +342,7 @@ function stk(id, t = "normal", sz = 90, opts = {}) {
     <img class="rim" src="${src}" alt=""><img class="pic" src="${src}" alt="">${opts.ghost ? "" : face(byId[id].face, sz)}
     <div class="puff"></div><div class="shine"></div>${sparks}</div>`;
 }
+const counts = () => `<span class="count"><span><i class="coin"></i>${coins}</span><span><i class="ball"></i>${wax}</span></span>`;
 const tierTag = t => `<span class="tier ${t}">${tn(t)}</span>`;
 
 // ---- State & navigation ----
@@ -328,20 +352,20 @@ function go(v, s = {}) { view = v; st = s; render(); }
 function toast(msg) { const d = document.createElement("div"); d.className = "toast"; d.textContent = msg; app.appendChild(d); setTimeout(() => d.remove(), 1900); }
 
 function demoBar() {
-  const b = [["intro", L("說明", "About")], ["spin", L("轉 Waypost", "Spin a Waypost")], ["hunt", L("完成今日尋寶", "Finish Today's Hunt")],
+  const b = [["intro", L("說明", "About")], ["spin", L("轉 Waypost", "Spin a Waypost")], ["hunt", L("今日尋寶", "Today's Hunt")], ["catch", L("抓破損膠囊", "Catch a capsule")], ["shop", L("商店", "Shop")], ["letter", L("信上貼貼紙", "Stickers on a letter")],
     ["book", L("貼紙簿", "Sticker book")], ["board", L("Waypost 貼紙牆", "Waypost board")], ["friend", L("朋友的貼紙簿", "Friend's book")]];
   document.getElementById("demo").innerHTML = `<b>Demo</b>` + b.map(([v, n]) => `<button class="${view === v || (v === "book" && view === "book") ? "on" : ""}" data-go="${v}">${n}</button>`).join("")
     + `<button data-lang>${EN ? "中文" : "EN"}</button>`;
 }
 document.getElementById("demo").addEventListener("click", e => {
   const g = e.target.closest("[data-go]");
-  if (g) { const v = g.dataset.go; if (v === "hunt") go("pack", { city: "macau", src: "hunt" }); else go(v); }
+  if (g) { const v = g.dataset.go; if (v === "hunt" || v === "catch") go("reward", { kind: v }); else go(v); }
   if (e.target.closest("[data-lang]")) { EN = !EN; location.hash = EN ? "en" : ""; render(); }
 });
 
 function render() {
   demoBar();
-  ({ intro, spin, pack, book: bookView, board: boardView, friend })[view === "book" ? "book" : view]();
+  ({ intro, spin, reward, shop, letter, pack, book: bookView, board: boardView, friend })[view === "book" ? "book" : view]();
 }
 
 // ---- Explainer ----
@@ -350,10 +374,12 @@ function intro() {
     <h1>${L("貼紙", "Stickers")}</h1>
     <div>${L("取代公開膠囊：沒有文字，不用審核。", "They replace public capsules: no text, nothing to moderate.")}</div>
     <div class="tierline">${TIERS.map(t => `<div>${stk("egg-tart", t, 54)}${tierTag(t)}<small>${TIER_ODDS[t]}</small></div>`).join("")}</div>
-    <div class="row"><div class="minipack" style="--pc:${CITIES.taipei.color}">×3</div><div><b>${L("在遊戲裡拿貼紙包", "Packs come from play")}</b><span>${L("轉 Waypost 有機會掉，完成今日尋寶一定給。每包 3 張，都來自那個城市。", "A Waypost spin can drop one; finishing Today's Hunt always gives one. 3 stickers per pack, all from that city.")}</span></div></div>
+    <div class="row"><i class="coin" style="width:44px;height:44px;flex:none;margin:0 6px"></i><div><b>${L("玩遊戲賺金幣", "Play to earn coins")}</b><span>${L("今日尋寶、轉 Waypost、抓破損膠囊、打 Landmark 都有金幣，跟蠟球分開。", "Today's Hunt, Waypost spins, Corrupted Capsules and Landmark wins all pay coins, separate from wax balls.")}</span></div></div>
+    <div class="row"><div class="minipack" style="--pc:${CITIES.taipei.color}">×3</div><div><b>${L("在商店買貼紙包", "Buy packs in the Shop")}</b><span>${L("每個城市一種貼紙包，每包 3 張。容器還是靠抓和贏。", "One pack per city, 3 stickers each. Vessels still come from catching and winning.")}</span></div></div>
     <div class="row">${stk("bubble-tea", "glitter", 56)}<div><b>${L("貼紙簿", "Sticker book")}</b><span>${L("在收藏櫃裡。每個城市一頁，想貼哪裡就貼哪裡；圖鑑看還差哪幾張。", "In Cabinet. One page per city, stick them anywhere; the collection shows what's missing.")}</span></div></div>
-    <div class="row">${stk("tram", "puffy", 56)}<div><b>${L("10 張升一級", "10 spares level up")}</b><span>${L("10 張一樣的 + 蠟球 → 1 張更高級的。傳說只會從貼紙包抽到。", "10 of the same + wax balls → 1 of the next tier. Legend only comes from packs.")}</span></div></div>
+    <div class="row">${stk("tram", "puffy", 56)}<div><b>${L("10 張升一級", "10 spares level up")}</b><span>${L("10 張一樣的 + 金幣 → 1 張更高級的。傳說只會從貼紙包抽到。", "10 of the same + coins → 1 of the next tier. Legend only comes from packs.")}</span></div></div>
     <div class="row">${stk("north-gate", "jewel", 56)}<div><b>${L("貼在 Waypost 上", "Stick one on a Waypost")}</b><span>${L("轉完以後的貼紙牆取代膠囊架。路過的人都看得到是誰貼的。", "After the spin, a sticker board replaces the capsule rack. Everyone who comes by sees who stuck what.")}</span></div></div>
+    <div class="row">${stk("pineapple-cake", "glitter", 56)}<div><b>${L("貼在信上", "Stick them on a letter")}</b><span>${L("寫給朋友或一起寫的信，最多貼 5 張。打開時才看得到。", "Up to 5 on a letter to a friend or your page of a group capsule. Seen when it's opened.")}</span></div></div>
     <div class="row">${stk("red-bird", "legend", 56)}<div><b>${L("給朋友看", "Show friends")}</b><span>${L("朋友可以打開你的貼紙簿。沒有買賣、交換和排行榜。", "Friends can open your book. No selling to others, trading or rankings.")}</span></div></div>
     <button class="btn" data-a="spin">${L("試試看：轉一個 Waypost", "Try it: spin a Waypost")}</button>
   </div>`;
@@ -362,20 +388,90 @@ function intro() {
 
 // ---- Spin a Waypost → rewards with a pack ----
 function spin() {
-  app.innerHTML = `<div class="top"><span></span><h2>${L(WP.zh, WP.en)}</h2><span class="count"><i class="ball"></i>${wax}</span></div>
+  app.innerHTML = `<div class="top"><span></span><h2>${L(WP.zh, WP.en)}</h2>${counts()}</div>
     <div class="wp"><img class="gem" src="${ART}game/waypost-gem-blue.webp" alt="">
       <div class="rewards" id="rw"></div></div>
     <div class="foot"><button class="btn" id="sp">${L("轉一下", "Spin")}</button></div>`;
   const sp = app.querySelector("#sp");
   sp.onclick = () => {
-    if (st.done) return go("pack", { city: "taipei", src: "spin" });
-    st.done = true; wax += 10;
+    if (st.done) return go("board");
+    st.done = true; wax += 10; coins += 5;
     app.querySelector(".gem").style.animation = "spin .8s ease 1";
-    app.querySelector(".count").innerHTML = `<i class="ball"></i>${wax}`;
+    app.querySelector(".count").outerHTML = counts();
     app.querySelector("#rw").innerHTML = `<div class="r"><i class="ball" style="width:34px;height:34px"></i>+10</div>
-      <div class="r"><div class="minipack" style="--pc:${CITIES.taipei.color}">×3</div>${L("台北貼紙包", "Taipei pack")}</div>`;
-    sp.textContent = L("打開貼紙包", "Open the pack");
+      <div class="r"><i class="coin" style="width:34px;height:34px"></i>+5</div>`;
+    sp.textContent = L("看貼紙牆", "See the sticker board");
   };
+}
+
+// ---- Stickers on a letter (Create step 2, 1→1 or your page of a group capsule) ----
+const letterStickers = [{ id: "bubble-tea", t: "glitter", x: 80, y: 16, r: 10 }];
+const MAX_ON_LETTER = 5;
+const placedOnLetter = (id, t) => letterStickers.filter(p => p.id === id && p.t === t).length;
+function letter() {
+  const tray = [];
+  S.forEach(s => TIERS.forEach(t => { const n = spare(s.id, t) - placedOnLetter(s.id, t); if (n > 0) tray.push({ id: s.id, t, n }); }));
+  const full = letterStickers.length >= MAX_ON_LETTER;
+  app.innerHTML = `<div class="top"><span class="back">‹</span><h2>${L("寫信", "Write")}</h2>${counts()}</div>
+    <div class="steps"><i></i><i class="on"></i><i></i><i></i></div>
+    <div class="letter" id="lt">
+      <p>${L("Leo：", "Leo,")}</p>
+      <p>${L("那天在西門町喝完珍奶，我們說好十年後再一起去。這封信等你三十歲才能打開。", "After bubble tea in Ximending that day, we promised to go back in ten years. This letter opens on your 30th.")}</p>
+      <p>${L("生日快樂！", "Happy birthday!")}</p>
+      <p style="text-align:right">${L("Kiki", "Kiki")}</p></div>
+    <div class="trayhd"><b>${L("貼貼紙", "Add stickers")} ${letterStickers.length} / ${MAX_ON_LETTER}</b><span style="color:${full ? "var(--wax)" : "var(--blue)"}">${full ? L("最多 5 張", "5 at most") : L("點一下貼上", "Tap to stick")}</span></div>
+    <div class="tray">${tray.map(x => `<button class="it" data-id="${x.id}" data-t="${x.t}" ${full ? "disabled style='opacity:.4'" : ""}>${stk(x.id, x.t, 56)}<b>×${x.n}</b></button>`).join("")}</div>
+    <div class="foot"><button class="btn">${L("下一步：容器", "Next: vessel")}</button></div>`;
+  drawPage(app.querySelector("#lt"), letterStickers, true, 70);
+  app.querySelectorAll(".tray .it").forEach(b => b.onclick = () => {
+    if (letterStickers.length >= MAX_ON_LETTER) return;
+    letterStickers.push({ id: b.dataset.id, t: b.dataset.t, x: 30 + Math.random() * 40, y: 55 + Math.random() * 25, r: Math.round(Math.random() * 20 - 10) });
+    st.sel = letterStickers.length - 1; render();
+  });
+  app.querySelector(".foot .btn").onclick = () => toast(L("封存後，收信人打開時才看得到貼紙", "The recipient sees the stickers when they open it"));
+  app.querySelector(".back").onclick = () => go("intro");
+}
+
+// ---- Rewards: Today's Hunt / Corrupted Capsule ----
+function reward() {
+  const hunt = st.kind === "hunt";
+  if (!st.paid) { st.paid = true; if (hunt) { wax += 3; coins += 40; } else coins += 10; }
+  app.innerHTML = `<div class="top"><span></span><h2>${hunt ? L("今日尋寶完成", "Today's Hunt done") : L("修復成功", "Restored!")}</h2>${counts()}</div>
+    <div class="wp">${hunt ? `<img src="${ART}stamps/stamp-senado.webp" alt="" style="width:120px;height:120px;transform:rotate(-8deg)">`
+      : `<img class="gem" src="${ART}vessels/vessel-egg-tart.webp" alt="">`}
+      <div class="name">${hunt ? L("澳門 · 3 / 3", "Macau · 3 / 3") : L("葡撻", "Egg tart")}</div>
+      <div class="rewards">${hunt ? `<div class="r"><i class="ball" style="width:34px;height:34px"></i>+3</div>` : `<div class="r"><b style="font:500 22px var(--serif)">×3</b>${L("份", "copies")}</div>`}
+        <div class="r"><i class="coin" style="width:34px;height:34px"></i>+${hunt ? 40 : 10}</div></div></div>
+    <div class="foot"><button class="btn" data-a="shop">${L("去商店", "Go to the Shop")}</button></div>`;
+  app.querySelector("[data-a=shop]").onclick = () => go("shop");
+}
+
+// ---- Shop: sticker packs for coins ----
+function packEl(city, on) {
+  const c = CITIES[city], cover = S.find(s => s.city === city).id;
+  return `<div class="pack${on ? " on" : ""}" data-city="${city}" style="--pc:${c.color}"><div class="body"><div class="brand">${L("時光貼紙", "Time Capsule")}</div>
+    <div class="disc">${stk(cover, "normal", 92)}<div class="x3">×3</div></div><div class="city">${cityName(city)}</div></div><div class="tearline"></div></div>`;
+}
+function shop() {
+  st.city ??= "taipei";
+  app.innerHTML = `<div class="top"><span class="back">‹</span><h2>${L("商店", "Shop")}</h2>${counts()}</div>
+    <div class="shop">
+      <div class="packs" id="pks">${Object.keys(CITIES).map(k => packEl(k, k === st.city)).join("")}</div>
+      <div style="font:500 17px var(--serif)">${L(`${cityName(st.city)}貼紙包`, `${cityName(st.city)} pack`)} · ${L("3 張", "3 stickers")}</div>
+      <div class="odds">${TIERS.map(t => `<span>${tierTag(t)} ${TIER_ODDS[t]}</span>`).join("")}</div>
+      <button class="btn" data-a="buy" ${coins >= PACK_PRICE ? "" : "disabled"}><i class="coin"></i> ${L(`${PACK_PRICE} 買一包`, `Buy for ${PACK_PRICE}`)}</button>
+      ${coins >= PACK_PRICE ? "" : `<div style="font-size:13px;color:var(--wax)">${L(`還差 ${PACK_PRICE - coins} 金幣`, `${PACK_PRICE - coins} more coins needed`)}</div>`}
+      <div class="earn"><b>${L("賺金幣", "Earn coins")}</b>
+        <span style="text-align:left;font:inherit">${L("今日尋寶", "Today's Hunt")}</span><span><i class="coin"></i> 40</span>
+        <span style="text-align:left;font:inherit">${L("打贏 Landmark", "Landmark win")}</span><span><i class="coin"></i> 60</span>
+        <span style="text-align:left;font:inherit">${L("抓到破損膠囊", "Corrupted Capsule")}</span><span><i class="coin"></i> 10</span>
+        <span style="text-align:left;font:inherit">${L("轉 Waypost", "Waypost spin")}</span><span><i class="coin"></i> 5</span></div>
+    </div>`;
+  const pks = app.querySelector("#pks");
+  pks.querySelectorAll(".pack").forEach(p => p.onclick = () => { st.city = p.dataset.city; render(); });
+  requestAnimationFrame(() => { const on = pks.querySelector(".on"); pks.scrollLeft = on.offsetLeft - (pks.clientWidth - on.offsetWidth) / 2; });
+  app.querySelector(".back").onclick = () => go("intro");
+  app.querySelector("[data-a=buy]").onclick = () => { coins -= PACK_PRICE; go("pack", { city: st.city }); };
 }
 
 // ---- Open a pack ----
@@ -385,7 +481,7 @@ function roll() {
 }
 function pack() {
   const c = CITIES[st.city];
-  const src = st.src === "hunt" ? L("今日尋寶完成 · 澳門", "Today's Hunt done · Macau") : L(`${WP.zh} 掉落`, `Dropped at ${WP.en}`);
+  const src = L(`${cityName(st.city)}貼紙包 · 商店`, `${cityName(st.city)} pack · Shop`);
   const pick = S.filter(s => s.city === st.city);
   const cover = pick[0].id;
   app.innerHTML = `<div class="openv"><div class="burst"></div>
@@ -418,7 +514,7 @@ function bookView() {
   st.city ??= "taipei"; st.tab ??= "page";
   const city = st.city, items = S.filter(s => s.city === city);
   const found = items.filter(s => total(s.id)).length;
-  app.innerHTML = `<div class="top"><span class="back">‹</span><h2>${L("貼紙簿", "Sticker book")}</h2><span class="count"><i class="ball"></i>${wax}</span></div>
+  app.innerHTML = `<div class="top"><span class="back">‹</span><h2>${L("貼紙簿", "Sticker book")}</h2>${counts()}</div>
     <div class="seg"><button data-tab="page" class="${st.tab === "page" ? "on" : ""}">${L("我的頁面", "My pages")}</button><button data-tab="all" class="${st.tab === "all" ? "on" : ""}">${L("圖鑑", "Collection")}</button></div>
     <div class="chips">${Object.keys(CITIES).map(k => `<button data-city="${k}" class="${k === city ? "on" : ""}">${cityName(k)}<small>${S.filter(s => s.city === k && total(s.id)).length}/${S.filter(s => s.city === k).length}</small></button>`).join("")}</div>
     <div id="body" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>`;
@@ -455,12 +551,12 @@ function bookView() {
   app.querySelector(".back").onclick = () => go("intro");
 }
 
-function drawPage(pg, page, editable) {
+function drawPage(pg, page, editable, size = 92) {
   page.forEach((p, i) => {
     const d = document.createElement("div");
     d.className = "placed" + (editable && st.sel === i ? " sel" : "");
     d.style.cssText = `left:${p.x}%;top:${p.y}%;transform:translate(-50%,-50%) rotate(${p.r}deg)`;
-    d.innerHTML = stk(p.id, p.t, 92) + (editable && st.sel === i ? `<span class="handle rot">↻</span><span class="handle del">×</span>` : "");
+    d.innerHTML = stk(p.id, p.t, size) + (editable && st.sel === i ? `<span class="handle rot">↻</span><span class="handle del">×</span>` : "");
     pg.appendChild(d);
     if (!editable) return;
     d.addEventListener("pointerdown", e => {
@@ -486,15 +582,15 @@ function drawPage(pg, page, editable) {
 function detail(id, tierSel) {
   const t = tierSel || TIERS.slice(0, 3).find(x => (copies[id]?.[x] || 0) >= 10) || best(id);
   const next = TIERS[TIERS.indexOf(t) + 1];
-  const have = copies[id]?.[t] || 0, cost = { normal: 10, glitter: 20, puffy: 40 }[t];
+  const have = copies[id]?.[t] || 0, cost = UP_COST[t];
   const canUp = next && next !== "legend" && t !== "jewel";
   const sc = document.createElement("div"); sc.className = "scrim";
   sc.innerHTML = `<div class="sheet"><div class="grab"></div><h3>${sName(id)}</h3>
     <div class="hero">${stk(id, t, 150)}</div>
     <div style="text-align:center">${tierTag(t)} <span style="font:500 14px var(--serif)">× ${have}</span></div>
     <div class="tiers">${TIERS.map(x => `<button data-t="${x}" class="${x === t ? "on" : ""}${copies[id]?.[x] ? "" : " none"}">${stk(id, x, 44, { ghost: !copies[id]?.[x] })}<b>${copies[id]?.[x] || 0}</b>${tierTag(x)}</button>`).join("")}</div>
-    ${canUp ? `<div class="uprow">10 × ${tn(t)} + <i class="ball"></i>${cost} → 1 × ${tierTag(next)}</div>
-      <button class="btn" data-up ${have >= 10 && wax >= cost ? "" : "disabled"}>${L("升級", "Level up")}</button>`
+    ${canUp ? `<div class="uprow">10 × ${tn(t)} + <i class="coin"></i>${cost} → 1 × ${tierTag(next)}</div>
+      <button class="btn" data-up ${have >= 10 && coins >= cost ? "" : "disabled"}>${L("升級", "Level up")}</button>`
       : `<div class="uprow" style="color:var(--blue)">${t === "jewel" ? L("傳說只會從貼紙包抽到", "Legend only comes from packs") : L("最高級", "Top tier")}</div>`}
   </div>`;
   app.appendChild(sc);
@@ -502,7 +598,7 @@ function detail(id, tierSel) {
   sc.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { if (copies[id]?.[b.dataset.t]) { sc.remove(); detail(id, b.dataset.t); } });
   const up = sc.querySelector("[data-up]");
   if (up) up.onclick = () => {
-    copies[id][t] -= 10; wax -= cost; own(id, next);
+    copies[id][t] -= 10; coins -= cost; own(id, next);
     sc.remove(); render(); detail(id, next); toast(L(`升級成${tn(next)}！`, `Levelled up to ${tn(next)}!`));
   };
 }
@@ -510,7 +606,7 @@ function detail(id, tierSel) {
 // ---- Waypost sticker board ----
 function boardView() {
   const mineIdx = board.findIndex(b => b.p === ME.n);
-  app.innerHTML = `<div class="top"><span class="back">‹</span><h2>${L(WP.zh, WP.en)}</h2><span class="count"><i class="ball"></i>${wax}</span></div>
+  app.innerHTML = `<div class="top"><span class="back">‹</span><h2>${L(WP.zh, WP.en)}</h2>${counts()}</div>
     <div class="wphd"><img src="${ART}game/waypost-gem-blue.webp" alt=""><b>${L("貼紙牆", "Sticker board")}</b><span class="r">${L(`${board.length} 張`, `${board.length} stickers`)}</span></div>
     <div class="board" id="bd"><div class="inner" id="in"></div>
       ${[[6, 6], ["calc(100% - 18px)", 6], [6, "calc(100% - 18px)"], ["calc(100% - 18px)", "calc(100% - 18px)"]].map(([l, t]) => `<i class="knob" style="left:${typeof l === "number" ? l + "px" : l};top:${typeof t === "number" ? t + "px" : t}"></i>`).join("")}</div>
