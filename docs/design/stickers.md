@@ -17,7 +17,7 @@ The idea comes from kepigame's シールあつめ (play earns coins, coins buy p
    - Grey: the plain white die-cut edge.
    - Blue: glitter, a bright shine stripe that sweeps across the sticker from left to right, over and over. Blue, yellow and orange all have it.
    - Yellow: glitter plus a rainbow edge, as in Roy's reference: a soft pastel holographic band just outside the white edge, its colours changing around the outline.
-   - Orange: glitter plus a thicker rainbow edge, and the sticker is drawn 50% bigger than the other tiers wherever it appears. Its box stays the same size as every other box.
+   - Orange: glitter plus a thicker rainbow edge, plus small glowing yellow four-point sparkles that twinkle around the sticker (Roy chose this over a brass outer line and holographic foil). It's the same size as every other tier, and its box is the same size as every other box.
    Orange is new to the code: its box colour `#FCEBDD`/`#C27030` is a proposal. Proposed odds per sticker: grey 85%, blue 12%, yellow 2.7%, orange 0.3%.
 3. **Gold coins (金幣, New)**, a second currency next to wax balls (Roy, 2026-12-06).
    - Earned in play: Today's Hunt 40 (plus its wax balls), a Landmark win 60, a Corrupted Capsule restored 10 (plus its 3 copies), a Waypost spin 5 (plus its 10 wax balls). The amounts are proposals.
