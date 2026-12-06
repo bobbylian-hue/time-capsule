@@ -9,11 +9,10 @@ import { Avatar } from "../../components/Avatar";
 import { useLanguage } from "../../i18n";
 import { useReducedMotion } from "../../useReducedMotion";
 import { distanceText } from "../publicCapsule/strings";
-import { GAME_ACTION_RADIUS_M } from "../../services/game";
 import { clockText } from "../../services/huntClock";
 import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import {
-  cleanCode, collectAnywhere, doneCount, guideStage, inOrder, locked, totalPoints, waitLeft,
+  cleanCode, collectAnywhere, doneCount, guideStage, inOrder, locked, pickupRadius, totalPoints, waitLeft,
   type LeaderRow, type PrivateHuntQuestType, type PrivateHunt, type Quest,
 } from "../../services/privateHunt";
 import { C, radii, sans, serif, shadows, spacing } from "../../theme";
@@ -258,7 +257,8 @@ export function QuestScreen({ hunt, quest, meters, busy, error, tries, result, o
   const [scanning, setScanning] = useState(false);
   const [, tick] = useState(0);
   useEffect(() => { setAnswer(""); }, [quest.id]);
-  const near = meters <= GAME_ACTION_RADIUS_M;
+  const reach = pickupRadius(hunt);
+  const near = meters <= reach;
   const done = !!quest.done_at || !!result, shut = locked(hunt, quest);
   const wait = waitLeft(quest);
   // The wait after three wrong answers counts down in front of the player, rather than sitting still.
@@ -284,7 +284,7 @@ export function QuestScreen({ hunt, quest, meters, busy, error, tries, result, o
     : !started ? t.talkToGuide
     : shut ? t.questLocked
     : catching ? t.caught(quest.caught_count ?? 0, quest.catch_count ?? 0)
-    : !near ? t.walkCloserQuest(distanceText(meters - GAME_ACTION_RADIUS_M))
+    : !near ? t.walkCloserQuest(distanceText(meters - reach))
     : spin ? g("spinHint")
     : needsQr ? t.questHowQr : t.questHow[quest.quest_type as keyof HuntText["questHow"]] ?? "";
   const small = puzzle && !done;

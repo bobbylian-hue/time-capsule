@@ -80,6 +80,8 @@ const strings = {
     catchSub: "在活動範圍裡抓到指定數量的破損膠囊。",
     catchCount: "要抓幾個",
     catchNoPin: "這種任務沒有圖釘：在活動範圍裡任何地方抓到都算。",
+    pickupLabel: "拾取範圍",
+    pickupMetres: (m: number) => `${m} 公尺`,
     guideLabel: "守信人在哪裡",
     guide: { near: "出現在玩家附近", fixed: "固定地點" } satisfies Record<GuideMode, string>,
     guideSub: {
@@ -259,6 +261,8 @@ const strings = {
     catchSub: "Catch a set number of Corrupted Capsules inside the hunt area.",
     catchCount: "How many to catch",
     catchNoPin: "This kind has no pin: catches anywhere in the hunt area count.",
+    pickupLabel: "Pickup circle",
+    pickupMetres: (m: number) => `${m} m`,
     guideLabel: "Where the Letter Keeper waits",
     guide: { near: "Appears near each player", fixed: "At a fixed spot" } satisfies Record<GuideMode, string>,
     guideSub: {

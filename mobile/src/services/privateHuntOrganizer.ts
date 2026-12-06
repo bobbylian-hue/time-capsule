@@ -3,9 +3,10 @@
 // Organizers use the server functions. Nothing here grants any game reward.
 import { supabase } from "./supabase";
 import {
-  PrivateHuntError, byRank, errorCode, cleanCode, totalPoints,
+  PrivateHuntError, byRank, errorCode, cleanCode, pickupRadius, totalPoints,
   type GuideMode, type LeaderRow, type PrivateHuntQuestType, type PrivateHunt, type Quest,
 } from "./privateHunt";
+import { GAME_ACTION_RADIUS_M } from "./game";
 import type { QuestKind } from "./quests";
 import { landmarkNear, ROUTE_LIMITS, type PoolItem } from "./routes";
 
@@ -22,6 +23,9 @@ export type CoAdmin = { user: string; name: string; avatar?: Record<string, unkn
 /** Part D1 tools (order, reset, co-admins) need Codex's held migration; until then development uses a stand-in. */
 export const ORGANIZER_TOOLS_BACKEND = true;
 export const ORGANIZER_TOOLS = ORGANIZER_TOOLS_BACKEND || (typeof __DEV__ !== "undefined" && __DEV__);
+/** The organizer's pickup circle. Off until the backend stores it and every check follows it; on in development. */
+export const PICKUP_RADIUS_BACKEND = false;
+export const PICKUP_RADIUS_EDIT = PICKUP_RADIUS_BACKEND || (typeof __DEV__ !== "undefined" && __DEV__);
 /** At most this many co-admins per hunt; the server enforces it too. */
 export const MAX_CO_ADMINS = 3;
 /** The editable details of a hunt, without its quests. The area is derived, never typed in. */
@@ -33,6 +37,8 @@ export type HuntDraft = {
   time_limit_min: number | null;
   /** Fixed: the guide waits at guide_lat/lng. Near: the guide appears beside each player, with no spot of its own. */
   guide_mode: GuideMode; guide_lat: number | null; guide_lng: number | null;
+  /** How close players must be to act on a quest pin or a fixed guide: PICKUP_RADIUS, 100 m unless set smaller. */
+  pickup_radius_m: number;
 };
 /** One quest being edited. `answer` only ever travels organizer → server, never back to players. */
 export type QuestDraft = {
@@ -169,6 +175,7 @@ export function blankDraft(): HuntDraft {
     starts_at: start.toISOString(), ends_at: new Date(start.getTime() + 7 * 86_400_000).toISOString(),
     time_limit_min: null,
     guide_mode: "near", guide_lat: null, guide_lng: null,
+    pickup_radius_m: GAME_ACTION_RADIUS_M,
   };
 }
 export function blankQuest(ordinal: number, at: { lat: number; lng: number } | null): QuestDraft {
@@ -235,7 +242,8 @@ export const organizer = {
     const { data, error } = await rpc("private_hunt_edit_state", { p_hunt: id });
     fail(error);
     const state = data as { draft: HuntDraft; quests: SavedQuest[]; status: HuntStatus; code: string | null; locked: boolean; role?: HuntRole };
-    return { ...state, quests: state.quests.map(questFromSaved) };
+    // Older servers keep no pickup circle: the hunt uses the normal map's.
+    return { ...state, draft: { ...state.draft, pickup_radius_m: pickupRadius(state.draft) }, quests: state.quests.map(questFromSaved) };
   },
   async create(userId: string, draft: HuntDraft): Promise<string> {
     const { data, error } = await rpc("private_hunt_create", { p_draft: draft });

@@ -1,8 +1,7 @@
 import { useMemo, useRef } from "react";
 import { characters } from "../../art/manifest";
 import { distanceMeters } from "../../services/data";
-import { GAME_ACTION_RADIUS_M } from "../../services/game";
-import { collectAnywhere, guideSpot, guideStage, inOrder, locked as questLocked, placed, type PrivateHunt } from "../../services/privateHunt";
+import { collectAnywhere, guideSpot, guideStage, inOrder, locked as questLocked, pickupRadius, placed, type PrivateHunt } from "../../services/privateHunt";
 import { keeperPortrait } from "../hunt/HuntViews";
 import { questImageUri, useQuestImages } from "../hunt/questImage";
 import { useHuntText } from "../hunt/strings";
@@ -22,7 +21,7 @@ export function usePrivateQuestPins(privateList: PrivateHunt[], you: Spot | null
   const questPins = useMemo<LivePin[]>(() => privateList.filter((ph) => guideStage(ph) === "playing").flatMap((ph) => inOrder(ph).filter(placed).map<LivePin>((w) => ({
     id: `quest-${ph.id}-${w.id}`, lat: w.location_lat, lng: w.location_lng, kind: "quest", vessel: "",
     quest: w.quest_type, done: !!w.done_at, locked: questLocked(ph, w), ...questPinFace(w.quest_type, "brass", !!w.done_at, questImageUri(w.image)),
-    near: metersTo(w.location_lat, w.location_lng) <= GAME_ACTION_RADIUS_M,
+    near: metersTo(w.location_lat, w.location_lng) <= pickupRadius(ph),
     tag: w.done_at ? undefined : h.pointsShort(w.points),
   }))), [privateList, you?.lat, you?.lng, h, questPhotos]);
 
@@ -49,5 +48,12 @@ export function usePrivateQuestPins(privateList: PrivateHunt[], you: Spot | null
     mark: stage === "start" ? "!" : stage === "collect" ? "✓" : null,
   })), [guides]);
 
-  return { questPins, guidePins, guides };
+  // Inside a hunt you're playing, the pickup circle is that hunt's (the smallest, if two overlap); elsewhere null.
+  const reach = useMemo(() => {
+    const sizes = privateList.filter((ph) => guideStage(ph) === "playing" && !!you
+      && distanceMeters(you.lat, you.lng, ph.area.lat, ph.area.lng) <= ph.area.radius_m).map(pickupRadius);
+    return sizes.length ? Math.min(...sizes) : null;
+  }, [privateList, you?.lat, you?.lng]);
+
+  return { questPins, guidePins, guides, reach };
 }
