@@ -76,6 +76,15 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
    The rainbow edge follows Roy's reference: a soft pastel holographic band just outside the white die-cut edge, colours changing around the outline. Drawn by the SVG filters #rb-* below. No glow. */
 .t-blue .shine, .t-yellow .shine, .t-orange .shine { display: block; }
 .t-yellow .rim, .t-orange .rim { filter: var(--rb); }
+/* Orange options at the same size (Roy is choosing): brass line · holographic foil · sparkles */
+.stk .holo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat;
+  background: linear-gradient(calc(120deg + var(--tilt, 0) * 40deg), #f4a6cb, #f9c99c, #f3e486, #a8e6c3, #92ccf2, #bba7f0, #f4a6cb, #f3e486, #92ccf2, #f4a6cb) 0 0 / 300% 300%;
+  background-position: calc(50% + var(--tilt, 0) * 50%) 50%; mix-blend-mode: overlay; opacity: .6; animation: holo 6s ease-in-out infinite alternate; }
+@keyframes holo { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(160deg); } }
+.v-holo .rim { animation: flow 5s linear infinite; }
+@keyframes flow { from { filter: url(#rb-orange) hue-rotate(0deg); } to { filter: url(#rb-orange) hue-rotate(360deg); } }
+.stk .spk { position: absolute; transform: translate(-50%, -50%) scale(0); animation: twinkle 2.2s ease-in-out infinite; pointer-events: none; overflow: visible; }
+@keyframes twinkle { 0%, 100% { transform: translate(-50%, -50%) scale(0) rotate(0); opacity: 0; } 40%, 60% { transform: translate(-50%, -50%) scale(1) rotate(20deg); opacity: 1; } }
 .stk.ghost .pic, .stk.ghost .face, .stk.ghost .shine { display: none; }
 .stk.ghost .rim { filter: brightness(0); opacity: .09; animation: none; }
 
@@ -302,23 +311,26 @@ const RB_GRAD = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://w
   ${["#f4a6cb", "#f9c99c", "#f3e486", "#a8e6c3", "#92ccf2", "#bba7f0", "#f4a6cb", "#f3e486", "#92ccf2", "#f4a6cb"].map((c, i, a) => `<stop offset="${i / (a.length - 1)}" stop-color="${c}"/>`).join("")}
   </linearGradient></defs><rect width="100" height="100" fill="url(#g)"/></svg>`);
 const grow = (r, out) => `<feGaussianBlur in="SourceAlpha" stdDeviation="${(r / 1.9).toFixed(2)}"/><feComponentTransfer result="${out}"><feFuncA type="linear" slope="60" intercept="-1.6"/></feComponentTransfer>`;
-function rbFilter(id, white, band) {
+function rbFilter(id, white, band, brass = 0) {
   return `<filter id="${id}" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
-    ${grow(white, "w")}${grow(white + band, "o")}
+    ${grow(white, "w")}${grow(white + band, "o")}${brass ? grow(white + band + brass, "b") + `<feFlood flood-color="#B8893F"/><feComposite in2="b" operator="in" result="brass"/>` : ""}
     <feImage href="${RB_GRAD}" preserveAspectRatio="none" result="g"/><feComposite in="g" in2="o" operator="in" result="ring"/>
     <feFlood flood-color="#fff"/><feComposite in2="w" operator="in" result="white"/>
     <feGaussianBlur in="o" stdDeviation="2.5"/><feOffset dy="3" result="sb"/><feFlood flood-color="#16263F" flood-opacity=".26"/><feComposite in2="sb" operator="in" result="shadow"/>
-    <feMerge><feMergeNode in="shadow"/><feMergeNode in="ring"/><feMergeNode in="white"/></feMerge></filter>`;
+    <feMerge><feMergeNode in="shadow"/>${brass ? `<feMergeNode in="brass"/>` : ""}<feMergeNode in="ring"/><feMergeNode in="white"/></feMerge></filter>`;
 }
-document.getElementById("rbdefs").innerHTML = `<defs>${rbFilter("rb-yellow", 3, 3.5)}${rbFilter("rb-orange", 3, 6.5)}${rbFilter("rb-yellow-s", 2, 2.2)}${rbFilter("rb-orange-s", 2, 4)}</defs>`;
+document.getElementById("rbdefs").innerHTML = `<defs>${rbFilter("rb-yellow", 3, 3.5)}${rbFilter("rb-orange", 3, 6.5)}${rbFilter("rb-yellow-s", 2, 2.2)}${rbFilter("rb-orange-s", 2, 4)}${rbFilter("rb-orange-brass", 3, 6.5, 2.2)}</defs>`;
 const LEGEND_SCALE = 1.5; // Roy: orange is drawn 50% bigger than the other tiers
 function stk(id, t = "grey", sz = 90, opts = {}) {
-  if (t === "orange" && !opts.ghost) sz = Math.round(sz * LEGEND_SCALE);
-  const rb = t === "yellow" || t === "orange" ? `;--rb:url(#rb-${t}${sz < 72 ? "-s" : ""})` : "";
+  if (t === "orange" && !opts.ghost && !opts.same) sz = Math.round(sz * LEGEND_SCALE);
+  const v = opts.variant || "";
+  const rb = v === "brass" ? ";--rb:url(#rb-orange-brass)" : t === "yellow" || t === "orange" ? `;--rb:url(#rb-${t}${sz < 72 ? "-s" : ""})` : "";
   const art = byId[id].art, src = art ? `${ART}stickers/sticker-${id}.webp` : `${ART}vessels/vessel-${id}.webp`;
-  return `<div class="stk t-${t}${opts.ghost ? " ghost" : ""}" style="--sz:${sz}px;--m:url('${src}')${rb}">
+  const sparks = v === "sparks" ? [[2, 14, 0, 16], [86, 4, .5, 12], [94, 62, 1, 15], [6, 78, 1.4, 11], [60, 96, .8, 10]]
+    .map(([x, y, d, w]) => `<svg class="spk" viewBox="-10 -10 20 20" style="left:${x}%;top:${y}%;width:${w}px;height:${w}px;animation-delay:${d}s"><path d="M0 -9 Q0.8 -0.8 9 0 Q0.8 0.8 0 9 Q-0.8 0.8 -9 0 Q-0.8 -0.8 0 -9Z" fill="#fff" stroke="#16263F" stroke-width="1.6" stroke-linejoin="round"/></svg>`).join("") : "";
+  return `<div class="stk t-${t}${opts.ghost ? " ghost" : ""}${v ? " v-" + v : ""}" style="--sz:${sz}px;--m:url('${src}')${rb}">
     <img class="rim" src="${src}" alt=""><img class="pic" src="${src}" alt="">${opts.ghost || art ? "" : face(byId[id].face, sz)}
-    <div class="shine"></div></div>`;
+    ${v === "holo" ? `<div class="holo"></div>` : ""}<div class="shine"></div>${sparks}</div>`;
 }
 const counts = () => `<span class="count"><span><i class="coin"></i>${coins}</span><span><i class="ball"></i>${wax}</span></span>`;
 const tierTag = t => `<span class="tier tb-${t}">${tn(t)}</span>`;
@@ -372,7 +384,14 @@ function tiers() {
     <div class="chips">${["sky-lantern", "bubble-tea", "pineapple-cake"].map(id => `<button data-id="${id}" class="${id === st.id ? "on" : ""}">${sName(id)}</button>`).join("")}</div>
     <div style="flex:1;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px;align-content:start">
       ${TIERS.map(t => `<div class="tbox tb-${t}" style="border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding:14px 4px 12px;min-height:250px">${stk(st.id, t, 112)}${tierTag(t)}<small>${TIER_ODDS[t]}</small></div>`).join("")}
+      <div style="grid-column:1/-1;margin-top:10px"><b style="font:500 17px var(--serif)">${L("橙色選項：跟黃色一樣大", "Orange options: same size as yellow")}</b>
+        <div style="font-size:13px;color:var(--muted);margin-top:2px">${L("在電腦上把滑鼠移過貼紙，或傾斜手機，看全息膜的變化", "Move the pointer across, or tilt your phone, to see the holo foil shift")}</div></div>
+      ${[["yellow", "", L("黃（對照）", "Yellow (for comparison)")], ["orange", "brass", L("A · 黃銅外框", "A · Brass outer line")], ["orange", "holo", L("B · 全息膜 + 流動彩虹邊", "B · Holo foil + flowing rainbow edge")], ["orange", "sparks", L("C · 閃爍星星", "C · Twinkling sparkles")]]
+        .map(([t, v, label]) => `<div class="tbox tb-${t}" style="border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding:14px 4px 12px;min-height:220px">${stk(st.id, t, 112, { same: true, variant: v })}<small style="text-align:center;font-weight:600">${label}</small></div>`).join("")}
     </div>`;
+  const setTilt = x => document.documentElement.style.setProperty("--tilt", Math.max(-1, Math.min(1, x)).toFixed(3));
+  app.onpointermove = e => setTilt((e.clientX / innerWidth) * 2 - 1);
+  window.ondeviceorientation = e => { if (e.gamma != null) setTilt(e.gamma / 30); };
   app.querySelectorAll("[data-id]").forEach(b => b.onclick = () => go("tiers", { id: b.dataset.id }));
 }
 
