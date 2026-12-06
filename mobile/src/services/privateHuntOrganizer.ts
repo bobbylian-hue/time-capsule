@@ -24,7 +24,7 @@ export type CoAdmin = { user: string; name: string; avatar?: Record<string, unkn
 export const ORGANIZER_TOOLS_BACKEND = true;
 export const ORGANIZER_TOOLS = ORGANIZER_TOOLS_BACKEND || (typeof __DEV__ !== "undefined" && __DEV__);
 /** The organizer's pickup circle. Off until the backend stores it and every check follows it; on in development. */
-export const PICKUP_RADIUS_BACKEND = false;
+export const PICKUP_RADIUS_BACKEND = true;
 export const PICKUP_RADIUS_EDIT = PICKUP_RADIUS_BACKEND || (typeof __DEV__ !== "undefined" && __DEV__);
 /** At most this many co-admins per hunt; the server enforces it too. */
 export const MAX_CO_ADMINS = 3;

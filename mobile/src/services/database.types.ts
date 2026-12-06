@@ -671,6 +671,7 @@ export type Database = {
           name_en: string
           name_zh: string
           owner: string | null
+          pickup_radius_m: number | null
           repeat_xp: number
           reset_timezone: string | null
           reward_gold: number | null
@@ -707,6 +708,7 @@ export type Database = {
           name_en: string
           name_zh: string
           owner?: string | null
+          pickup_radius_m?: number | null
           repeat_xp?: number
           reset_timezone?: string | null
           reward_gold?: number | null
@@ -742,6 +744,7 @@ export type Database = {
           name_en?: string
           name_zh?: string
           owner?: string | null
+          pickup_radius_m?: number | null
           repeat_xp?: number
           reset_timezone?: string | null
           reward_gold?: number | null
