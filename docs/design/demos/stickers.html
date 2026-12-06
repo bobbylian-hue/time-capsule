@@ -1,0 +1,591 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stickers Demo</title>
+<!-- Disposable demo of stickers (貼紙), which replace public capsules.
+     Open it directly from the file or from a local server; add #en for English.
+     Sticker pictures are existing vessel art with code-drawn faces, as placeholders until Codex draws real stickers.
+     Names and counts are sample data. The code is not for porting. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&display=swap">
+<style>
+:root {
+  --paper: #F6F8FB; --ink: #16263F; --blue: #2F5D8A; --light-blue: #5A8FD0; --plum: #6E2B3F; --brass: #C9A15A; --wax: #A3364F;
+  --line: #D5DDE7; --muted: #748195; --glass: #DCE8F2; --white: #fff; --cream: #F3E2BB; --wood: #8A5A3B; --wood-dark: #5E3B26;
+  --serif: "Noto Serif TC", Georgia, serif; --sans: "Noto Sans TC", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--glass); color: var(--ink); font: 15px/1.5 var(--sans); }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+:focus-visible { outline: 2px solid var(--light-blue); outline-offset: 2px; }
+.phone { max-width: 430px; height: 100dvh; margin: 0 auto; background: var(--paper); box-shadow: 0 0 0 1px var(--line); position: relative; overflow: hidden; display: flex; flex-direction: column; }
+
+/* Demo controls (not part of the app) */
+.demo { background: var(--ink); color: #cfd8e4; font-size: 11.5px; padding: 6px 10px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; flex: none; }
+.demo b { color: var(--brass); font-weight: 500; margin-right: 2px; }
+.demo button { color: #fff; border: 1px solid #3d5070; border-radius: 999px; padding: 2px 9px; font-size: 11.5px; }
+.demo button.on { background: #3d5070; }
+
+.view { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; animation: in .28s ease; }
+@keyframes in { from { opacity: 0; transform: translateY(8px); } }
+.top { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; padding: 10px 12px 6px; flex: none; }
+.top h2 { font: 500 20px var(--serif); margin: 0; text-align: center; }
+.top .back { font-size: 24px; color: var(--blue); line-height: 1; }
+.top .count { justify-self: end; display: inline-flex; align-items: center; gap: 4px; font: 500 14px var(--serif); }
+.ball { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d77a8e, var(--wax) 55%, #6d1f33); display: inline-block; vertical-align: -2px; }
+.btn { display: block; width: 100%; padding: 13px; border-radius: 999px; background: var(--blue); color: #fff; font-weight: 500; text-align: center; }
+.btn.wax { background: var(--wax); }
+.btn.ghost { background: none; color: var(--blue); border: 1.5px solid var(--blue); }
+.btn:disabled { opacity: .4; cursor: default; }
+.foot { padding: 10px 16px 18px; display: flex; flex-direction: column; gap: 8px; flex: none; }
+.seg { display: flex; background: var(--glass); border-radius: 999px; padding: 4px; margin: 0 16px; flex: none; }
+.seg button { flex: 1; padding: 6px; border-radius: 999px; font-size: 14px; }
+.seg button.on { background: var(--white); }
+.chips { display: flex; gap: 6px; padding: 10px 16px 0; flex: none; overflow-x: auto; scrollbar-width: none; }
+.chips button { border: 1.5px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: 13.5px; white-space: nowrap; background: var(--white); }
+.chips button.on { border-color: var(--blue); color: var(--blue); }
+.chips button small { color: var(--muted); margin-left: 4px; }
+.toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 999px; padding: 9px 16px; font-size: 13.5px; white-space: nowrap; animation: in .25s ease; z-index: 40; }
+
+/* ---------- A sticker: picture + face, die-cut white rim, tier effect ---------- */
+.stk { position: relative; width: var(--sz, 90px); height: var(--sz, 90px); flex: none; }
+.stk .rim, .stk .pic, .stk .shine, .stk .puff { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stk img { object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+/* The white die-cut edge: the same picture as a silhouette, grown in every direction. */
+.stk .rim { filter: brightness(0) invert(1)
+  drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)
+  drop-shadow(2px 2px 0 #fff) drop-shadow(-2px -2px 0 #fff) drop-shadow(0 3px 4px rgba(22,38,63,.28)); }
+.stk .face { position: absolute; inset: 0; pointer-events: none; }
+.stk .shine, .stk .puff { -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; pointer-events: none; }
+.stk .shine { display: none; background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.0) 38%, rgba(255,255,255,.85) 47%, rgba(220,232,242,.6) 52%, transparent 62%) -150% 0 / 250% 100% no-repeat; mix-blend-mode: screen; animation: sweep 2.6s ease-in-out infinite; }
+@keyframes sweep { 0% { background-position: 140% 0; } 60%, 100% { background-position: -140% 0; } }
+.stk .puff { display: none; background: radial-gradient(ellipse 55% 45% at 38% 30%, rgba(255,255,255,.55), transparent 70%), radial-gradient(ellipse 80% 70% at 60% 75%, rgba(22,38,63,.18), transparent 70%); }
+.stk .spark { position: absolute; width: 14px; height: 14px; pointer-events: none; display: none; animation: twinkle 1.8s ease-in-out infinite; }
+.stk .spark::before { content: ""; position: absolute; inset: 0; background: var(--sc, #fff); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+@keyframes twinkle { 0%, 100% { transform: scale(.2); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
+
+.t-glitter .shine { display: block; }
+.t-puffy .puff { display: block; }
+.t-puffy .pic, .t-puffy .face { transform: scale(1.04); }
+.t-puffy .rim { filter: brightness(0) invert(1)
+  drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 4px 0 #fff) drop-shadow(0 -4px 0 #fff)
+  drop-shadow(3px 3px 0 #fff) drop-shadow(-3px -3px 0 #fff) drop-shadow(0 6px 6px rgba(22,38,63,.35)); }
+.t-jewel .shine, .t-jewel .spark { display: block; }
+.t-jewel .rim { filter: brightness(0) invert(1)
+  drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)
+  drop-shadow(2px 0 0 #f2a7c0) drop-shadow(-2px 0 0 #9fd0f2) drop-shadow(0 2px 0 #f5dc8a) drop-shadow(0 -2px 0 #b9e6c9)
+  drop-shadow(0 3px 4px rgba(22,38,63,.28)); animation: hue 4s linear infinite; }
+@keyframes hue { to { filter: brightness(0) invert(1)
+  drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)
+  drop-shadow(2px 0 0 #9fd0f2) drop-shadow(-2px 0 0 #f5dc8a) drop-shadow(0 2px 0 #b9e6c9) drop-shadow(0 -2px 0 #f2a7c0)
+  drop-shadow(0 3px 4px rgba(22,38,63,.28)); } }
+.t-legend .shine, .t-legend .spark { display: block; }
+.t-legend .spark { --sc: #F3E2BB; }
+.t-legend .rim { filter: brightness(0) invert(1)
+  drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)
+  drop-shadow(3px 0 0 #C9A15A) drop-shadow(-3px 0 0 #C9A15A) drop-shadow(0 3px 0 #C9A15A) drop-shadow(0 -3px 0 #C9A15A)
+  drop-shadow(1.5px 0 0 #8c6a2c) drop-shadow(-1.5px 0 0 #8c6a2c) drop-shadow(0 1.5px 0 #8c6a2c) drop-shadow(0 -1.5px 0 #8c6a2c)
+  drop-shadow(0 0 8px rgba(201,161,90,.8)); }
+.stk.ghost .pic, .stk.ghost .face, .stk.ghost .shine, .stk.ghost .puff, .stk.ghost .spark { display: none; }
+.stk.ghost .rim { filter: brightness(0); opacity: .09; animation: none; }
+
+/* Tier names, coloured by tier (not grey). */
+.tier { font-size: 12px; font-weight: 700; letter-spacing: .5px; }
+.tier.normal { color: var(--blue); } .tier.glitter { color: var(--light-blue); } .tier.puffy { color: var(--plum); }
+.tier.jewel { background: linear-gradient(90deg, #c45d86, #4f8fc9, #5aa77a, #c49a3a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tier.legend { color: #9a7429; }
+.new { font-size: 10px; font-weight: 700; color: #fff; background: var(--wax); border-radius: 999px; padding: 0 6px; }
+
+/* ---------- Pack ---------- */
+.pack { width: 190px; height: 270px; position: relative; filter: drop-shadow(0 12px 18px rgba(22,38,63,.25)); }
+.pack .body { position: absolute; inset: 0; background: var(--pc, var(--blue)); clip-path: polygon(0 4%, 5% 0, 10% 4%, 15% 0, 20% 4%, 25% 0, 30% 4%, 35% 0, 40% 4%, 45% 0, 50% 4%, 55% 0, 60% 4%, 65% 0, 70% 4%, 75% 0, 80% 4%, 85% 0, 90% 4%, 95% 0, 100% 4%, 100% 96%, 95% 100%, 90% 96%, 85% 100%, 80% 96%, 75% 100%, 70% 96%, 65% 100%, 60% 96%, 55% 100%, 50% 96%, 45% 100%, 40% 96%, 35% 100%, 30% 96%, 25% 100%, 20% 96%, 15% 100%, 10% 96%, 5% 100%, 0 96%); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 26px 14px 22px; color: #fff; }
+.pack .body::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.22) 45%, transparent 55%); pointer-events: none; }
+.pack .brand { font: 700 15px var(--serif); letter-spacing: 1px; }
+.pack .disc { width: 112px; height: 112px; border-radius: 50%; background: var(--paper); border: 3px solid var(--brass); display: grid; place-items: center; position: relative; }
+.pack .x3 { position: absolute; right: -8px; bottom: -4px; width: 34px; height: 34px; border-radius: 50%; background: var(--brass); color: var(--ink); font: 700 13px/34px var(--serif); text-align: center; border: 2px solid #fff; }
+.pack .city { font: 500 15px var(--serif); background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.5); border-radius: 999px; padding: 1px 14px; }
+.pack .strip { position: absolute; left: 0; right: 0; top: 0; height: 14%; background: var(--pc, var(--blue)); clip-path: inherit; }
+.pack.tear .body { animation: shake .45s ease; }
+@keyframes shake { 25% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } 75% { transform: rotate(-2deg); } }
+.pack.gone { animation: packout .5s ease forwards; }
+@keyframes packout { to { transform: translateY(60px) scale(.8); opacity: 0; } }
+.tearline { position: absolute; left: -4px; right: -4px; top: 6.5%; border-top: 2px dashed rgba(255,255,255,.8); }
+
+.openv { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 16px; background: radial-gradient(circle at 50% 42%, #fff 0, var(--paper) 45%, var(--glass) 100%); }
+.openv .src { font-size: 13px; color: var(--blue); }
+.reveal { display: flex; gap: 14px; justify-content: center; align-items: flex-end; min-height: 180px; }
+.reveal .slot { display: flex; flex-direction: column; align-items: center; gap: 6px; animation: pop .5s cubic-bezier(.2,1.4,.4,1) both; }
+.reveal .slot:nth-child(2) { animation-delay: .35s; } .reveal .slot:nth-child(3) { animation-delay: .7s; }
+@keyframes pop { from { transform: translateY(80px) scale(.3) rotate(-20deg); opacity: 0; } }
+.reveal .name { font: 500 13px var(--serif); }
+.reveal .slot.big .stk { --sz: 112px; }
+.burst { position: absolute; width: 260px; height: 260px; left: 50%; top: 42%; transform: translate(-50%, -50%); background: url(../../../public/art/fx/fx-light-burst.webp) center / contain no-repeat; opacity: .55; animation: spin 14s linear infinite; pointer-events: none; }
+@keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+/* ---------- Waypost (spin result) ---------- */
+.wp { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; }
+.wp .gem { width: 150px; height: 150px; object-fit: contain; animation: bob 3s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+.wp .name { font: 500 20px var(--serif); }
+.rewards { display: flex; gap: 10px; align-items: center; min-height: 64px; }
+.rewards .r { display: flex; flex-direction: column; align-items: center; gap: 2px; font: 500 13px var(--serif); animation: rise .6s ease both; }
+.rewards .r:nth-child(2) { animation-delay: .25s; }
+@keyframes rise { from { transform: translateY(30px); opacity: 0; } }
+.minipack { width: 40px; height: 56px; border-radius: 3px; background: var(--pc, var(--blue)); border: 2px solid var(--brass); display: grid; place-items: center; color: #fff; font: 700 10px var(--serif); box-shadow: 0 3px 6px rgba(22,38,63,.25); }
+
+/* ---------- Sticker book ---------- */
+.page { position: relative; margin: 10px 16px 0; flex: 1; min-height: 0; border-radius: 14px; background: #fff url(../../../public/art/textures/paper.webp) center / 380px; border: 1.5px solid var(--line); box-shadow: inset 0 0 0 6px #fff, inset 0 0 0 7px var(--glass); overflow: hidden; touch-action: none; }
+.page .placed { position: absolute; transform-origin: center; cursor: grab; touch-action: none; }
+.page .placed.sel { outline: 1.5px dashed var(--light-blue); outline-offset: 8px; border-radius: 8px; }
+.page .handle { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: var(--white); border: 1.5px solid var(--light-blue); display: grid; place-items: center; color: var(--blue); font-size: 14px; line-height: 1; }
+.page .handle.rot { right: -22px; top: -22px; cursor: grab; }
+.page .handle.del { left: -22px; top: -22px; color: var(--wax); border-color: var(--wax); }
+.page .pnum { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font: 500 12px var(--serif); color: var(--muted); }
+.page .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--blue); font-size: 14px; padding: 30px; pointer-events: none; }
+.tray { flex: none; margin: 10px 0 0; padding: 8px 16px 6px; display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; }
+.tray .it { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; }
+.tray .it .stk { --sz: 56px; }
+.tray .it b { font: 500 11px var(--serif); }
+.tray .it.sel .stk { transform: translateY(-4px); }
+.trayhd { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 16px 0; font-size: 13px; }
+.trayhd b { font: 500 14px var(--serif); }
+
+/* Collection grid (圖鑑) */
+.grid { flex: 1; overflow-y: auto; padding: 12px 16px 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; align-content: start; }
+.grid .cell { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px 8px; border-radius: 14px; background: var(--white); border: 1.5px solid var(--line); position: relative; }
+.grid .cell .stk { --sz: 78px; }
+.grid .cell .no { position: absolute; left: 8px; top: 4px; font: 500 11px var(--serif); color: var(--muted); }
+.grid .cell .n { font: 500 13px var(--serif); }
+.dots { display: flex; gap: 3px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.dots i.on.normal { background: var(--blue); } .dots i.on.glitter { background: var(--light-blue); } .dots i.on.puffy { background: var(--plum); }
+.dots i.on.jewel { background: conic-gradient(#c45d86, #4f8fc9, #5aa77a, #c49a3a, #c45d86); } .dots i.on.legend { background: var(--brass); }
+.grid .cell .up { position: absolute; right: 6px; top: 6px; font-size: 10px; font-weight: 700; color: #fff; background: var(--blue); border-radius: 999px; padding: 0 6px; }
+.prog { padding: 10px 16px 0; display: flex; align-items: center; gap: 10px; font: 500 13px var(--serif); flex: none; }
+.prog .bar { flex: 1; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.prog .bar i { display: block; height: 100%; background: var(--brass); }
+
+/* Sheets */
+.scrim { position: absolute; inset: 0; background: rgba(22,38,63,.35); z-index: 30; animation: fade .2s ease; display: flex; align-items: flex-end; }
+@keyframes fade { from { opacity: 0; } }
+.sheet { width: 100%; background: var(--paper); border-radius: 20px 20px 0 0; padding: 14px 16px 20px; display: flex; flex-direction: column; gap: 12px; animation: up .25s ease; max-height: 88%; overflow-y: auto; }
+@keyframes up { from { transform: translateY(40px); } }
+.sheet .grab { width: 40px; height: 4px; border-radius: 99px; background: var(--line); align-self: center; }
+.sheet h3 { font: 500 19px var(--serif); margin: 0; text-align: center; }
+.sheet .hero { display: grid; place-items: center; padding: 6px 0 2px; }
+.sheet .hero .stk { --sz: 150px; }
+.tiers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.tiers button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--white); }
+.tiers button.on { border-color: var(--blue); }
+.tiers button .stk { --sz: 44px; }
+.tiers button b { font: 500 13px var(--serif); }
+.tiers button.none { opacity: .45; }
+.uprow { display: flex; align-items: center; justify-content: center; gap: 10px; font: 500 14px var(--serif); }
+.who { display: flex; align-items: center; gap: 10px; }
+.who img { width: 40px; height: 40px; border-radius: 50%; }
+.who b { font: 500 16px var(--serif); display: block; }
+
+/* ---------- Waypost sticker board ---------- */
+.board { position: relative; margin: 6px 16px 0; flex: 1; min-height: 0; border-radius: 16px; padding: 14px; background: linear-gradient(160deg, var(--wood), var(--wood-dark)); box-shadow: 0 8px 18px rgba(22,38,63,.22); touch-action: none; }
+.board .inner { position: absolute; inset: 14px; border-radius: 8px; background: var(--cream) url(../../../public/art/textures/paper-letter.webp) center / 300px; box-shadow: inset 0 2px 8px rgba(94,59,38,.35); overflow: hidden; }
+.board .knob { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f1dca8, var(--brass) 60%, #8c6a2c); }
+.board .placed { position: absolute; transform-origin: center; }
+.board .placed .by { position: absolute; right: -6px; bottom: -6px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(22,38,63,.3); }
+.board .placed.mine .by { border-color: var(--wax); }
+.board .placed.draft { cursor: grab; }
+.board .placed.draft .stk { opacity: .92; }
+.board .placed.draft::after { content: ""; position: absolute; inset: -10px; border: 1.5px dashed var(--wax); border-radius: 10px; pointer-events: none; }
+.board .placed.draft .handle { position: absolute; right: -24px; top: -24px; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 1.5px solid var(--wax); color: var(--wax); display: grid; place-items: center; font-size: 14px; z-index: 2; cursor: grab; }
+.board .placed.stamp { animation: stamp .45s cubic-bezier(.2,1.6,.4,1); }
+@keyframes stamp { from { scale: 1.5; opacity: .3; } }
+.wphd { display: flex; align-items: center; gap: 8px; padding: 0 16px; flex: none; font-size: 13px; color: var(--blue); }
+.wphd img { width: 26px; height: 26px; object-fit: contain; }
+.wphd b { font: 500 15px var(--serif); color: var(--ink); }
+.wphd .r { margin-left: auto; color: var(--ink); font-size: 13px; }
+
+/* Explainer */
+.intro { flex: 1; overflow-y: auto; padding: 8px 18px 24px; display: flex; flex-direction: column; gap: 14px; }
+.intro h1 { font: 500 25px var(--serif); margin: 6px 0 0; }
+.intro .row { display: flex; gap: 12px; align-items: center; background: var(--white); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.intro .row .stk { --sz: 56px; }
+.intro .row b { font: 500 15px var(--serif); display: block; }
+.intro .row span { font-size: 13.5px; }
+.intro .tierline { display: flex; justify-content: space-between; background: var(--white); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 6px 8px; }
+.intro .tierline div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.intro .tierline .stk { --sz: 54px; }
+.intro .tierline small { font-size: 11px; color: var(--ink); }
+</style>
+
+<div class="phone">
+  <div class="demo" id="demo"></div>
+  <div class="view" id="app"></div>
+</div>
+
+<script>
+const ART = "../../../public/art/";
+let EN = location.hash === "#en";
+const L = (zh, en) => (EN ? en : zh);
+
+// ---- Data ----
+const TIERS = ["normal", "glitter", "puffy", "jewel", "legend"];
+const TIER_NAME = { normal: ["普通", "Normal"], glitter: ["閃亮", "Glitter"], puffy: ["膨膨", "Puffy"], jewel: ["寶石", "Jewel"], legend: ["傳說", "Legend"] };
+const TIER_ODDS = { normal: "90%", glitter: "8%", puffy: "1.6%", jewel: "0.38%", legend: "0.02%" };
+const tn = t => L(...TIER_NAME[t]);
+const CITIES = {
+  taipei: { zh: "台北", en: "Taipei", color: "#2F5D8A" },
+  hk: { zh: "香港", en: "Hong Kong", color: "#6E2B3F" },
+  macau: { zh: "澳門", en: "Macau", color: "#3F6E5B" },
+};
+const cityName = c => L(CITIES[c].zh, CITIES[c].en);
+// face: x, y (centre between eyes, % of box), s (eye gap, % of box)
+const S = [
+  { id: "bubble-tea", city: "taipei", zh: "珍珠奶茶", en: "Bubble tea", face: [50, 58, 12] },
+  { id: "pineapple-cake", city: "taipei", zh: "鳳梨酥", en: "Pineapple cake", face: [50, 52, 14] },
+  { id: "bento", city: "taipei", zh: "便當", en: "Bento", face: [50, 58, 16] },
+  { id: "sky-lantern", city: "taipei", zh: "天燈", en: "Sky lantern", face: [50, 50, 13] },
+  { id: "hot-air-balloon", city: "taipei", zh: "熱氣球", en: "Hot-air balloon", face: [50, 38, 14] },
+  { id: "north-gate", city: "taipei", zh: "北門", en: "North Gate", face: [50, 60, 12] },
+  { id: "bolo-bun", city: "hk", zh: "菠蘿油", en: "Pineapple bun", face: [50, 52, 14] },
+  { id: "tram", city: "hk", zh: "叮叮", en: "Ding-ding tram", face: [50, 56, 12] },
+  { id: "dim-sum-steamer", city: "hk", zh: "點心蒸籠", en: "Dim sum steamer", face: [50, 60, 15] },
+  { id: "postbox", city: "hk", zh: "郵筒", en: "Postbox", face: [50, 50, 11] },
+  { id: "phone-booth", city: "hk", zh: "電話亭", en: "Phone booth", face: [50, 50, 11] },
+  { id: "red-bird", city: "hk", zh: "火鳥", en: "Red Bird", face: [50, 58, 13] },
+  { id: "egg-tart", city: "macau", zh: "葡撻", en: "Egg tart", face: [50, 55, 15] },
+  { id: "rooster", city: "macau", zh: "葡國雞", en: "Portuguese rooster", face: [44, 34, 9] },
+  { id: "pedicab", city: "macau", zh: "三輪車", en: "Pedicab", face: [50, 52, 12] },
+  { id: "candy-box", city: "macau", zh: "糖果盒", en: "Candy box", face: [50, 56, 14] },
+  { id: "senado-fountain", city: "macau", zh: "議事亭噴泉", en: "Senado fountain", face: [50, 60, 13] },
+  { id: "lantern", city: "macau", zh: "月餅燈籠", en: "Mid-Autumn lantern", face: [50, 54, 13] },
+];
+const byId = Object.fromEntries(S.map(s => [s.id, s]));
+const sName = id => L(byId[id].zh, byId[id].en);
+const P = n => `${ART}portraits/portrait-0${n}.webp`;
+const PEOPLE = [
+  { n: 2, zh: "Kiki", en: "Kiki", friend: true }, { n: 3, zh: "阿明", en: "Ming", friend: true },
+  { n: 4, zh: "小雨", en: "Yu", friend: false }, { n: 5, zh: "Leo", en: "Leo", friend: true },
+  { n: 6, zh: "Ana", en: "Ana", friend: false }, { n: 7, zh: "阿傑", en: "Jay", friend: false },
+  { n: 8, zh: "Mei", en: "Mei", friend: false },
+];
+const ME = { n: 1 };
+
+// My collection: copies[id][tier] = n
+const copies = {};
+const own = (id, t, n = 1) => { copies[id] ??= {}; copies[id][t] = (copies[id][t] || 0) + n; };
+[["bubble-tea", "normal", 12], ["bubble-tea", "glitter", 1], ["pineapple-cake", "normal", 4], ["bento", "normal", 2], ["bento", "puffy", 1],
+ ["hot-air-balloon", "normal", 1], ["egg-tart", "normal", 6], ["egg-tart", "jewel", 1], ["pedicab", "normal", 2], ["tram", "normal", 3], ["bolo-bun", "glitter", 1]]
+  .forEach(a => own(...a));
+const total = id => Object.values(copies[id] || {}).reduce((a, b) => a + b, 0);
+const best = id => [...TIERS].reverse().find(t => copies[id]?.[t]);
+let wax = 46;
+
+// Pages in my book: placed stickers (each uses a copy)
+const book = {
+  taipei: [{ id: "bubble-tea", t: "glitter", x: 30, y: 26, r: -8 }, { id: "bento", t: "puffy", x: 66, y: 44, r: 6 }, { id: "pineapple-cake", t: "normal", x: 32, y: 64, r: 4 }],
+  hk: [], macau: [{ id: "egg-tart", t: "jewel", x: 50, y: 40, r: -4 }],
+};
+const friendBook = [{ id: "tram", t: "jewel", x: 34, y: 24, r: -6 }, { id: "bolo-bun", t: "puffy", x: 68, y: 30, r: 8 }, { id: "red-bird", t: "legend", x: 50, y: 56, r: 0 },
+  { id: "phone-booth", t: "normal", x: 24, y: 76, r: -10 }, { id: "postbox", t: "glitter", x: 76, y: 76, r: 6 }];
+const placedCount = (id, t) => Object.values(book).flat().filter(p => p.id === id && p.t === t).length;
+const spare = (id, t) => (copies[id]?.[t] || 0) - placedCount(id, t);
+
+// The Waypost board
+const WP = { zh: "台北市民廣場", en: "Taipei Civic Square" };
+const board = [
+  { id: "bubble-tea", t: "normal", x: 22, y: 18, r: -10, p: 2 }, { id: "north-gate", t: "glitter", x: 58, y: 14, r: 7, p: 3 },
+  { id: "pineapple-cake", t: "puffy", x: 82, y: 32, r: -4, p: 4 }, { id: "sky-lantern", t: "normal", x: 36, y: 40, r: 12, p: 5 },
+  { id: "hot-air-balloon", t: "jewel", x: 70, y: 56, r: -7, p: 6 }, { id: "bento", t: "normal", x: 20, y: 66, r: 5, p: 7 },
+  { id: "egg-tart", t: "normal", x: 48, y: 78, r: -12, p: 8 }, { id: "tram", t: "glitter", x: 84, y: 82, r: 9, p: 2 },
+];
+
+// ---- Sticker element ----
+function face([x, y, s], sz) {
+  const k = sz / 100;
+  const ex = s * k, r = Math.max(1.6, 2.3 * k * 1.4);
+  const cx = x * k, cy = y * k;
+  return `<svg class="face" viewBox="0 0 ${sz} ${sz}"><g>
+    <ellipse cx="${cx - ex - r * 1.1}" cy="${cy + r * 1.7}" rx="${r * 1.5}" ry="${r * .9}" fill="#A3364F" opacity=".35"/>
+    <ellipse cx="${cx + ex + r * 1.1}" cy="${cy + r * 1.7}" rx="${r * 1.5}" ry="${r * .9}" fill="#A3364F" opacity=".35"/>
+    <circle cx="${cx - ex}" cy="${cy}" r="${r}" fill="#16263F"/><circle cx="${cx + ex}" cy="${cy}" r="${r}" fill="#16263F"/>
+    <circle cx="${cx - ex + r * .35}" cy="${cy - r * .35}" r="${r * .35}" fill="#fff"/><circle cx="${cx + ex + r * .35}" cy="${cy - r * .35}" r="${r * .35}" fill="#fff"/>
+    <path d="M${cx - r * 1.1} ${cy + r * 1.3} q${r * 1.1} ${r * 1.1} ${r * 2.2} 0" fill="none" stroke="#16263F" stroke-width="${Math.max(1, r * .55)}" stroke-linecap="round"/>
+  </g></svg>`;
+}
+function stk(id, t = "normal", sz = 90, opts = {}) {
+  const src = `${ART}vessels/vessel-${id}.webp`;
+  const sparks = t === "jewel" || t === "legend"
+    ? [[8, 14, 0], [78, 8, .6], [84, 70, 1.1], [14, 78, .3]].map(([x, y, d]) => `<i class="spark" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join("") : "";
+  return `<div class="stk t-${t}${opts.ghost ? " ghost" : ""}" style="--sz:${sz}px;--m:url('${src}')">
+    <img class="rim" src="${src}" alt=""><img class="pic" src="${src}" alt="">${opts.ghost ? "" : face(byId[id].face, sz)}
+    <div class="puff"></div><div class="shine"></div>${sparks}</div>`;
+}
+const tierTag = t => `<span class="tier ${t}">${tn(t)}</span>`;
+
+// ---- State & navigation ----
+const app = document.getElementById("app");
+let view = "intro", st = {};
+function go(v, s = {}) { view = v; st = s; render(); }
+function toast(msg) { const d = document.createElement("div"); d.className = "toast"; d.textContent = msg; app.appendChild(d); setTimeout(() => d.remove(), 1900); }
+
+function demoBar() {
+  const b = [["intro", L("說明", "About")], ["spin", L("轉 Waypost", "Spin a Waypost")], ["hunt", L("完成今日尋寶", "Finish Today's Hunt")],
+    ["book", L("貼紙簿", "Sticker book")], ["board", L("Waypost 貼紙牆", "Waypost board")], ["friend", L("朋友的貼紙簿", "Friend's book")]];
+  document.getElementById("demo").innerHTML = `<b>Demo</b>` + b.map(([v, n]) => `<button class="${view === v || (v === "book" && view === "book") ? "on" : ""}" data-go="${v}">${n}</button>`).join("")
+    + `<button data-lang>${EN ? "中文" : "EN"}</button>`;
+}
+document.getElementById("demo").addEventListener("click", e => {
+  const g = e.target.closest("[data-go]");
+  if (g) { const v = g.dataset.go; if (v === "hunt") go("pack", { city: "macau", src: "hunt" }); else go(v); }
+  if (e.target.closest("[data-lang]")) { EN = !EN; location.hash = EN ? "en" : ""; render(); }
+});
+
+function render() {
+  demoBar();
+  ({ intro, spin, pack, book: bookView, board: boardView, friend })[view === "book" ? "book" : view]();
+}
+
+// ---- Explainer ----
+function intro() {
+  app.innerHTML = `<div class="intro">
+    <h1>${L("貼紙", "Stickers")}</h1>
+    <div>${L("取代公開膠囊：沒有文字，不用審核。", "They replace public capsules: no text, nothing to moderate.")}</div>
+    <div class="tierline">${TIERS.map(t => `<div>${stk("egg-tart", t, 54)}${tierTag(t)}<small>${TIER_ODDS[t]}</small></div>`).join("")}</div>
+    <div class="row"><div class="minipack" style="--pc:${CITIES.taipei.color}">×3</div><div><b>${L("在遊戲裡拿貼紙包", "Packs come from play")}</b><span>${L("轉 Waypost 有機會掉，完成今日尋寶一定給。每包 3 張，都來自那個城市。", "A Waypost spin can drop one; finishing Today's Hunt always gives one. 3 stickers per pack, all from that city.")}</span></div></div>
+    <div class="row">${stk("bubble-tea", "glitter", 56)}<div><b>${L("貼紙簿", "Sticker book")}</b><span>${L("在收藏櫃裡。每個城市一頁，想貼哪裡就貼哪裡；圖鑑看還差哪幾張。", "In Cabinet. One page per city, stick them anywhere; the collection shows what's missing.")}</span></div></div>
+    <div class="row">${stk("tram", "puffy", 56)}<div><b>${L("10 張升一級", "10 spares level up")}</b><span>${L("10 張一樣的 + 蠟球 → 1 張更高級的。傳說只會從貼紙包抽到。", "10 of the same + wax balls → 1 of the next tier. Legend only comes from packs.")}</span></div></div>
+    <div class="row">${stk("north-gate", "jewel", 56)}<div><b>${L("貼在 Waypost 上", "Stick one on a Waypost")}</b><span>${L("轉完以後的貼紙牆取代膠囊架。路過的人都看得到是誰貼的。", "After the spin, a sticker board replaces the capsule rack. Everyone who comes by sees who stuck what.")}</span></div></div>
+    <div class="row">${stk("red-bird", "legend", 56)}<div><b>${L("給朋友看", "Show friends")}</b><span>${L("朋友可以打開你的貼紙簿。沒有買賣、交換和排行榜。", "Friends can open your book. No selling to others, trading or rankings.")}</span></div></div>
+    <button class="btn" data-a="spin">${L("試試看：轉一個 Waypost", "Try it: spin a Waypost")}</button>
+  </div>`;
+  app.querySelector("[data-a=spin]").onclick = () => go("spin");
+}
+
+// ---- Spin a Waypost → rewards with a pack ----
+function spin() {
+  app.innerHTML = `<div class="top"><span></span><h2>${L(WP.zh, WP.en)}</h2><span class="count"><i class="ball"></i>${wax}</span></div>
+    <div class="wp"><img class="gem" src="${ART}game/waypost-gem-blue.webp" alt="">
+      <div class="rewards" id="rw"></div></div>
+    <div class="foot"><button class="btn" id="sp">${L("轉一下", "Spin")}</button></div>`;
+  const sp = app.querySelector("#sp");
+  sp.onclick = () => {
+    if (st.done) return go("pack", { city: "taipei", src: "spin" });
+    st.done = true; wax += 10;
+    app.querySelector(".gem").style.animation = "spin .8s ease 1";
+    app.querySelector(".count").innerHTML = `<i class="ball"></i>${wax}`;
+    app.querySelector("#rw").innerHTML = `<div class="r"><i class="ball" style="width:34px;height:34px"></i>+10</div>
+      <div class="r"><div class="minipack" style="--pc:${CITIES.taipei.color}">×3</div>${L("台北貼紙包", "Taipei pack")}</div>`;
+    sp.textContent = L("打開貼紙包", "Open the pack");
+  };
+}
+
+// ---- Open a pack ----
+function roll() {
+  const r = Math.random() * 100;
+  return r < 0.4 ? "legend" : r < 3 ? "jewel" : r < 9 ? "puffy" : r < 30 ? "glitter" : "normal"; // boosted for the demo
+}
+function pack() {
+  const c = CITIES[st.city];
+  const src = st.src === "hunt" ? L("今日尋寶完成 · 澳門", "Today's Hunt done · Macau") : L(`${WP.zh} 掉落`, `Dropped at ${WP.en}`);
+  const pick = S.filter(s => s.city === st.city);
+  const cover = pick[0].id;
+  app.innerHTML = `<div class="openv"><div class="burst"></div>
+    <div class="src">${src}</div>
+    <div class="pack" id="pk" style="--pc:${c.color}"><div class="body"><div class="brand">${L("時光貼紙", "Time Capsule")}</div>
+      <div class="disc">${stk(cover, "normal", 92)}<div class="x3">×3</div></div><div class="city">${cityName(st.city)}</div></div><div class="tearline"></div></div>
+    <div style="font:500 14px var(--serif);color:var(--blue)" id="hint">${L("點一下撕開", "Tap to tear open")}</div></div>`;
+  const pk = app.querySelector("#pk");
+  pk.onclick = () => {
+    pk.classList.add("tear");
+    setTimeout(() => pk.classList.add("gone"), 420);
+    setTimeout(() => {
+      const got = [0, 1, 2].map(i => ({ id: pick[Math.floor(Math.random() * pick.length)].id, t: i === 2 ? roll() : (Math.random() < .15 ? "glitter" : "normal") }));
+      const seen = new Set(); const fresh = got.map(g => { const n = !total(g.id) && !seen.has(g.id); seen.add(g.id); return n; });
+      got.forEach(g => own(g.id, g.t));
+      app.querySelector(".openv").innerHTML = `<div class="burst"></div><div class="src">${cityName(st.city)} · ${L("3 張", "3 stickers")}</div>
+        <div class="reveal">${got.map((g, i) => `<div class="slot${i === 1 ? " big" : ""}">${stk(g.id, g.t, i === 1 ? 112 : 88)}
+          <div class="name">${sName(g.id)}</div><div>${tierTag(g.t)} ${fresh[i] ? `<span class="new">NEW</span>` : ""}</div></div>`).join("")}</div>
+        <div style="width:100%;max-width:300px;display:flex;flex-direction:column;gap:8px;margin-top:10px">
+          <button class="btn" data-a="book">${L("貼到貼紙簿", "Stick in my book")}</button>
+          <button class="btn ghost" data-a="board">${L(`貼一張在${WP.zh}`, `Stick one at ${WP.en}`)}</button></div>`;
+      app.querySelector("[data-a=book]").onclick = () => go("book", { city: st.city, tab: "page" });
+      app.querySelector("[data-a=board]").onclick = () => go("board");
+    }, 900);
+  };
+}
+
+// ---- Sticker book ----
+function bookView() {
+  st.city ??= "taipei"; st.tab ??= "page";
+  const city = st.city, items = S.filter(s => s.city === city);
+  const found = items.filter(s => total(s.id)).length;
+  app.innerHTML = `<div class="top"><span class="back">‹</span><h2>${L("貼紙簿", "Sticker book")}</h2><span class="count"><i class="ball"></i>${wax}</span></div>
+    <div class="seg"><button data-tab="page" class="${st.tab === "page" ? "on" : ""}">${L("我的頁面", "My pages")}</button><button data-tab="all" class="${st.tab === "all" ? "on" : ""}">${L("圖鑑", "Collection")}</button></div>
+    <div class="chips">${Object.keys(CITIES).map(k => `<button data-city="${k}" class="${k === city ? "on" : ""}">${cityName(k)}<small>${S.filter(s => s.city === k && total(s.id)).length}/${S.filter(s => s.city === k).length}</small></button>`).join("")}</div>
+    <div id="body" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>`;
+  app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => go("book", { ...st, tab: b.dataset.tab, sel: null }));
+  app.querySelectorAll("[data-city]").forEach(b => b.onclick = () => go("book", { ...st, city: b.dataset.city, sel: null }));
+  const body = app.querySelector("#body");
+  if (st.tab === "all") {
+    body.innerHTML = `<div class="prog">${cityName(city)} ${found} / ${items.length}<div class="bar"><i style="width:${found / items.length * 100}%"></i></div></div>
+      <div class="grid">${items.map((s, i) => {
+        const b = best(s.id), canUp = TIERS.slice(0, 3).some(t => (copies[s.id]?.[t] || 0) >= 10);
+        return `<button class="cell" data-id="${s.id}"><span class="no">${String(S.indexOf(s) + 1).padStart(2, "0")}</span>${canUp ? `<span class="up">${L("可升級", "Level up")}</span>` : ""}
+          ${stk(s.id, b || "normal", 78, { ghost: !b })}<span class="n">${b ? sName(s.id) : "？"}</span>
+          <span class="dots">${TIERS.map(t => `<i class="${t}${copies[s.id]?.[t] ? " on" : ""}"></i>`).join("")}</span></button>`;
+      }).join("")}</div>`;
+    body.querySelectorAll("[data-id]").forEach(b => b.onclick = () => total(b.dataset.id) ? detail(b.dataset.id) : toast(L("還沒拿到這張", "Not found yet")));
+    return;
+  }
+  // Free page + tray of spares
+  const page = book[city];
+  const tray = [];
+  items.forEach(s => TIERS.forEach(t => { const n = spare(s.id, t); if (n > 0) tray.push({ id: s.id, t, n }); }));
+  body.innerHTML = `<div class="page" id="pg">${page.length ? "" : `<div class="empty">${L("從下面選一張貼紙，貼在這頁任何地方", "Pick a sticker below and stick it anywhere on this page")}</div>`}
+      <div class="pnum">${cityName(city)} · 1</div></div>
+    <div class="trayhd"><b>${L("還沒貼的", "Not stuck yet")}</b><span style="color:var(--blue)">${L("點一下貼上", "Tap to stick")}</span></div>
+    <div class="tray">${tray.length ? tray.map(x => `<button class="it" data-id="${x.id}" data-t="${x.t}">${stk(x.id, x.t, 56)}<b>×${x.n}</b></button>`).join("")
+      : `<span style="font-size:13px;color:var(--ink)">${L("這個城市的貼紙都貼上了", "All of this city's stickers are stuck")}</span>`}</div>
+    <div style="height:14px"></div>`;
+  const pg = body.querySelector("#pg");
+  drawPage(pg, page, true);
+  body.querySelectorAll(".tray .it").forEach(b => b.onclick = () => {
+    page.push({ id: b.dataset.id, t: b.dataset.t, x: 35 + Math.random() * 30, y: 30 + Math.random() * 30, r: Math.round(Math.random() * 16 - 8) });
+    st.sel = page.length - 1; render();
+  });
+  app.querySelector(".back").onclick = () => go("intro");
+}
+
+function drawPage(pg, page, editable) {
+  page.forEach((p, i) => {
+    const d = document.createElement("div");
+    d.className = "placed" + (editable && st.sel === i ? " sel" : "");
+    d.style.cssText = `left:${p.x}%;top:${p.y}%;transform:translate(-50%,-50%) rotate(${p.r}deg)`;
+    d.innerHTML = stk(p.id, p.t, 92) + (editable && st.sel === i ? `<span class="handle rot">↻</span><span class="handle del">×</span>` : "");
+    pg.appendChild(d);
+    if (!editable) return;
+    d.addEventListener("pointerdown", e => {
+      if (e.target.closest(".del")) { page.splice(i, 1); st.sel = null; render(); return; }
+      const rect = pg.getBoundingClientRect();
+      const rot = e.target.closest(".rot");
+      if (st.sel !== i) { st.sel = i; page.push(page.splice(i, 1)[0]); st.sel = page.length - 1; render(); return; }
+      e.preventDefault(); d.setPointerCapture(e.pointerId);
+      const cx = rect.left + p.x / 100 * rect.width, cy = rect.top + p.y / 100 * rect.height;
+      const move = ev => {
+        if (rot) p.r = Math.round(Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI + 45);
+        else { p.x = Math.min(92, Math.max(8, (ev.clientX - rect.left) / rect.width * 100)); p.y = Math.min(90, Math.max(8, (ev.clientY - rect.top) / rect.height * 100)); }
+        d.style.left = p.x + "%"; d.style.top = p.y + "%"; d.style.transform = `translate(-50%,-50%) rotate(${p.r}deg)`;
+      };
+      const up = () => { d.removeEventListener("pointermove", move); d.removeEventListener("pointerup", up); };
+      d.addEventListener("pointermove", move); d.addEventListener("pointerup", up);
+    });
+  });
+  if (editable) pg.addEventListener("pointerdown", e => { if (e.target === pg && st.sel != null) { st.sel = null; render(); } });
+}
+
+// Detail sheet with level up
+function detail(id, tierSel) {
+  const t = tierSel || TIERS.slice(0, 3).find(x => (copies[id]?.[x] || 0) >= 10) || best(id);
+  const next = TIERS[TIERS.indexOf(t) + 1];
+  const have = copies[id]?.[t] || 0, cost = { normal: 10, glitter: 20, puffy: 40 }[t];
+  const canUp = next && next !== "legend" && t !== "jewel";
+  const sc = document.createElement("div"); sc.className = "scrim";
+  sc.innerHTML = `<div class="sheet"><div class="grab"></div><h3>${sName(id)}</h3>
+    <div class="hero">${stk(id, t, 150)}</div>
+    <div style="text-align:center">${tierTag(t)} <span style="font:500 14px var(--serif)">× ${have}</span></div>
+    <div class="tiers">${TIERS.map(x => `<button data-t="${x}" class="${x === t ? "on" : ""}${copies[id]?.[x] ? "" : " none"}">${stk(id, x, 44, { ghost: !copies[id]?.[x] })}<b>${copies[id]?.[x] || 0}</b>${tierTag(x)}</button>`).join("")}</div>
+    ${canUp ? `<div class="uprow">10 × ${tn(t)} + <i class="ball"></i>${cost} → 1 × ${tierTag(next)}</div>
+      <button class="btn" data-up ${have >= 10 && wax >= cost ? "" : "disabled"}>${L("升級", "Level up")}</button>`
+      : `<div class="uprow" style="color:var(--blue)">${t === "jewel" ? L("傳說只會從貼紙包抽到", "Legend only comes from packs") : L("最高級", "Top tier")}</div>`}
+  </div>`;
+  app.appendChild(sc);
+  sc.onclick = e => { if (e.target === sc) sc.remove(); };
+  sc.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { if (copies[id]?.[b.dataset.t]) { sc.remove(); detail(id, b.dataset.t); } });
+  const up = sc.querySelector("[data-up]");
+  if (up) up.onclick = () => {
+    copies[id][t] -= 10; wax -= cost; own(id, next);
+    sc.remove(); render(); detail(id, next); toast(L(`升級成${tn(next)}！`, `Levelled up to ${tn(next)}!`));
+  };
+}
+
+// ---- Waypost sticker board ----
+function boardView() {
+  const mineIdx = board.findIndex(b => b.p === ME.n);
+  app.innerHTML = `<div class="top"><span class="back">‹</span><h2>${L(WP.zh, WP.en)}</h2><span class="count"><i class="ball"></i>${wax}</span></div>
+    <div class="wphd"><img src="${ART}game/waypost-gem-blue.webp" alt=""><b>${L("貼紙牆", "Sticker board")}</b><span class="r">${L(`${board.length} 張`, `${board.length} stickers`)}</span></div>
+    <div class="board" id="bd"><div class="inner" id="in"></div>
+      ${[[6, 6], ["calc(100% - 18px)", 6], [6, "calc(100% - 18px)"], ["calc(100% - 18px)", "calc(100% - 18px)"]].map(([l, t]) => `<i class="knob" style="left:${typeof l === "number" ? l + "px" : l};top:${typeof t === "number" ? t + "px" : t}"></i>`).join("")}</div>
+    <div class="foot">${st.draft ? `<button class="btn wax" data-a="stick">${L("貼上", "Stick it")}</button><button class="btn ghost" data-a="cancel">${L("取消", "Cancel")}</button>`
+      : `<button class="btn wax" data-a="pick">${mineIdx >= 0 ? L("換一張貼紙", "Change my sticker") : L("貼一張貼紙", "Stick a sticker here")}</button>`}</div>`;
+  const inn = app.querySelector("#in");
+  const all = st.draft ? board.filter(b => b.p !== ME.n).concat([{ ...st.draft, p: ME.n, draft: true }]) : board;
+  all.forEach((b, i) => {
+    const d = document.createElement("div");
+    d.className = "placed" + (b.p === ME.n ? " mine" : "") + (b.draft ? " draft" : "") + (st.stamped && b.p === ME.n ? " stamp" : "");
+    d.style.cssText = `left:${b.x}%;top:${b.y}%;transform:translate(-50%,-50%) rotate(${b.r}deg)`;
+    d.innerHTML = stk(b.id, b.t, 74) + `<img class="by" src="${P(b.p)}" alt="">` + (b.draft ? `<span class="handle">↻</span>` : "");
+    inn.appendChild(d);
+    if (b.draft) {
+      d.addEventListener("pointerdown", e => {
+        e.preventDefault(); d.setPointerCapture(e.pointerId);
+        const rect = inn.getBoundingClientRect(), rot = e.target.closest(".handle"), dr = st.draft;
+        const cx = rect.left + dr.x / 100 * rect.width, cy = rect.top + dr.y / 100 * rect.height;
+        const move = ev => {
+          if (rot) dr.r = Math.round(Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI + 45);
+          else { dr.x = Math.min(92, Math.max(8, (ev.clientX - rect.left) / rect.width * 100)); dr.y = Math.min(92, Math.max(8, (ev.clientY - rect.top) / rect.height * 100)); }
+          d.style.left = dr.x + "%"; d.style.top = dr.y + "%"; d.style.transform = `translate(-50%,-50%) rotate(${dr.r}deg)`;
+        };
+        const up = () => { d.removeEventListener("pointermove", move); d.removeEventListener("pointerup", up); };
+        d.addEventListener("pointermove", move); d.addEventListener("pointerup", up);
+      });
+    } else d.onclick = () => who(b);
+  });
+  st.stamped = false;
+  app.querySelector(".back").onclick = () => go("spin", { done: false });
+  const a = k => app.querySelector(`[data-a=${k}]`);
+  if (a("pick")) a("pick").onclick = pickSheet;
+  if (a("cancel")) a("cancel").onclick = () => go("board");
+  if (a("stick")) a("stick").onclick = () => {
+    const i = board.findIndex(b => b.p === ME.n); if (i >= 0) board.splice(i, 1);
+    const d = st.draft; copies[d.id][d.t] -= 1;
+    board.push({ ...d, p: ME.n }); go("board", { stamped: true }); toast(L("貼好了！路過的人都看得到", "Stuck! Everyone who comes by can see it"));
+  };
+}
+function pickSheet() {
+  const list = [];
+  S.forEach(s => TIERS.forEach(t => { const n = spare(s.id, t); if (n > 0) list.push({ id: s.id, t, n }); }));
+  const had = board.some(b => b.p === ME.n);
+  const sc = document.createElement("div"); sc.className = "scrim";
+  sc.innerHTML = `<div class="sheet"><div class="grab"></div><h3>${L("選一張貼紙", "Pick a sticker")}</h3>
+    ${had ? `<div style="text-align:center;font-size:13.5px;color:var(--wax)">${L("每個 Waypost 你只能貼一張，新的會蓋掉舊的", "One sticker per Waypost: a new one replaces yours")}</div>` : ""}
+    <div class="grid" style="padding:0;overflow:visible">${list.map(x => `<button class="cell" data-id="${x.id}" data-t="${x.t}">${stk(x.id, x.t, 70)}<span class="n">${sName(x.id)}</span><span>${tierTag(x.t)} <b style="font:500 12px var(--serif)">×${x.n}</b></span></button>`).join("")}</div>
+  </div>`;
+  app.appendChild(sc);
+  sc.onclick = e => { if (e.target === sc) sc.remove(); };
+  sc.querySelectorAll("[data-id]").forEach(b => b.onclick = () => go("board", { draft: { id: b.dataset.id, t: b.dataset.t, x: 50, y: 48, r: -5 } }));
+}
+function who(b) {
+  const p = b.p === ME.n ? { zh: "你", en: "You", friend: false } : PEOPLE.find(x => x.n === b.p);
+  const sc = document.createElement("div"); sc.className = "scrim";
+  sc.innerHTML = `<div class="sheet"><div class="grab"></div>
+    <div class="hero">${stk(b.id, b.t, 130)}</div>
+    <div style="text-align:center"><b style="font:500 17px var(--serif)">${sName(b.id)}</b> ${tierTag(b.t)}</div>
+    <div class="who"><img src="${P(b.p)}" alt=""><div><b>${L(p.zh, p.en)}</b><span style="font-size:13px;color:var(--blue)">${L("貼在這裡 · 3 天前", "Stuck here · 3 days ago")}</span></div></div>
+    ${p.friend ? `<button class="btn ghost" data-a="fb">${L("看他的貼紙簿", "See their sticker book")}</button>` : ""}
+  </div>`;
+  app.appendChild(sc);
+  sc.onclick = e => { if (e.target === sc) sc.remove(); };
+  const fb = sc.querySelector("[data-a=fb]"); if (fb) fb.onclick = () => go("friend", { p: b.p });
+}
+
+// ---- A friend's book (read only) ----
+function friend() {
+  const p = PEOPLE.find(x => x.n === (st.p || 2));
+  app.innerHTML = `<div class="top"><span class="back">‹</span><h2>${L(`${p.zh} 的貼紙簿`, `${p.en}'s sticker book`)}</h2><span></span></div>
+    <div class="chips"><button class="on">${cityName("hk")}<small>5/6</small></button><button>${cityName("taipei")}<small>2/6</small></button><button>${cityName("macau")}<small>1/6</small></button></div>
+    <div class="page" id="pg" style="margin-bottom:18px"><div class="pnum">${cityName("hk")} · 1</div></div>`;
+  drawPage(app.querySelector("#pg"), friendBook, false);
+  app.querySelector(".back").onclick = () => go("board");
+}
+
+render();
+</script>
