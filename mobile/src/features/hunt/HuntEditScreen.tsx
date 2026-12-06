@@ -297,13 +297,14 @@ export default function HuntEditScreen() {
         <PickerRow label={o.guideLabel} icon={<Image source={keeperPortrait} style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: C.brass }} />}
           title={o.guide[draft.guide_mode ?? "near"]} sub={o.guideSub[draft.guide_mode ?? "near"]} onPress={() => setSheet("guide")} />
       </Field>
+      </View>
+      <Text style={{ fontFamily: sans, fontSize: 12, lineHeight: 18, color: C.muted }}>{o.guideNote}</Text>
+
       {PICKUP_RADIUS_EDIT && <Field label={o.pickupLabel}>
         <PickupCircle value={draft.pickup_radius_m} disabled={locked || status === "closed"} quests={quests} guide={guide} you={you}
           avatar={profile?.avatar as Record<string, unknown> | null | undefined} label={o.pickupLabel} metres={o.pickupMetres}
           onChange={(r) => edit({ pickup_radius_m: r })} />
       </Field>}
-      </View>
-      <Text style={{ fontFamily: sans, fontSize: 12, lineHeight: 18, color: C.muted }}>{o.guideNote}</Text>
 
       <Toggle label={o.leaderboardLabel} on={draft.leaderboard_visible}
         onText={o.leaderboardOn} offText={o.leaderboardOff}

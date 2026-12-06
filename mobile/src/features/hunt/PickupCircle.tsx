@@ -9,11 +9,10 @@ import { haptics } from "../../components/haptics";
 import { LiveMap } from "../journey/live/LiveMap";
 import { mapHtml } from "../journey/live/mapHtml";
 import { portraitUri } from "../journey/journeyModel";
-import { assetUri, type LivePin } from "../journey/live/types";
+import { assetUri } from "../journey/live/types";
 import { MAP_PMTILES_URL } from "../../services/publicCapsule";
 import { PICKUP_RADIUS, radiusAt } from "../../services/privateHunt";
 import { hasSpot, huntArea, type QuestDraft } from "../../services/privateHuntOrganizer";
-import { questPinFace } from "../quests/questArt";
 import { C, radii, serif } from "../../theme";
 
 const TAIPEI = { lat: 25.033263, lng: 121.564887 };
@@ -35,14 +34,11 @@ export function PickupCircle({ value, disabled, quests, guide, you, avatar, labe
   const centre = useMemo(() => pickupCentre(quests, guide, you), [quests, guide?.lat, guide?.lng, you?.lat, you?.lng]);
   // Built once on the hunt's centre, at the normal 100 m pickup zoom (rebuilding the page would reload the tiles).
   const html = useMemo(() => mapHtml({ pmtiles: MAP_PMTILES_URL, follow: false, center: centre }), []);
-  const pins = useMemo<LivePin[]>(() => quests.filter(hasSpot).map((q) => ({
-    id: q.id ?? `new-${q.ordinal}`, lat: q.location_lat!, lng: q.location_lng!, kind: "quest", vessel: "",
-    quest: q.quest_type, ...questPinFace(q.quest_type, "brass", false, null),
-  })), [quests]);
   const state = useMemo(() => ({
-    you: centre, heading: null, reach: value, pins, youLabel: null,
+    // Only the figure and its circle: full-size quest pins would cover both at this zoom.
+    you: centre, heading: null, reach: value, pins: [], youLabel: null,
     portrait: portraitUri(avatar), figure: assetUri(figureFor(avatar)),
-  }), [centre, value, pins, avatar]);
+  }), [centre, value, avatar]);
 
   return <View style={{ gap: 6 }}>
     {/* The preview only shows; taps never reach it, so it can't be mistaken for the quest map. */}
