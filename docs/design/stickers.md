@@ -15,7 +15,7 @@ The idea comes from kepigame's シールあつめ (play earns coins, coins buy p
 1. **Stickers (New).** Each city has a series of about six stickers: things the city is known for, each with a face, drawn by Codex in our style (Taipei test in #278: bubble tea, pineapple cake, Pingxi sky lantern).
 2. **Rarity: our game's colours, with sticker effects.** Grey, blue, yellow and orange, as for elites and loot boxes (Roy, 2026-12-06). The colour shows on the sticker's box (in the Shop odds, the opening, the tray and My stickers). Each tier also has its own effect, drawn in code, with no glow:
    - Grey: the plain white die-cut edge.
-   - Blue: glitter. From blue up, every sticker always has glitter: sparkling specks all over the picture, plus a shine that sweeps across.
+   - Blue: glitter, a bright shine stripe that sweeps across the sticker from left to right, over and over. Blue, yellow and orange all have it.
    - Yellow: glitter plus a rainbow edge, as in Roy's reference: a soft pastel holographic band just outside the white edge, its colours changing around the outline.
    - Orange: glitter plus a thicker rainbow edge, and the sticker is drawn 50% bigger than the other tiers wherever it appears. Its box stays the same size as every other box.
    Orange is new to the code: its box colour `#FCEBDD`/`#C27030` is a proposal. Proposed odds per sticker: grey 85%, blue 12%, yellow 2.7%, orange 0.3%.
