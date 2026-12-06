@@ -1,4 +1,4 @@
-// Run with the GC1 migration installed in the existing local Time Capsule stack.
+// Run with both group capsule migrations installed in the existing local Time Capsule stack.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHmac, randomUUID } from 'node:crypto'
@@ -198,6 +198,9 @@ try {
     ...regularArgs, p_recipient: writer.id, p_message: 'same voice', p_voice: voice, p_voice_ms: 1000,
   }, 'voice already attached')
 
+  assert.equal((await room(writer, one.id)).may_seal, false)
+  assert.equal((await room(owner, one.id)).may_seal, true)
+  await rejected(writer, 'seal_group_capsule', byId(one.id), 'seal_forbidden')
   const sealed = await call(owner, 'seal_group_capsule', byId(one.id))
   assert.equal(sealed.status, 'sealed')
   assert.equal((await call(owner, 'seal_group_capsule', byId(one.id))).sealed_at, sealed.sealed_at)
@@ -234,7 +237,14 @@ try {
   const manyVoice = await uploadVoice(writer)
   await write(writer, many.id, 'First reader', { p_voice_path: manyVoice, p_voice_ms: 1000 })
   await write(owner, many.id, 'Second reader')
-  const seals = await Promise.all([call(writer, 'seal_group_capsule', byId(many.id)), call(owner, 'seal_group_capsule', byId(many.id))])
+  assert.equal((await room(writer, many.id)).may_seal, false)
+  assert.equal((await room(owner, many.id)).may_seal, true)
+  await rejected(writer, 'seal_group_capsule', byId(many.id), 'seal_forbidden')
+  await rejected(stranger, 'seal_group_capsule', byId(many.id), 'seal_forbidden')
+  await rejected(stranger, 'seal_group_capsule', byId(randomUUID()), 'seal_forbidden')
+  await rejected(stranger, 'group_capsule_room', byId(many.id), 'group_not_found')
+  assert.equal(copies(), 1)
+  const seals = await Promise.all([call(owner, 'seal_group_capsule', byId(many.id)), call(owner, 'seal_group_capsule', byId(many.id))])
   assert.equal(seals[0].sealed_at, seals[1].sealed_at)
   assert.equal(copies(), 0)
   assert(hasCard((await lists(writer)).inbox, many.id))

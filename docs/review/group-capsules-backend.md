@@ -1,6 +1,6 @@
 # Group capsules backend (GC1)
 
-The screen plan and demo are in [#269](https://github.com/royai202600-cyber/time-capsule/pull/269). [#273](https://github.com/royai202600-cyber/time-capsule/pull/273) shipped the screens with the switch off. Hosted Supabase applied `20261205145102_group_capsules.sql` after the CLI dry run listed it alone. The owner activation uses regenerated hosted types and enables `GROUP_CAPSULES_BACKEND`.
+The screen plan and demo are in [#269](https://github.com/royai202600-cyber/time-capsule/pull/269). [#273](https://github.com/royai202600-cyber/time-capsule/pull/273) shipped the screens with the switch off. Hosted Supabase applied `20261205145102_group_capsules.sql` after the CLI dry run listed it alone. The owner activation uses regenerated hosted types and enables `GROUP_CAPSULES_BACKEND`. [#274](https://github.com/royai202600-cyber/time-capsule/pull/274) updates the screens for organizer-only sealing. Migration `20261206024636_group_capsule_organizer_sealing.sql` enforces that rule in both group modes.
 
 ## RPC contract
 
@@ -9,7 +9,7 @@ All calls require a signed-in user. A null or omitted `p_recipient_id` means eve
 | RPC | Inputs and result |
 |---|---|
 | `create_group_capsule` | `p_name`, `p_vessel`, `p_open_at`, `p_writing_deadline`, optional `p_recipient_id`, `p_invited` (friend IDs), and optional page fields. Returns `{ id, invite_code }`. |
-| `group_capsule_room` | `p_id`. Returns the card plus `invite_code` and `may_seal`. |
+| `group_capsule_room` | `p_id`. Returns the card plus `invite_code` and `may_seal`. Only the organizer may seal while writing is open. |
 | `group_capsule_invite_preview` | `p_code`. Returns `name`, `organizer`, `recipient`, `writer_count`, `writing_deadline`, `open_at`, and `still_writing`. |
 | `join_group_capsule` | `p_code`. Returns `{ id }`. Link joining leaves friendships as they were. |
 | `invite_group_capsule_friends` | `p_id`, `p_invited`. Returns `{ id }`. |
@@ -18,7 +18,7 @@ All calls require a signed-in user. A null or omitted `p_recipient_id` means eve
 | `leave_group_capsule` | `p_id`. Deletes my page and releases my roster slot. Returns `{ id }`. |
 | `remove_group_capsule_writer` | `p_id`, `p_writer_id`. The organizer deletes the page and releases the slot. Only the organizer can re-invite that writer. Returns `{ id }`. |
 | `cancel_group_capsule` | `p_id`. The organizer cancels, deletes all pages and releases the vessel hold. Returns `{ id, status }`. |
-| `seal_group_capsule` | `p_id`. Returns the id, status and sealed timestamp. Retries return the original timestamp. In n→n, a joined writer may seal once at least one page has been written. |
+| `seal_group_capsule` | `p_id`. Returns the id, status and sealed timestamp. Retries return the original timestamp. Only the organizer can seal either group mode. Other callers receive `seal_forbidden`. At least one page is required. |
 | `list_group_capsules` | Returns `{ writing, inbox, sent }`. Pending invitees see writing cards. The RPC returns sealed Sent cards to the roster. Home shows those cards only to contributors. In n→n, contributors also see their card in Inbox. |
 | `open_group_capsule` | `p_id`. Returns `{ id, opened_at, opened_by, pages }`. Each page includes `writer_id` and `writer`. In n→n, `opened_by` contains profiles and timestamps for writers who have opened it. |
 
@@ -37,5 +37,6 @@ Authorized room, invite and Home calls settle overdue rooms under a row lock, as
 ## Checks
 
 - Hosted transaction ran the migration and `supabase/tests/group-capsules-rollback.sql`, then rolled back and verified the group tables and RPCs were absent.
+- The organizer-only follow-up passed `supabase/tests/group-capsule-organizer-sealing-rollback.sql` in a hosted rollback. It covers both writer roles, a stranger, the organizer, and automatic deadline sealing and cancellation.
 - `node supabase/tests/group-capsules-api.mjs` uses disposable GoTrue sessions through local PostgREST. It covers both group modes, privacy and Home, deadlines, voice access, concurrent attempts, and 1→1 letter, prediction and Trail behavior. The existing local Storage container uses HMAC, so requests to it use the same GoTrue claims signed with the local Storage key.
 - `supabase gen types --schema public` generated the 13 RPC entries copied into the tracked public types. The owner activation replaced the tracked file with the regenerated hosted public types.
