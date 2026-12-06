@@ -3,11 +3,11 @@ import { Pressable, Text, View } from "react-native";
 import { haptics } from "../../components/haptics";
 import { C, radii, sans, serif, shadows, spacing } from "../../theme";
 
-export function RoundButton({ children, label, onPress, dot }: { children: React.ReactNode; label: string; onPress: () => void; dot?: boolean }) {
+export function RoundButton({ children, label, onPress, dot, dotLeft }: { children: React.ReactNode; label: string; onPress: () => void; dot?: boolean; dotLeft?: boolean }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { void haptics.tap(); onPress(); }}
     style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: "rgba(246,248,251,.94)", alignItems: "center", justifyContent: "center", ...shadows.card }}>
     {children}
-    {dot && <View style={{ position: "absolute", top: 4, right: 4, width: 11, height: 11, borderRadius: 6, backgroundColor: C.wax, borderWidth: 2, borderColor: C.white }} />}
+    {dot && <View testID="dock-action-dot" pointerEvents="none" style={{ position: "absolute", top: 4, ...(dotLeft ? { left: 4 } : { right: 4 }), width: 11, height: 11, borderRadius: 6, backgroundColor: C.wax, borderWidth: 2, borderColor: C.white }} />}
   </Pressable>;
 }
 

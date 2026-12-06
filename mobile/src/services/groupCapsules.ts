@@ -56,12 +56,33 @@ const toError = (text: string) => new GroupError(Object.entries(BACKEND_CODES).f
 export const everyone = (g: GroupCapsule) => g.recipient === null;
 export const writerOf = (g: GroupCapsule, me: string) => g.writers.find((w) => w.id === me);
 export const wroteCount = (g: GroupCapsule) => g.writers.filter((w) => w.wrote).length;
-/** The organizer seals n→1; anyone who joined may seal n→n. The backend room says so itself. */
-export const canSeal = (g: GroupCapsule, me: string) => g.may_seal ?? (g.status === "writing" && (g.organizer === me || (everyone(g) && !!writerOf(g, me))));
+/** Only the organizer seals, so nobody seals it by mistake before everyone has written. */
+export const canSeal = (g: GroupCapsule, me: string) => g.status === "writing" && g.organizer === me && g.may_seal !== false;
+/** A red dot: my page isn't written yet, or (organizer) everyone has written and it's ready to seal. */
+export const needsMe = (g: GroupCapsule, me: string) => {
+  if (g.status !== "writing") return false;
+  const mine = writerOf(g, me);
+  return (!!mine && !mine.wrote) || (g.organizer === me && g.writers.length > 0 && g.writers.every(w => w.wrote));
+};
 /** n→1: the recipient. n→n: everyone who wrote a page. */
 export const inInbox = (g: GroupCapsule, me: string) => g.status === "sealed" && (g.recipient?.id === me || (everyone(g) && !!writerOf(g, me)?.wrote));
 /** While writing, everyone invited. Once sealed, only those who wrote a page: the others sent nothing. */
 export const inSent = (g: GroupCapsule, me: string) => g.status === "writing" ? !!writerOf(g, me) : g.status === "sealed" && !!writerOf(g, me)?.wrote;
+/** Sent starts with the writing queue. Both tabs interleave all sealed cards by actual seal time. */
+export function homeCapsules<One extends { id: string; sealed_at: string | null }>(
+  rows: One[], groups: GroupCapsule[], side: "inbox" | "sent", me: string,
+): { key: string; one?: One; group?: GroupCapsule }[] {
+  const visible = groups.filter(g => side === "inbox" ? inInbox(g, me) : inSent(g, me));
+  const writing = visible.filter(g => g.status === "writing")
+    .sort((a, b) => Number(needsMe(b, me)) - Number(needsMe(a, me)) || Date.parse(a.writes_until) - Date.parse(b.writes_until));
+  const sealed = [
+    ...rows.map(one => ({ key: one.id, one, at: one.sealed_at })),
+    ...visible.filter(g => g.status === "sealed").map(group => ({ key: group.id, group, at: group.sealed_at })),
+  ];
+  const sealTime = (at: string | null) => at === null ? -Infinity : Date.parse(at);
+  sealed.sort((a, b) => sealTime(b.at) - sealTime(a.at) || a.key.localeCompare(b.key));
+  return [...writing.map(group => ({ key: group.id, group })), ...sealed];
+}
 /** The same states as a 1→1 card, plus writing. */
 export function groupState(g: GroupCapsule, side: "inbox" | "sent", now = Date.now()) {
   if (g.status === "writing") return "writing" as const;

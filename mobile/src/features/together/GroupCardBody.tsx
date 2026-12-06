@@ -18,13 +18,9 @@ export function GroupCardBody({ g: cap, side, me, writing, vessel, headline, lab
   const g = useTogetherText();
   const name = (n: string) => pickName(n, language);
   const others = cap.writers.filter(w => w.id !== me);
-  const mine = cap.writers.find(w => w.id === me);
-  const left = cap.writers.filter(w => !w.wrote).length;
   // Inbox: from the writers. Sent: to one friend, or to everyone who writes.
   const people = side === "inbox" ? others : cap.recipient ? [cap.recipient] : cap.writers;
   const who = side === "inbox" ? g.andMore(name(others[0]?.name ?? ""), others.length - 1) : cap.recipient ? name(cap.recipient.name) : g.all;
-  // While writing: a label, the brass flip countdown (as on the capsule page) to when writing closes, and who's left.
-  const status = !left ? g.allDone : !mine ? g.leftOthers(left) : mine.wrote ? g.leftDone(left) : g.leftWithMe(left);
   return <>
     <View style={{ height: 26, flexDirection: "row", gap: 8, alignItems: "center", maxWidth: "100%" }}>
       <View style={{ borderRadius: 999, borderWidth: 1, borderColor: C.plum, paddingHorizontal: 8, paddingVertical: 1 }}><Text style={{ color: C.plum, fontFamily: sans, fontSize: 11, fontWeight: "700" }}>{g.drafting}</Text></View>
@@ -35,7 +31,7 @@ export function GroupCardBody({ g: cap, side, me, writing, vessel, headline, lab
       {writing ? <>
         <Text style={{ color: C.ink, fontFamily: serif, fontSize: 14 }}>{g.closesIn}</Text>
         <Countdown until={cap.writes_until} small />
-        <Text numberOfLines={1} style={{ color: C.ink, fontFamily: sans, fontSize: 13, marginTop: 6 }}>{status.split(/(\d+)/).map((p, n) => /^\d/.test(p) ? <Text key={n} style={{ color: C.blue, fontWeight: "700" }}>{p}</Text> : p)}</Text>
+        <WhoIsLeft cap={cap} me={me} size={13} />
       </> : headline}
     </View>
     <View style={{ width: "100%", borderTopWidth: 1, borderColor: C.line, paddingTop: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
@@ -47,4 +43,13 @@ export function GroupCardBody({ g: cap, side, me, writing, vessel, headline, lab
       {!writing && <Text style={{ color: C.muted, fontSize: 10, flexShrink: 0 }}>{formatDate(cap.sealed_at, language)}</Text>}
     </View>
   </>;
+}
+
+/** Who still has to write: black text with the number in blue. Shared by the card and the room. */
+export function WhoIsLeft({ cap, me, size }: { cap: GroupCapsule; me: string; size: number }) {
+  const g = useTogetherText();
+  const mine = cap.writers.find(w => w.id === me);
+  const left = cap.writers.filter(w => !w.wrote).length;
+  const status = !left ? g.allDone : !mine ? g.leftOthers(left) : mine.wrote ? g.leftDone(left) : g.leftWithMe(left);
+  return <Text numberOfLines={1} style={{ color: C.ink, fontFamily: sans, fontSize: size, marginTop: 6, textAlign: "center" }}>{status.split(/(\d+)/).map((p, n) => /^\d/.test(p) ? <Text key={n} style={{ color: C.blue, fontWeight: "700" }}>{p}</Text> : p)}</Text>;
 }

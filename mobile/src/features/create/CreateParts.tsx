@@ -74,10 +74,10 @@ export function ToolIcon({ kind, color = C.blue, size = 22 }: { kind: ToolKind; 
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Month grid for a custom opening day. Today and earlier are disabled; value is YYYY-MM-DD. */
-export function MonthCalendar({ value, onChange, language }: { value: string; onChange: (v: string) => void; language: 'zh' | 'en' }) {
+export function MonthCalendar({ value, onChange, language, allowToday = false }: { value: string; onChange: (v: string) => void; language: 'zh' | 'en'; allowToday?: boolean }) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const picked = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00`) : null;
-  const start = picked && picked > today ? picked : new Date(today.getFullYear(), today.getMonth() + 1, 1);
+  const start = picked && picked >= today ? picked : allowToday ? today : new Date(today.getFullYear(), today.getMonth() + 1, 1);
   const [month, setMonth] = React.useState(new Date(start.getFullYear(), start.getMonth(), 1));
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const canPrev = month > new Date(today.getFullYear(), today.getMonth(), 1);
@@ -98,7 +98,7 @@ export function MonthCalendar({ value, onChange, language }: { value: string; on
       {weekdays.map((w, i) => <Text key={`w${i}`} style={{ width: `${100 / 7}%`, textAlign: 'center', fontFamily: sans, fontSize: 11, color: C.muted, paddingVertical: 4 }}>{w}</Text>)}
       {cells.map((d, i) => {
         if (!d) return <View key={`e${i}`} style={{ width: `${100 / 7}%` }} />;
-        const past = d <= today, on = value === dayKey(d);
+        const past = allowToday ? d < today : d <= today, on = value === dayKey(d);
         return <View key={dayKey(d)} style={{ width: `${100 / 7}%`, alignItems: 'center', paddingVertical: 2 }}>
           <Pressable accessibilityRole="button" accessibilityState={{ selected: on, disabled: past }} disabled={past} onPress={() => onChange(dayKey(d))}
             style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.wax : 'transparent' }}>
@@ -136,3 +136,25 @@ const CATEGORY: Record<string, VesselCategory> = {
 };
 /** Unlisted vessels fall back to Classic; any brand collaboration is Brand. */
 export const vesselCategory = (v: { id: string; brand?: string | null }): VesselCategory => v.brand ? 'brand' : CATEGORY[v.id] ?? 'classic';
+
+/** Hour and minute for a chosen day: minus and plus around each number, minutes in steps of 5. */
+export function TimeStepper({ value, onChange, label, hour, minute }: { value: Date; onChange: (d: Date) => void; label: string; hour: string; minute: string }) {
+  const step = (unit: 'h' | 'm', n: number) => {
+    const d = new Date(value);
+    if (unit === 'h') d.setHours(d.getHours() + n);
+    else d.setMinutes(d.getMinutes() + n * 5);
+    onChange(d);
+  };
+  const box = (unit: 'h' | 'm', text: string) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+    {([-1, 1] as const).map(n => <React.Fragment key={n}>
+      {n === 1 && <Text style={{ fontFamily: serif, fontSize: 24, color: C.ink, minWidth: 34, textAlign: 'center' }}>{text}</Text>}
+      <Pressable accessibilityRole="button" accessibilityLabel={`${unit === 'h' ? hour : minute} ${n < 0 ? '−' : '+'}`} onPress={() => step(unit, n)}
+        style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 18, color: C.blue }}>{n < 0 ? '−' : '+'}</Text></Pressable>
+    </React.Fragment>)}
+  </View>;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14 }}>
+    <Text style={{ fontFamily: sans, fontSize: 14, color: C.ink }}>{label}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>{box('h', pad(value.getHours()))}<Text style={{ fontFamily: serif, fontSize: 24, color: C.ink }}>:</Text>{box('m', pad(value.getMinutes()))}</View>
+  </View>;
+}

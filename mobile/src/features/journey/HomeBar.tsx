@@ -45,8 +45,8 @@ export function BallsChip({ balls, label }: { balls: number; label: string }) {
 }
 
 /** Passport and Quests on the left; time capsules (with how many are ready) and Cabinet on the right. */
-export function HomeDock({ passportLabel, questLabel, cabinetLabel, questDot, ready, onPassport, onQuest }: {
-  passportLabel: string; questLabel?: string; cabinetLabel: string; questDot?: boolean; ready: number;
+export function HomeDock({ passportLabel, questLabel, cabinetLabel, questDot, ready, capsuleDot, onPassport, onQuest }: {
+  passportLabel: string; questLabel?: string; cabinetLabel: string; questDot?: boolean; ready: number; capsuleDot?: boolean;
   onPassport: () => void; onQuest?: () => void;
 }) {
   const x = useExplorerText();
@@ -57,7 +57,7 @@ export function HomeDock({ passportLabel, questLabel, cabinetLabel, questDot, re
     </View>
     <View pointerEvents="box-none" style={{ flexDirection: "row", gap: spacing.sm }}>
       <View>
-        <RoundButton label={ready ? x.capsulesReady(ready) : x.capsules} onPress={() => router.push("/capsules")}><CapsulesIcon size={32} /></RoundButton>
+        <RoundButton label={ready ? x.capsulesReady(ready) : x.capsules} dot={capsuleDot} dotLeft={ready > 0} onPress={() => router.push(capsuleDot && !ready ? { pathname: "/capsules", params: { tab: "sent" } } : "/capsules")}><CapsulesIcon size={32} /></RoundButton>
         {ready > 0 && <View pointerEvents="none" style={{ position: "absolute", top: -3, right: -3, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: C.wax, borderWidth: 2, borderColor: C.white, alignItems: "center", justifyContent: "center" }}>
           <Text style={{ fontFamily: sans, fontSize: 11, lineHeight: 14, color: C.white }}>{ready > 9 ? "9+" : ready}</Text>
         </View>}
