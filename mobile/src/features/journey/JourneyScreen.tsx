@@ -20,7 +20,7 @@ import type { PassportHunt } from "../../services/game";
 import { dodgeFights, game, GAME_ACTION_RADIUS_M, GAME_ENABLED, type CityLandmark, type CorruptedCapsule, type DevLetter, type GameState, type Nearby, type Waypost } from "../../services/game";
 import { useCapsules, usePlaces } from "../../services/hooks";
 import { clockText } from "../../services/huntClock";
-import { atGuide, guideSpot, guideStage, inOrder, onPrivateHuntChange, placed, playsAtPin, PrivateHuntError, sharedQuest, privateHunt as privateHunts, type LeaderRow, type PrivateHunt, type Quest } from "../../services/privateHunt";
+import { atGuide, guideSpot, guideStage, inOrder, onPrivateHuntChange, pickupRadius, placed, playsAtPin, PrivateHuntError, sharedQuest, privateHunt as privateHunts, type LeaderRow, type PrivateHunt, type Quest } from "../../services/privateHunt";
 import { organizer, ORGANIZER_TOOLS_BACKEND } from "../../services/privateHuntOrganizer";
 import { MAP_PMTILES_URL, PUBLIC_CAPSULE_ENABLED, PUBLIC_CAPSULE_PICKUP_RADIUS_M, PUBLIC_CAPSULE_RECIPIENT, publicCapsule, PublicCapsuleError, type PublicCapsule } from "../../services/publicCapsule";
 import { supabase } from "../../services/supabase";
@@ -309,7 +309,9 @@ export default function JourneyScreen() {
 
   const metersTo = (lat: number, lng: number) => you ? distanceMeters(you.lat, you.lng, lat, lng) : Infinity;
   const activeHunt = openCityHunt(huntList);
-  const { questPins, guidePins, guides } = usePrivateQuestPins(privateList, you, h);
+  const { questPins, guidePins, guides, reach: huntReach } = usePrivateQuestPins(privateList, you, h);
+  // The pickup circle: the normal map's, or a private hunt's own while you play inside it.
+  const reach = huntReach ?? PUBLIC_CAPSULE_PICKUP_RADIUS_M;
   const gamePins = useGamePins(nearby, throwing, you);
   const { pinQuestPins, findPinQuest, nextStop, refresh: refreshPinQuests, routeQuests, cityQuests } = usePinQuests(capsules, activeHunt, you);
   const { keeperMeters, questDot, huntPins } = useCityHuntPins(activeHunt, cityQuests, you);
@@ -367,14 +369,14 @@ export default function JourneyScreen() {
     // Today's Hunt: only its three pins, and your figure at the hunt instead of where you are; no pickup circle.
     you: huntMap.you, heading: null, reach: 0, portrait: portraitUri(profile?.avatar), figure: assetUri(figureFor(profile?.avatar)), youLabel: null, pins: [...huntMap.pins, ...landmarkSeals], monuments,
   } : {
-    you, heading, reach: PUBLIC_CAPSULE_PICKUP_RADIUS_M,
+    you, heading, reach,
     portrait: portraitUri(profile?.avatar),
     figure: assetUri(figureFor(profile?.avatar)),
     youLabel: youLabel && !throwing ? h.thisIsYou : null,
     // While throwing, the capsule is alone on the plain map.
     pins: throwing ? [] : mapPins,
     monuments,
-  }, [you?.lat, you?.lng, heading, profile?.avatar, allPins, filter, !!throwing, youLabel, h, huntMap, monuments, mapPins, landmarkSeals]);
+  }, [you?.lat, you?.lng, heading, reach, profile?.avatar, allPins, filter, !!throwing, youLabel, h, huntMap, monuments, mapPins, landmarkSeals]);
   const counts = useMemo(() => filterCounts(allPins), [allPins]);
   const pickFilter = (f: MapFilter) => {
     setFilter(f); setFilterOpen(false);
@@ -637,7 +639,7 @@ export default function JourneyScreen() {
         // Another city is for looking only: nothing on the map answers a tap while exploring.
         onTap={(lat, lng) => { if (exploring) return; if (filterOpen) setFilterOpen(false); else if (keeperOpen) setKeeperOpen(false); else if (guideOpen) setGuideOpen(null); else if (gameCard) setGameCard(null); else if (selectedId) setSelectedId(null);
           // Inside the pickup circle your figure walks there (only the picture moves); outside, only someone allowed to walk the map can jump.
-          else if (you && distanceMeters(you.lat, you.lng, lat, lng) <= PUBLIC_CAPSULE_PICKUP_RADIUS_M) { setWalkTo(null); map.current?.walk(lat, lng); }
+          else if (you && distanceMeters(you.lat, you.lng, lat, lng) <= reach) { setWalkTo(null); map.current?.walk(lat, lng); }
           else if (__DEV__ || location.walk) setWalkTo({ lat, lng }); }} />
       : <LocationGate status={status} onAllow={() => void location.request()} onSettings={() => void location.openSettings()}
           explore={CITY_EXPLORER ? { title: x.backToHunt, onPress: toHunt } : undefined} />}
@@ -730,6 +732,7 @@ export default function JourneyScreen() {
     <JoinPrivateSheet visible={joinOpen} initialCode={linkCode} found={joinFound} busy={busy} error={joinError}
       onClose={() => setJoinOpen(false)} onFind={findCode} onJoin={joinPrivate} />
     {pinQuest && <QuestPlay quest={pinQuest.quest} zh={language === "zh"} meters={metersTo(pinQuest.quest.location_lat, pinQuest.quest.location_lng)}
+      reach={pinQuest.kind === "private" ? pickupRadius(pinQuest.hunt) : GAME_ACTION_RADIUS_M}
       onAttempt={(answer?: QuestAnswer) => {
         if (!fix) return Promise.reject(Object.assign(new Error("too_far"), { code: "too_far" }));
         const payload = { quest_id: pinQuest.quest.quest_id, lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy ?? null, answer };

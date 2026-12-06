@@ -40,6 +40,8 @@ export type PrivateHunt = {
    * beside whoever is inside the hunt area. The run starts when you talk to the guide, who also gives the reward.
    */
   guide_mode?: GuideMode; guide_lat?: number | null; guide_lng?: number | null;
+  /** How close a player must be to act on this hunt's quest pins and fixed guide; older servers send none (100 m). */
+  pickup_radius_m?: number | null;
   /** When I talked to the guide; null until then. */
   started_at?: string | null;
   /** When the guide gave me the stamp. Finishing every quest alone doesn't. */
@@ -132,7 +134,7 @@ export const collectAnywhere = (h: PrivateHunt, now = Date.now()) => !playable(h
  */
 export function atGuide(h: PrivateHunt, at: Coords | null) {
   if (!at) return false;
-  if (h.guide_mode === "fixed" && h.guide_lat != null && h.guide_lng != null) return near(at, { lat: h.guide_lat, lng: h.guide_lng });
+  if (h.guide_mode === "fixed" && h.guide_lat != null && h.guide_lng != null) return near(at, { lat: h.guide_lat, lng: h.guide_lng }, pickupRadius(h));
   return distanceMeters(at.lat, at.lng, h.area.lat, h.area.lng) <= h.area.radius_m;
 }
 /** A guide who appears near you stands this far away, so he never hides under your figure. */
@@ -175,8 +177,20 @@ const signedIn = async () => {
   if (!present && !__DEV__) throw new PrivateHuntError("not_allowed");
   return present;
 };
-const near = (at: Coords | null, w: { lat: number; lng: number }) =>
-  !!at && distanceMeters(at.lat, at.lng, w.lat, w.lng) <= GAME_ACTION_RADIUS_M;
+/** The organizer's pickup circle: 20–100 m in steps of 5, 100 m (the normal map's) unless set smaller. */
+export const PICKUP_RADIUS = { min: 20, max: GAME_ACTION_RADIUS_M, step: 5 } as const;
+export const pickupRadius = (h: Pick<PrivateHunt, "pickup_radius_m">) => {
+  const r = h.pickup_radius_m;
+  return r && r >= PICKUP_RADIUS.min && r <= PICKUP_RADIUS.max ? r : GAME_ACTION_RADIUS_M;
+};
+/** Snaps a slider position (0–1) to the nearest allowed pickup radius. */
+export const radiusAt = (share: number) => {
+  const { min, max, step } = PICKUP_RADIUS;
+  const raw = min + Math.max(0, Math.min(1, share)) * (max - min);
+  return Math.round(raw / step) * step;
+};
+const near = (at: Coords | null, w: { lat: number; lng: number }, reach = GAME_ACTION_RADIUS_M) =>
+  !!at && distanceMeters(at.lat, at.lng, w.lat, w.lng) <= reach;
 
 // ---------- demo (device-only) ----------
 // One made-up hunt around the signed-out development player for walking through the screens.
@@ -344,7 +358,7 @@ export const privateHunt = {
     // Out of time, the same answer the server gives: the run is over.
     if (runClock(h).state === "up") throw new PrivateHuntError("time_up");
     if (locked(h, w)) throw new PrivateHuntError("locked");
-    if (!near(at, { lat: w.location_lat, lng: w.location_lng })) throw new PrivateHuntError("too_far");
+    if (!near(at, { lat: w.location_lat, lng: w.location_lng }, pickupRadius(h))) throw new PrivateHuntError("too_far");
     if (waitLeft(w)) throw new PrivateHuntError("no_tries");
     if (w.arrive_check === "gps_qr" && questToken(qr ?? "") !== DEMO_QR) throw new PrivateHuntError("wrong_qr");
     if (w.quest_type === "puzzle" && !sameAnswer(answer ?? "", DEMO_ANSWER)) {

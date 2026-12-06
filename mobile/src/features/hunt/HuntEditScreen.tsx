@@ -17,7 +17,7 @@ import { Sheet, SheetOption, PickerRow, Glyph, ToolIcon, MonthCalendar } from ".
 import { clockText } from "../../services/huntClock";
 import { PrivateHuntError } from "../../services/privateHunt";
 import {
-  LIMITS, MAX_CO_ADMINS, ORGANIZER_TOOLS, ORGANIZER_TOOLS_BACKEND, appLink, blankQuest, canPublish, hasSpot, huntArea, huntProblems, nextOrdinal, organizer, shareLink,
+  LIMITS, MAX_CO_ADMINS, ORGANIZER_TOOLS, ORGANIZER_TOOLS_BACKEND, PICKUP_RADIUS_EDIT, appLink, blankQuest, canPublish, hasSpot, huntArea, huntProblems, nextOrdinal, organizer, shareLink,
   type CoAdmin, type EditorQuestType, type HuntDraft, type HuntRole, type HuntStatus, type Review, type QuestDraft,
 } from "../../services/privateHuntOrganizer";
 import { friendships } from "../../services/data";
@@ -33,6 +33,7 @@ import { useOrganizerText, type OrganizerText } from "./organizerStrings";
 import { QuestQrCard } from "./QuestQrCard";
 import { QuestEditor } from "./QuestEditor";
 import { QuestMap } from "./QuestMap";
+import { PickupCircle } from "./PickupCircle";
 import { useForegroundLocation } from "../journey/location";
 import { reversePlace } from "../../services/places";
 import { C, radii, sans, serif, shadows, spacing } from "../../theme";
@@ -46,7 +47,7 @@ export default function HuntEditScreen() {
   const h = useHuntText();
   const q = useQuestText();
   const { language } = useLanguage();
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const userId = session?.user.id ?? "";
   const { id } = useLocalSearchParams<{ id: string }>();
 
@@ -298,6 +299,12 @@ export default function HuntEditScreen() {
       </Field>
       </View>
       <Text style={{ fontFamily: sans, fontSize: 12, lineHeight: 18, color: C.muted }}>{o.guideNote}</Text>
+
+      {PICKUP_RADIUS_EDIT && <Field label={o.pickupLabel}>
+        <PickupCircle value={draft.pickup_radius_m} disabled={locked || status === "closed"} quests={quests} guide={guide} you={you}
+          avatar={profile?.avatar as Record<string, unknown> | null | undefined} label={o.pickupLabel} metres={o.pickupMetres}
+          onChange={(r) => edit({ pickup_radius_m: r })} />
+      </Field>}
 
       <Toggle label={o.leaderboardLabel} on={draft.leaderboard_visible}
         onText={o.leaderboardOn} offText={o.leaderboardOff}

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 // The helpers under test are pure; these two keep the module's native imports out of the test run.
 vi.mock("@react-native-async-storage/async-storage", () => ({ default: { getItem: vi.fn(), setItem: vi.fn() } }));
 vi.mock("./supabase", () => ({ supabase: { auth: { getSession: vi.fn() }, rpc: vi.fn() } }));
-import { atGuide, byRank, cleanCode, errorCode, collectAnywhere, doneCount, guideSpot, guideStage, huntOpen, inOrder, locked, sameAnswer, totalPoints, waitLeft, type LeaderRow, type PrivateHunt, type Quest, questQr, questToken, qrGroups } from "./privateHunt";
+import { atGuide, byRank, cleanCode, pickupRadius, radiusAt, errorCode, collectAnywhere, doneCount, guideSpot, guideStage, huntOpen, inOrder, locked, sameAnswer, totalPoints, waitLeft, type LeaderRow, type PrivateHunt, type Quest, questQr, questToken, qrGroups } from "./privateHunt";
 
 const wp = (id: string, ordinal: number, points: number, done?: string | null): Quest =>
   ({ id, ordinal, points, name: id, location_lat: 25, location_lng: 121, quest_type: "arrive", done_at: done ?? null });
@@ -145,5 +145,29 @@ describe("errorCode", () => {
     expect(errorCode('violates check constraint "hunts_area_radius_m_check"')).toBe("unknown");
     expect(errorCode("not allowed")).toBe("not_allowed");
     expect(errorCode("something else")).toBe("unknown");
+  });
+});
+
+describe("pickup circle", () => {
+  it("uses the organizer's radius, and the normal 100 m when it is missing or out of range", () => {
+    expect(pickupRadius({ pickup_radius_m: 30 })).toBe(30);
+    expect(pickupRadius({})).toBe(100);
+    expect(pickupRadius({ pickup_radius_m: null })).toBe(100);
+    expect(pickupRadius({ pickup_radius_m: 5 })).toBe(100);
+    expect(pickupRadius({ pickup_radius_m: 500 })).toBe(100);
+  });
+  it("snaps the slider to 20–100 m in steps of 5", () => {
+    expect(radiusAt(0)).toBe(20);
+    expect(radiusAt(1)).toBe(100);
+    expect(radiusAt(-1)).toBe(20);
+    expect(radiusAt(0.5)).toBe(60);
+    expect(radiusAt(0.13)).toBe(30);
+  });
+  it("checks a fixed guide against the hunt's circle", () => {
+    const h = { ...hunt("any", []), guide_mode: "fixed" as const, guide_lat: 25, guide_lng: 121, pickup_radius_m: 30 };
+    const at = (north: number) => ({ lat: 25 + north / 110_540, lng: 121, accuracy: 5 });
+    expect(atGuide(h, at(25))).toBe(true);
+    expect(atGuide(h, at(40))).toBe(false);
+    expect(atGuide({ ...h, pickup_radius_m: null }, at(90))).toBe(true);
   });
 });

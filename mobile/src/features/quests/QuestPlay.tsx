@@ -25,10 +25,12 @@ export type PinDungeon = {
   finish: (attemptId: string, won: boolean) => Promise<QuestResult>;
 };
 
-export function QuestPlay({ quest, zh, meters, onAttempt, onStarted, onClose, dungeon }: {
+export function QuestPlay({ quest, zh, meters, reach = GAME_ACTION_RADIUS_M, onAttempt, onStarted, onClose, dungeon }: {
   quest: Quest; zh: boolean;
   /** How far the player is from the pin; Infinity without a location. */
   meters: number;
+  /** How close counts as at the pin: a private hunt's own pickup circle, otherwise the normal map's. */
+  reach?: number;
   /** Throws an error with a `code` from the shared quest errors. */
   onAttempt: (answer?: QuestAnswer) => Promise<QuestResult>;
   /** A catch or Landmark has begun at the pin: the usual throw or fight finishes it. */
@@ -52,7 +54,7 @@ export function QuestPlay({ quest, zh, meters, onAttempt, onStarted, onClose, du
   const [triesLeft, setTriesLeft] = useState<number | null>(null);
   const shown = quest.price && triesLeft != null ? { ...quest, price: { ...quest.price, tries_left: triesLeft } } : quest;
   const away = quest.locked ? q.lockedNote : !Number.isFinite(meters) ? q.needLocation
-    : meters > GAME_ACTION_RADIUS_M ? q.goCloser(formatDistance(meters - GAME_ACTION_RADIUS_M, zh ? "zh" : "en")) : null;
+    : meters > reach ? q.goCloser(formatDistance(meters - reach, zh ? "zh" : "en")) : null;
 
   const attempt = async (answer?: QuestAnswer) => {
     if (busy) return null;

@@ -2,6 +2,8 @@ CE1 Macau correction (2026-11-20): PR #166 merged as `1ef5d61` after CI 44426566
 
 # Task board
 
+Private hunt pickup circle — screens in [#275](https://github.com/royai202600-cyber/time-capsule/pull/275) behind `PICKUP_RADIUS_BACKEND` (off in production, on in development). The organizer’s slider (20–100 m, default 100) and map preview are in Details. Journey, the private quest sheet and the shared quest card follow the hunt’s `pickup_radius_m` and fall back to 100 m. Codex’s held migration `20261206032838` is in draft [#276](https://github.com/royai202600-cyber/time-capsule/pull/276). Next: lock the circle with the route at the first start instead of the first join, then release after review.
+
 Prediction and alarm screens — #271 shortened the bilingual prediction hint and #270 removed the wake-up alarm, including Me and letter entries and the old routes. Both passed 375 px browser checks and CI. Native cleanup runs when `tc.alarms` exists. The release needs no migration.
 
 Group capsules (一起寫) — Done 2026-12-06. [Plan](design/group-capsules.md), [demo](design/demos/group-capsule.html). Roy approved the release. #268 shipped Trail. #273 passed production with the switch off. Reviewed #272 applied migration `20261205145102`, regenerated the hosted public types and enabled `GROUP_CAPSULES_BACKEND` in the owner activation. The [RPC contract](review/group-capsules-backend.md) covers the screens and the held-backend checks. Follow-up #274 and migration `20261206024636` make manual sealing organizer-only in both modes. Sent prioritizes writing that needs your action. Sealed group and 1→1 capsules share the newest-first order in Sent and Received.
