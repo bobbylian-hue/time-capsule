@@ -13,7 +13,12 @@ The idea comes from kepigame's シールあつめ (play earns coins, coins buy p
 ## The rules
 
 1. **Stickers (New).** Each city has a series of about six stickers: things the city is known for, each with a face, drawn by Codex in our style (Taipei test in #278: bubble tea, pineapple cake, Pingxi sky lantern).
-2. **Rarity: our game's colours.** Grey, blue, yellow and orange, as for elites and loot boxes (Roy, 2026-12-06). The colour shows on the sticker's box and border (in the Shop odds, the opening, the tray and the collection), not on the sticker itself. On a page, the Waypost board or in a capsule, blue, yellow and orange stickers get the elites' breathing glow behind them; grey has none. Orange is new to the code: its box colour `#FCEBDD`/`#C27030` and glow `#FF9E4A` are proposals. Proposed odds per sticker: grey 85%, blue 12%, yellow 2.7%, orange 0.3%.
+2. **Rarity: our game's colours, with sticker effects.** Grey, blue, yellow and orange, as for elites and loot boxes (Roy, 2026-12-06). The colour shows on the sticker's box and border (in the Shop odds, the opening, the tray and the collection). Each tier also has its own sticker effect, from Roy's reference, drawn in code:
+   - Grey: the plain white die-cut edge.
+   - Blue: glitter, a shine sweeping from left to right.
+   - Yellow: puffy, a thicker edge, a raised highlight and a deeper shadow.
+   - Orange: a thick rainbow edge, plus the glitter and sparkles (the reference's Jewel and Legend in one, because our system has one tier fewer).
+   Orange is new to the code: its box colour `#FCEBDD`/`#C27030` is a proposal. Proposed odds per sticker: grey 85%, blue 12%, yellow 2.7%, orange 0.3%.
 3. **Gold coins (金幣, New)**, a second currency next to wax balls (Roy, 2026-12-06).
    - Earned in play: Today's Hunt 40 (plus its wax balls), a Landmark win 60, a Corrupted Capsule restored 10 (plus its 3 copies), a Waypost spin 5 (plus its 10 wax balls). The amounts are proposals.
    - Spent only in the Shop (商店): sticker packs and sticker level ups. Coins never buy wax balls. Coins can't be bought with money for now.
