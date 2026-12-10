@@ -35,13 +35,13 @@ Art notes follow [STYLE.md](../../design/art/STYLE.md) section 3 (Stickers): one
 | Grey | 小籠包 Soup dumplings | thing | #278 | |
 | Grey | 鳳梨酥 Pineapple cake | thing | #278 | |
 | Grey | **滷肉飯 Braised pork rice** (`lu-rou-fan`) | new thing | A small bowl of rice topped with glossy braised minced pork and half a soy egg | |
-| Grey | **讚 zàn** (`zan`) | phrase | A soup dumpling with sparkly eyes, a brass thumbs-up icon floating beside it | 「讚！」= 很棒！/ "Great!", the word for a thumbs-up |
-| Grey | **多謝 to-siā** (`to-sia`) | phrase, Taiwanese | A small tea cup tipped forward in a bow, a curl of steam | 台語的「謝謝」/ "Thank you" in Taiwanese |
+| Grey | **讚 zàn** (`phrase-zan`) | phrase | A soup dumpling with sparkly eyes, a brass thumbs-up icon floating beside it | 「讚！」= 很棒！/ "Great!", the word for a thumbs-up |
+| Grey | **多謝 to-siā** (`phrase-to-sia`) | phrase, Taiwanese | A small tea cup tipped forward in a bow, a curl of steam | 台語的「謝謝」/ "Thank you" in Taiwanese |
 | Blue | 珍珠奶茶 Bubble tea | thing | #278 | |
 | Blue | **芒果冰 Mango shaved ice** (`mango-ice`) | new thing | A mound of shaved ice topped with mango cubes in a shallow bowl | |
-| Blue | **呷飽未？ tsia̍h-pá-buē?** (`tsiah-pa-bue`) | phrase, Taiwanese | A rice bowl with chopsticks resting on top, smiling | 「吃飽了沒？」，其實是「你好嗎？」/ "Have you eaten?", a warm way to say "How are you?" |
+| Blue | **呷飽未？ tsia̍h-pá-buē?** (`phrase-tsiah-pa-bue`) | phrase, Taiwanese | A rice bowl with chopsticks resting on top, smiling | 「吃飽了沒？」，其實是「你好嗎？」/ "Have you eaten?", a warm way to say "How are you?" |
 | Yellow | 天燈 Sky lantern | thing | #278 | |
-| Yellow | **古錐 kóo-tsui** (`koo-tsui`) | phrase, Taiwanese | A chubby Taiwan blue magpie chick, big blush | 台語的「可愛」/ "Cute!" in Taiwanese |
+| Yellow | **古錐 kóo-tsui** (`phrase-koo-tsui`) | phrase, Taiwanese | A chubby Taiwan blue magpie chick, big blush | 台語的「可愛」/ "Cute!" in Taiwanese |
 | Orange | 台北101 | thing | #278 | |
 
 ### Hong Kong (香港)
@@ -52,13 +52,13 @@ Art notes follow [STYLE.md](../../design/art/STYLE.md) section 3 (Stickers): one
 | Grey | 港式奶茶 Milk tea | thing | #278 | |
 | Grey | 蝦餃 Har gow | thing | #278 | |
 | Grey | **咖喱魚蛋 Curry fish balls** (`fish-balls`) | new thing | Three golden fish balls on a bamboo skewer, a drip of curry sauce | |
-| Grey | **加油 gaa1 jau2** (`add-oil`) | phrase, Cantonese | A tiny brass oil can with a face, tipping out one golden drop | 「加油！」/ "Add oil!", meaning "You can do it!" (also used in English in Hong Kong) |
-| Grey | **唔該 m4 goi1** (`m-goi`) | phrase, Cantonese | A dim sum teapot with its lid tipped open (the sign for "more tea, please") | 「唔該」= 謝謝（別人幫你做事時）/ "Thanks" for a small service, also "excuse me" |
+| Grey | **加油 gaa1 jau2** (`phrase-add-oil`) | phrase, Cantonese | A tiny brass oil can with a face, tipping out one golden drop | 「加油！」/ "Add oil!", meaning "You can do it!" (also used in English in Hong Kong) |
+| Grey | **唔該 m4 goi1** (`phrase-m-goi`) | phrase, Cantonese | A dim sum teapot with its lid tipped open (the sign for "more tea, please") | 「唔該」= 謝謝（別人幫你做事時）/ "Thanks" for a small service, also "excuse me" |
 | Blue | 菠蘿包 Pineapple bun | thing | #278 | |
 | Blue | **小巴 Minibus** (`minibus`) | new thing | A cream-and-green public light bus, front three-quarter view, plain panels | |
-| Blue | **多謝 do1 ze6** (`do-ze`) | phrase, Cantonese | A small gift box tied with a wax-red ribbon | 「多謝」= 收到禮物或稱讚時的謝謝 / "Thank you" for a gift or a compliment |
+| Blue | **多謝 do1 ze6** (`phrase-do-ze`) | phrase, Cantonese | A small gift box tied with a wax-red ribbon | 「多謝」= 收到禮物或稱讚時的謝謝 / "Thank you" for a gift or a compliment |
 | Yellow | 天星小輪 Harbour ferry | thing | #278 | |
-| Yellow | **飲茶 jam2 caa4** (`yum-cha`) | phrase, Cantonese | Two stacked bamboo steamers beside a little teapot | 「飲茶」= 去吃點心 / "Yum cha": literally "drink tea", meaning going out for dim sum |
+| Yellow | **飲茶 jam2 caa4** (`phrase-yum-cha`) | phrase, Cantonese | Two stacked bamboo steamers beside a little teapot | 「飲茶」= 去吃點心 / "Yum cha": literally "drink tea", meaning going out for dim sum |
 | Orange | 叮叮電車 Tram | thing | #278 | |
 
 ### Macau (澳門)
@@ -69,13 +69,13 @@ Art notes follow [STYLE.md](../../design/art/STYLE.md) section 3 (Stickers): one
 | Grey | 豬扒包 Pork chop bun | thing | #278 | |
 | Grey | 葡國雞 Portuguese rooster | thing | #278 | |
 | Grey | **木糠布甸 Serradura** (`serradura`) | new thing | A small glass cup of layered cream and biscuit crumbs | |
-| Grey | **Obrigado / Obrigada** (`obrigado`) | phrase, Portuguese | The Portuguese rooster dipping its head in a bow | 葡萄牙語的「謝謝」（男生說 obrigado，女生說 obrigada）/ "Thank you" in Portuguese (men say obrigado, women obrigada) |
-| Grey | **Bom dia** (`bom-dia`) | phrase, Portuguese | A smiling morning sun rising over a strip of black-and-white wave pavement | 葡萄牙語的「早晨」/ "Good morning" in Portuguese |
+| Grey | **Obrigado / Obrigada** (`phrase-obrigado`) | phrase, Portuguese | The Portuguese rooster dipping its head in a bow | 葡萄牙語的「謝謝」（男生說 obrigado，女生說 obrigada）/ "Thank you" in Portuguese (men say obrigado, women obrigada) |
+| Grey | **Bom dia** (`phrase-bom-dia`) | phrase, Portuguese | A smiling morning sun rising over a strip of black-and-white wave pavement | 葡萄牙語的「早晨」/ "Good morning" in Portuguese |
 | Blue | 葡式蛋撻 Egg tart | thing | #278 | |
 | Blue | **葡式瓷磚 Azulejo tile** (`azulejo`) | new thing | One square blue-and-white painted tile with a simple flower pattern and a face | |
-| Blue | **好正 hou2 zeng3** (`hou-zeng`) | phrase, Cantonese | A pork chop bun with sparkly star eyes | 「好正！」= 太棒了、很好吃 / "Awesome!" or "So good!" |
+| Blue | **好正 hou2 zeng3** (`phrase-hou-zeng`) | phrase, Cantonese | A pork chop bun with sparkly star eyes | 「好正！」= 太棒了、很好吃 / "Awesome!" or "So good!" |
 | Yellow | 三輪車 Pedicab | thing | #278 | |
-| Yellow | **Saudade** (`saudade`) | phrase, Portuguese | A sealed letter with a wax-red seal, gazing at a small lighthouse | 葡萄牙語：對遠方的人或地方的思念 / Portuguese: a longing for someone or somewhere you love |
+| Yellow | **Saudade** (`phrase-saudade`) | phrase, Portuguese | A sealed letter with a wax-red seal, gazing at a small lighthouse | 葡萄牙語：對遠方的人或地方的思念 / Portuguese: a longing for someone or somewhere you love |
 | Orange | 大三巴 Ruins of St. Paul's | thing | #278 | |
 
 ### Singapore (新加坡)
@@ -86,13 +86,13 @@ Art notes follow [STYLE.md](../../design/art/STYLE.md) section 3 (Stickers): one
 | Grey | 紅豆冰 Ice kacang | thing | #278 | |
 | Grey | 辣椒螃蟹 Chilli crab | thing | #278 | |
 | Grey | **海南雞飯 Chicken rice** (`chicken-rice`) | new thing | A plate of sliced poached chicken on a dome of rice, a small dish of chilli | |
-| Grey | **Can lah!** (`can-lah`) | phrase, Singlish | A kaya toast with a brass OK-hand icon beside it | 「可以啦！」/ "Sure, can do!" |
-| Grey | **Shiok!** (`shiok`) | phrase, Singlish | A steaming bowl of laksa with happy closed eyes | 「太爽了！好好吃！」/ "So good!", often about food |
+| Grey | **Can lah!** (`phrase-can-lah`) | phrase, Singlish | A kaya toast with a brass OK-hand icon beside it | 「可以啦！」/ "Sure, can do!" |
+| Grey | **Shiok!** (`phrase-shiok`) | phrase, Singlish | A steaming bowl of laksa with happy closed eyes | 「太爽了！好好吃！」/ "So good!", often about food |
 | Blue | 榴槤 Durian | thing | #278 | |
 | Blue | **Kopi** (`kopi`) | new thing | A thick white kopitiam cup and saucer of coffee | |
-| Blue | **Terima kasih** (`terima-kasih`) | phrase, Malay | An orchid bud dipping in a bow | 馬來語的「謝謝」/ "Thank you" in Malay |
+| Blue | **Terima kasih** (`phrase-terima-kasih`) | phrase, Malay | An orchid bud dipping in a bow | 馬來語的「謝謝」/ "Thank you" in Malay |
 | Yellow | 胡姬花 Orchid | thing | #278 | |
-| Yellow | **Chope!** (`chope`) | phrase, Singlish | A small tissue packet sitting proudly on a round hawker-centre table | 「佔位！」：在小販中心用一包紙巾留位 / "Chope!": saving a hawker-centre seat with a packet of tissues |
+| Yellow | **Chope!** (`phrase-chope`) | phrase, Singlish | A small tissue packet sitting proudly on a round hawker-centre table | 「佔位！」：在小販中心用一包紙巾留位 / "Chope!": saving a hawker-centre seat with a packet of tissues |
 | Orange | 魚尾獅 Merlion fountain | thing | #278 | |
 
 ## Phrase stickers: how the lettering works
@@ -159,7 +159,7 @@ The review sheet also shows 加油 with the phrase lettered in by script in the 
 ## What Codex builds
 
 1. **Art:** the 24 new stickers (test batch first), in #278's style and files (`stickers/sticker-<id>.png`, WebP in `public/art/stickers/`), with each phrase bubble's text box measured in the art manifest.
-2. **Catalogue:** add the 24 stickers to the sticker catalogue with their tier and a `kind` (`thing` or `phrase`). Keep #283's existing key (`city_id`, `vessel_id`): that column has no link to the vessels table, so it simply holds the sticker id (for example `add-oil`), and the screens in #285 keep working unchanged.
+2. **Catalogue (in #283's held migration, edited in place):** key every sticker by `sticker_id`, a text slug such as `pineapple-cake` or `phrase-add-oil`, with `kind` (`thing` or `phrase`) and a nullable `vessel_id` that is only an optional link for vessel stickers. Use `sticker_id` everywhere: the catalogue, owned stickers, pack results, board placements and the #286 pack rewards. Then add the 24 new stickers with their tiers.
 3. **Question pool link:** an optional `sticker_id` on each pool question (same city), returned on the quest object so the card can show it; the admin pool's create and update calls accept it.
 4. **Questions:** about two sourced questions per sticker per city, written to the question pool's spec, saved as **draft** until the phrase checks and Roy's OK.
 5. **Phrase sources:** for each phrase, the two sources and the date checked.
