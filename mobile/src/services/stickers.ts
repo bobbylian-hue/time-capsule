@@ -116,12 +116,12 @@ const sample = {
       const pool = series.stickers.filter((x) => x.colour === colour);
       const s = pool[Math.floor(Math.random() * pool.length)];
       const is_new = !seen.has(s.vessel_id);
+      seen.add(s.vessel_id); // a second copy in the same pack is not NEW again
       let row = wallet.owned.find((o) => o.city_id === city && o.vessel_id === s.vessel_id);
       if (!row) { row = { city_id: city, vessel_id: s.vessel_id, copies: 0 }; wallet.owned.push(row); }
       row.copies += 1;
       return { city_id: city, vessel_id: s.vessel_id, art_key: s.art_key, colour, is_new, copies: row.copies };
     });
-    rolls.forEach((r) => seen.add(r.vessel_id));
     return { gold_coins: wallet.gold_coins, stickers: rolls };
   },
   async board(id: string): Promise<Board> { const b = sample.boardOf(id); return { count: b.length, placements: b.slice(-30).reverse() }; },

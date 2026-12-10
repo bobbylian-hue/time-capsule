@@ -202,7 +202,10 @@ function PackOpening({ city, cname, onDone }: { city: StickerCity; cname: string
   const tear = async () => {
     if (busy || result) return;
     setBusy(true); setError(""); void haptics.tick();
+    // The same request id on every try, so a retry after a lost answer can't charge twice. The rejection is
+    // caught at once (and shown after the tear), so it is never left unhandled during the animation.
     const buying = stickers.buyPack(city.city_id, request);
+    buying.catch(() => undefined);
     try {
       if (!reduced) { const tore = Promise.all([run(shake, 450), run(strip, 450)]); setTimeout(() => setShot((n) => n + 1), 260); await tore; await run(open, 300); }
       const res = await buying;
