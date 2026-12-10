@@ -159,7 +159,7 @@ The review sheet also shows 加油 with the phrase lettered in by script in the 
 ## What Codex builds
 
 1. **Art:** the 24 new stickers (test batch first), in #278's style and files (`stickers/sticker-<id>.png`, WebP in `public/art/stickers/`), with each phrase bubble's text box measured in the art manifest.
-2. **Catalogue:** add the 24 stickers to the sticker catalogue with their tier and a `kind` (`thing` or `phrase`). The catalogue in #283 keys stickers by `vessel_id`; stickers are no longer always vessels, so key by a sticker id. Since #283's migration is still held, this can change there.
+2. **Catalogue:** add the 24 stickers to the sticker catalogue with their tier and a `kind` (`thing` or `phrase`). Keep #283's existing key (`city_id`, `vessel_id`): that column has no link to the vessels table, so it simply holds the sticker id (for example `add-oil`), and the screens in #285 keep working unchanged.
 3. **Question pool link:** an optional `sticker_id` on each pool question (same city), returned on the quest object so the card can show it; the admin pool's create and update calls accept it.
 4. **Questions:** about two sourced questions per sticker per city, written to the question pool's spec, saved as **draft** until the phrase checks and Roy's OK.
 5. **Phrase sources:** for each phrase, the two sources and the date checked.
