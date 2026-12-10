@@ -21,7 +21,7 @@ export function CoinCount({ n }: { n: number | null }) {
   </View>;
 }
 
-const pct = (n: number) => `${n < 1 ? n.toFixed(1) : Math.round(n)}%`;
+const pct = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
 function Chip({ label, on, onPress, sub }: { label: string; on: boolean; onPress: () => void; sub?: string }) {
   return <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1.5, borderColor: on ? C.blue : C.line, backgroundColor: on ? C.blue : C.white }}>
     <Text style={{ fontFamily: sans, fontSize: 14, color: on ? C.white : C.ink }}>{label}{sub ? <Text style={{ fontSize: 12, color: on ? "#DCE7F3" : C.muted }}>{`  ${sub}`}</Text> : null}</Text>
