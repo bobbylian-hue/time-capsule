@@ -61,6 +61,8 @@ export function ResultBar({ ok, title, sub, action, onPress, still }: { ok: bool
   const reduced = useStill(still);
   const a = useRef(new Animated.Value(reduced ? 1 : 0)).current;
   useEffect(() => { if (!reduced) Animated.spring(a, { toValue: 1, friction: 6, tension: 120, useNativeDriver: true }).start(); }, []);
+  // Reduce Motion turned on mid-slide: jump to the end.
+  useEffect(() => { if (reduced) { a.stopAnimation(); a.setValue(1); } }, [reduced]);
   const tone = ok ? C.brass : C.wax;
   return <Animated.View accessibilityLiveRegion="polite" style={{ marginHorizontal: -16, marginBottom: -16, marginTop: 4, padding: 16, paddingTop: 14, gap: 12,
     borderBottomLeftRadius: 22, borderBottomRightRadius: 22, backgroundColor: ok ? LESSON.goldBg : LESSON.waxBg,
@@ -93,6 +95,7 @@ export function Confetti({ shot, width, count = 18, still }: { shot: number; wid
     fall.setValue(0);
     Animated.timing(fall, { toValue: 1, duration: 1400, easing: Easing.in(Easing.quad), useNativeDriver: true }).start();
   }, [shot]);
+  useEffect(() => { if (reduced) fall.stopAnimation(); }, [reduced]);
   if (!shot || reduced) return null;
   return <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" }}>
     {bits.map((b, i) => <Animated.View key={`${shot}-${i}`} style={{ position: "absolute", top: -12, left: b.x, width: b.w, height: b.w * 1.5, borderRadius: 2, backgroundColor: b.c,
@@ -123,6 +126,8 @@ export function ArrivalStamp({ title, place, onDone, still }: { title: string; p
       Animated.timing(out, { toValue: 0, duration: 250, useNativeDriver: true }),
     ]).start(() => onDone());
   }, []);
+  // Reduce Motion turned on mid-stamp: stop (which finishes the sequence and calls onDone) and show it still.
+  useEffect(() => { if (reduced) { a.stopAnimation(); out.stopAnimation(); a.setValue(1); out.setValue(1); } }, [reduced]);
   return <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", opacity: out }}>
     {!reduced && <Animated.Image source={lightBurst} resizeMode="contain" style={{ position: "absolute", width: 420, height: 420,
       opacity: a.interpolate({ inputRange: [0, .3, 1], outputRange: [0, 1, .5] }),
@@ -149,6 +154,7 @@ export function RewardBoxes({ items, still }: { items: Reward[]; still?: boolean
     if (reduced) { waiting.forEach((p) => p.setValue(1)); return; }
     Animated.stagger(180, waiting.map((p) => Animated.spring(p, { toValue: 1, friction: 5, tension: 140, useNativeDriver: true }))).start();
   }, [keys]);
+  useEffect(() => { if (reduced) pops.forEach((p) => { p.stopAnimation(); p.setValue(1); }); }, [reduced]);
   return <View style={{ flexDirection: "row", justifyContent: "center", gap: 10 }}>
     {items.map((r, i) => <Animated.View key={r.key} accessibilityRole="text" accessibilityLabel={`${r.name} ${r.sub}`} style={{ width: 92, borderRadius: 14, borderWidth: 3, borderColor: RARITY[r.rarity].line,
       backgroundColor: RARITY[r.rarity].bg, paddingVertical: 8, paddingHorizontal: 6, alignItems: "center",
