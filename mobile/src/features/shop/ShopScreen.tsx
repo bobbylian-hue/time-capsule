@@ -15,6 +15,9 @@ import { useOwnedVessels, useVessels, useVesselStock } from '../../services/hook
 import { vessels } from '../../services/data';
 import { useReducedMotion } from '../../useReducedMotion';
 import { C, motion, serif, sans } from '../../theme';
+import { STICKERS } from '../../services/stickers';
+import { CoinCount, StickerShop } from '../stickers/StickerShop';
+import { useStickerText } from '../stickers/strings';
 
 const card = { borderWidth: 1.5, borderColor: C.line, backgroundColor: C.white, borderRadius: 16, padding: 14 } as const;
 const beijingDiscoveries = new Set(['tanghulu', 'opera-mask', 'cloisonne-vase']);
@@ -25,6 +28,8 @@ export default function ShopScreen() {
   const params = useLocalSearchParams<{ focus?: string; returnTo?: string }>();
   const catalog = useVessels(), owned = useOwnedVessels(session?.user.id ?? ''), stock = useVesselStock();
   const reduced = useReducedMotion();
+  const st = useStickerText();
+  const [side, setSide] = useState<'vessels' | 'stickers'>('vessels'), [coins, setCoins] = useState<number | null>(null);
   const [sheet, setSheet] = useState<string | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const flight = useRef(new Animated.Value(0)).current;
   const featured = catalog.data?.find(v => v.id === 'maison');
@@ -56,7 +61,9 @@ export default function ShopScreen() {
     </Pressable>;
   };
   return <Screen>
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><BackButton label={t('shop.back')} onPress={goBack} /><Pressable onPress={() => setLanguage(language === 'zh' ? 'en' : 'zh')} accessibilityRole='button'><Text style={{ color: C.blue }}>{t('shop.langSwitch')}</Text></Pressable></View><Heading>{t('shop.title')}</Heading>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><BackButton label={t('shop.back')} onPress={goBack} /><Pressable onPress={() => setLanguage(language === 'zh' ? 'en' : 'zh')} accessibilityRole='button'><Text style={{ color: C.blue }}>{t('shop.langSwitch')}</Text></Pressable></View><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Heading>{t('shop.title')}</Heading>{STICKERS && <CoinCount n={coins} />}</View>
+    {STICKERS && <View style={{ flexDirection: 'row', backgroundColor: C.white, borderRadius: 22, borderWidth: 1.5, borderColor: C.line, padding: 3 }}>{(['vessels', 'stickers'] as const).map(k => <Pressable key={k} accessibilityRole='button' accessibilityState={{ selected: side === k }} onPress={() => setSide(k)} style={{ flex: 1, paddingVertical: 8, borderRadius: 18, backgroundColor: side === k ? C.blue : 'transparent' }}><Text style={{ textAlign: 'center', fontFamily: sans, fontSize: 14, color: side === k ? C.white : C.ink }}>{k === 'vessels' ? st.vessels : st.stickers}</Text></Pressable>)}</View>}
+    {STICKERS && side === 'stickers' ? <StickerShop onCoins={setCoins} /> : <>
     {featured && <View style={{ backgroundColor: C.ink, borderRadius: 20, padding: 20, alignItems: 'center', gap: 8 }}>
       <Vessel kind='maison' size={176} idle={!selected} /><Text style={{ color: C.brass, fontFamily: serif, fontSize: 20, textAlign: 'center' }}>{t('shop.brandTitle')}</Text><Text style={{ color: C.white, textAlign: 'center', fontFamily: sans }}>{t('shop.brandBody')}</Text>
       <Text style={{ color: C.brass }}>{own('maison')?.edition_no ? t('shop.yourNo', own('maison')!.edition_no, featured.edition_total ?? 300) : remainder !== undefined ? t('shop.stock', remainder, featured.edition_total ?? 300) : ''}</Text>
@@ -67,6 +74,7 @@ export default function ShopScreen() {
     {(catalog.error || owned.error || stock.error) && <Button title={t('shop.retry')} onPress={() => { void catalog.refresh(); void owned.refresh(); void stock.refresh(); }} />}
     <Toast message={notice || (catalog.error || owned.error || stock.error ? t('shop.error') : '')} />
     <Pressable onPress={() => router.push('/cabinet')} style={{ alignSelf: 'flex-end', backgroundColor: C.cream, borderRadius: 20, padding: 12 }}><Text style={{ color: C.plum }}>{t('shop.cabinet')} →</Text></Pressable>
+    </>}
     <Modal transparent visible={!!selected} animationType={reduced ? 'fade' : 'slide'} onRequestClose={() => { if (!busy) setSheet(null); }}>{selected && <View style={{ flex: 1, backgroundColor: '#16263FAA', justifyContent: 'flex-end' }}><View style={{ backgroundColor: C.paper, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, alignItems: 'center', gap: 10 }}>
       <Animated.View style={{ transform: [{ translateX: flight.interpolate({ inputRange: [0, 1], outputRange: [0, 135] }) }, { translateY: flight.interpolate({ inputRange: [0, 1], outputRange: [0, 240] }) }, { scale: flight.interpolate({ inputRange: [0, 1], outputRange: [1, .2] }) }], opacity: flight.interpolate({ inputRange: [0, .8, 1], outputRange: [1, 1, 0] }) }}><Vessel kind={selected.id as VesselKind} size={160} idle={!busy} /></Animated.View>
       <Text style={{ fontFamily: serif, fontSize: 22, color: C.ink }}>{t('shop.getTitle', name(selected.id))}</Text><Text style={{ color: C.plum }}>{t('shop.price', selected.price_mop)}</Text><Body>{t('shop.getNote')}</Body><Toast message={error} />
