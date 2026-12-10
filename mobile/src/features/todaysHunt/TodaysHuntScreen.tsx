@@ -22,7 +22,7 @@ import type { LiveMapHandle, LivePin } from "../journey/live/types";
 import { useTodaysHuntText } from "./strings";
 import { questPinFace } from "../quests/questArt";
 import { QuestCard, questCardStyle as card } from "../quests/QuestCard";
-import { ArrivalStamp, Combo, Confetti, ResultBar, RewardBoxes, type Mood } from "../quests/LessonFx";
+import { ArrivalStamp, ChestReward, Combo, Confetti, ResultBar, type Mood } from "../quests/LessonFx";
 
 type Spot = { lat: number; lng: number };
 /** What Today's Hunt puts on the Journey map: its three blue quest pins and where the figure stands. */
@@ -57,6 +57,8 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
   const [result, setResult] = useState<QuestResult | null>(null);
   // The capsules a won dungeon restored, shown as reward boxes under the result (one per stage).
   const [restored, setRestored] = useState<string[] | null>(null);
+  // The whole-screen chest when the day is finished just now (not when you come back to look at a finished day).
+  const [chest, setChest] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const [marks, setMarks] = useState<GuessMark[]>([]);
   const [text, setText] = useState("");
@@ -124,7 +126,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
 
   const next = async (d: TodaysHunt) => {
     const i = d.quests.findIndex((q) => !q.done);
-    if (i < 0) { void finale(d); return; }
+    if (i < 0) { void finale(d, true); return; }
     const q = d.quests[i];
     setPhase("moving");
     setActive(null); setResult(null); setRestored(null); setPicked(null); setMarks([]); setText(""); setMood("idle");
@@ -151,8 +153,9 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
     await run(Animated.timing(flip, { toValue: 1, duration: ms(520), easing: Easing.out(Easing.back(1.4)), useNativeDriver: true }));
   };
 
-  const finale = async (d: TodaysHunt) => {
+  const finale = async (d: TodaysHunt, fresh = false) => {
     setPhase("finale");
+    setChest(fresh);
     setActive(null);
     // Pull back to show the whole trail, then the city's stamp slams onto the result.
     map.current?.fit(everything(d), { padding: { top: 120, bottom: Math.round(height * .5), left: 50, right: 50 }, pitch: 30, bearing: 0, ms: 1400 });
@@ -338,11 +341,6 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
           {result && <ResultBar key={quest.quest_id} ok={result.ok} title={result.ok ? t.cheers[(quest.ordinal - 1) % t.cheers.length] : t.wrong}
             sub={[t.points(result.points), !(result.ok && quest.type === "question") && answerText(quest, result) ? t.answerWas(answerText(quest, result)) : ""].filter(Boolean).join(" · ")}
             action={last ? t.result : t.next} still={reduced} onPress={() => { if (day) void next(day); }} />}
-          {result?.ok && restored && quest.type === "catch" && <RewardBoxes still={reduced} items={[
-            ...restored.map((v, i) => ({ key: `restored-${i}`, rarity: (["grey", "blue", "yellow"] as const)[Math.min(i, 2)],
-              image: (vesselParts as Record<string, { assembled?: ImageSourcePropType }>)[v]?.assembled ?? gameArt.ball.wax, name: t.rewardRestored, sub: t.stage(i + 1) })),
-            { key: "points", rarity: "orange" as const, icon: <Text style={{ fontFamily: serif, fontSize: 26, color: C.plum }}>+{result.points}</Text>, name: t.rewardPoints, sub: t.points(result.points) },
-          ]} />}
         </Animated.View>}
 
         {phase === "finale" && day && <View style={[card, { gap: 12 }]}>
@@ -355,11 +353,6 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
               <Text style={{ fontFamily: serif, fontSize: 26, color: C.plum }}>{t.score(score)}</Text>
             </View>
           </View>
-          <RewardBoxes still={reduced} items={[
-            { key: "wax", rarity: "grey", image: gameArt.ball.wax, name: t.rewardWax, sub: `×${TODAYS_HUNT_REWARD}` },
-            { key: "score", rarity: "blue", image: stamps[CITY_STAMP[city.id]] ?? stamps.taipei101, name: t.rewardScore, sub: t.score(score) },
-            ...(day.streak > 0 ? [{ key: "streak", rarity: "yellow" as const, icon: <Text style={{ fontSize: 34 }}>🔥</Text>, name: t.rewardStreak, sub: t.days(day.streak) }] : []),
-          ]} />
           {!!friends?.length && <View style={{ gap: 6, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10 }}>
             <Text style={{ fontFamily: sans, fontSize: 12, color: C.muted }}>{t.friends}</Text>
             <ScrollView style={{ maxHeight: 170 }} contentContainerStyle={{ gap: 6 }}>
@@ -382,6 +375,17 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
         {!!note && <Text accessibilityRole="alert" style={{ alignSelf: "center", marginTop: 8, backgroundColor: C.ink, color: C.white, fontFamily: sans, fontSize: 13, paddingHorizontal: 16, paddingVertical: 9, borderRadius: radii.pill, overflow: "hidden" }}>{note}</Text>}
       </SafeAreaView>
     </KeyboardAvoidingView>
+    {phase === "card" && quest?.type === "catch" && result?.ok && restored && <ChestReward still={reduced} small={t.dunSmall} title={t.dunTitle}
+      items={[...restored.map((v, i) => ({ key: `restored-${i}`, rarity: (["grey", "blue", "yellow"] as const)[Math.min(i, 2)],
+        image: (vesselParts as Record<string, { assembled?: ImageSourcePropType }>)[v]?.assembled ?? gameArt.ball.wax, name: t.rewardRestored, sub: t.stage(i + 1) })),
+        { key: "points", rarity: "orange" as const, icon: <Text style={{ fontFamily: serif, fontSize: 26, color: C.plum }}>+{result.points}</Text>, name: t.rewardPoints, sub: t.points(result.points) }]}
+      actions={[{ label: last ? t.result : t.next, onPress: () => { setRestored(null); if (day) void next(day); } }]} />}
+    {phase === "finale" && day && chest && <ChestReward chest still={reduced} small={t.chestSmall} title={t.chestTitle} tapLabel={t.tapChest}
+      items={[
+        { key: "wax", rarity: "grey", image: gameArt.ball.wax, name: t.rewardWax, sub: `×${TODAYS_HUNT_REWARD}` },
+        { key: "score", rarity: "blue", image: stamps[CITY_STAMP[city.id]] ?? stamps.taipei101, name: t.rewardScore, sub: t.score(score) },
+        ...(day.streak > 0 ? [{ key: "streak", rarity: "yellow" as const, icon: <Text style={{ fontSize: 34 }}>🔥</Text>, name: t.rewardStreak, sub: t.days(day.streak) }] : []),
+      ]} actions={[{ label: t.collect, onPress: () => { void haptics.tap(); setChest(false); } }]} />}
     {arriving != null && <ArrivalStamp title={t.arrived} place={arriving} onDone={() => arrived.current()} still={reduced} />}
     <Confetti shot={shot} width={width} still={reduced} />
   </View>;

@@ -2,9 +2,10 @@
 // the Letter Keeper asking in a speech bubble, press-down answer buttons, the result bar, confetti, the arrival
 // stamp and reward boxes in the game's rarity colours. Every piece is still under Reduce Motion.
 import React, { useEffect, useMemo, useRef } from "react";
-import { Animated, Easing, Image, type ImageSourcePropType, Pressable, Text, View, type ViewStyle } from "react-native";
+import { Animated, Easing, Image, type ImageSourcePropType, Pressable, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { characters, lightBurst } from "../../art/manifest";
 import { C, sans, serif } from "../../theme";
+import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useReducedMotion } from "../../useReducedMotion";
 
 export const LESSON = { goldBg: "#FBF1DC", brassDark: "#9C7A3C", waxBg: "#F8E3E8", waxDark: "#7A2238", blue2: "#5A8FD0", rest: "#E6EBF1" };
@@ -165,5 +166,84 @@ export function RewardBoxes({ items, still }: { items: Reward[]; still?: boolean
       <Text numberOfLines={1} style={{ fontFamily: sans, fontSize: 12, fontWeight: "700", color: C.ink }}>{r.name}</Text>
       <Text style={{ fontFamily: serif, fontSize: 15, color: C.ink }}>{r.sub}</Text>
     </Animated.View>)}
+  </View>;
+}
+
+const CHEST = require("../../../../public/art/vessels/vessel-treasure-chest-chest.webp");
+const LID = require("../../../../public/art/vessels/vessel-treasure-chest-lid.webp");
+
+/**
+ * The whole-screen reward from the city-colour demo: a navy night with turning light rays, a big brass title that
+ * stamps in, confetti over everything, and the drops popping up in rarity boxes. With `chest`, a treasure chest
+ * shakes until you tap it; its lid flies off in a glow and the drops come out. Buttons appear once the drops land.
+ */
+export function ChestReward({ small, title, items, chest, tapLabel, actions, still }: {
+  small: string; title: string; items: Reward[]; chest?: boolean; tapLabel?: string;
+  actions: { label: string; onPress: () => void; ghost?: boolean }[]; still?: boolean;
+}) {
+  const reduced = useStill(still);
+  const { width } = useWindowDimensions();
+  const [open, setOpen] = React.useState(!chest), [ready, setReady] = React.useState(false), [shot, setShot] = React.useState(1);
+  const spin = useRef(new Animated.Value(0)).current, stampIn = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  const shake = useRef(new Animated.Value(0)).current, lid = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduced) return;
+    const rays = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 18000, easing: Easing.linear, useNativeDriver: true }));
+    rays.start();
+    Animated.spring(stampIn, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
+    return () => rays.stop();
+  }, [reduced]);
+  useEffect(() => {
+    if (open || reduced) return;
+    const wiggle = Animated.loop(Animated.sequence([-1, 1, -1, 1, 0].map((v) => Animated.timing(shake, { toValue: v, duration: 70, useNativeDriver: true })).concat([Animated.delay(500)])));
+    wiggle.start();
+    return () => wiggle.stop();
+  }, [open, reduced]);
+  // The drops land, then the buttons come up (the demo waits about a second).
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => setReady(true), reduced ? 0 : 250 + items.length * 180 + 400);
+    return () => clearTimeout(t);
+  }, [open]);
+  const tap = () => {
+    if (open) return;
+    shake.stopAnimation(); shake.setValue(0);
+    setShot((n) => n + 1);
+    if (reduced) { lid.setValue(1); setOpen(true); return; }
+    Animated.timing(lid, { toValue: 1, duration: 450, easing: Easing.out(Easing.back(1.6)), useNativeDriver: true }).start();
+    setTimeout(() => setOpen(true), 180);
+  };
+  return <View accessibilityViewIsModal style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 60, backgroundColor: C.ink, alignItems: "center", justifyContent: "center", padding: 20 }}>
+    <Svg pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} width="100%" height="100%">
+      <Defs><RadialGradient id="night" cx="50%" cy="38%" r="70%"><Stop offset="0" stopColor="#2c4c7c" /><Stop offset=".7" stopColor={C.ink} /></RadialGradient></Defs>
+      <Rect width="100%" height="100%" fill="url(#night)" />
+    </Svg>
+    <Animated.Image pointerEvents="none" source={lightBurst} resizeMode="contain" style={{ position: "absolute", top: "4%", width: 560, height: 560, opacity: .5,
+      transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }} />
+    <Animated.View style={{ alignItems: "center", opacity: stampIn, transform: [{ scale: stampIn.interpolate({ inputRange: [0, 1], outputRange: [2.4, 1] }) }] }}>
+      <Text style={{ fontFamily: sans, fontSize: 16, fontWeight: "900", letterSpacing: 4, color: C.white, marginBottom: 6 }}>{small}</Text>
+      <Text style={{ fontFamily: serif, fontSize: 46, fontWeight: "900", color: C.brass, textShadowColor: "#6b5224", textShadowOffset: { width: 0, height: 5 }, textShadowRadius: 0, textAlign: "center" }}>{title}</Text>
+    </Animated.View>
+    {chest && <Pressable accessibilityRole="button" accessibilityLabel={tapLabel} onPress={tap} style={{ width: 170, height: 150, marginTop: 24, marginBottom: 8 }}>
+      <Animated.View pointerEvents="none" style={{ position: "absolute", top: -60, left: -60, right: -60, bottom: -60, opacity: lid, transform: [{ scale: lid.interpolate({ inputRange: [0, 1], outputRange: [.6, 1] }) }] }}>
+        <Svg width="100%" height="100%"><Defs><RadialGradient id="glow" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#FFE296" stopOpacity=".9" /><Stop offset=".6" stopColor="#FFE296" stopOpacity="0" /></RadialGradient></Defs>
+          <Rect width="100%" height="100%" fill="url(#glow)" /></Svg>
+      </Animated.View>
+      <Animated.View style={{ flex: 1, transform: [{ rotate: shake.interpolate({ inputRange: [-1, 1], outputRange: ["-5deg", "5deg"] }) }] }}>
+        <Image source={CHEST} resizeMode="contain" style={{ position: "absolute", width: "100%", height: "100%" }} />
+        <Animated.Image source={LID} resizeMode="contain" style={{ position: "absolute", width: "100%", height: "100%", opacity: lid.interpolate({ inputRange: [0, .7, 1], outputRange: [1, .6, 0] }),
+          transform: [{ translateY: lid.interpolate({ inputRange: [0, 1], outputRange: [0, -70] }) }, { rotate: lid.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "-14deg"] }) }] }} />
+      </Animated.View>
+    </Pressable>}
+    {chest && !open && <Text style={{ fontFamily: sans, fontSize: 13, color: C.white, opacity: .7, marginTop: 4 }}>{tapLabel}</Text>}
+    <View style={{ minHeight: 132, marginTop: chest ? 6 : 26, marginBottom: 18, justifyContent: "center" }}>{open && <RewardBoxes items={items} still={reduced} />}</View>
+    <View style={{ width: "100%", maxWidth: 320, gap: 10, opacity: ready ? 1 : 0 }} pointerEvents={ready ? "auto" : "none"}>
+      {actions.map((a) => <Pressable key={a.label} accessibilityRole="button" onPress={a.onPress} style={({ pressed }) => ({ paddingVertical: 14, borderRadius: 16, alignItems: "center",
+        backgroundColor: a.ghost ? "transparent" : C.brass, borderWidth: a.ghost ? 2 : 0, borderColor: "rgba(255,255,255,.35)",
+        borderBottomWidth: a.ghost ? 2 : 4, borderBottomColor: a.ghost ? "rgba(255,255,255,.35)" : "#8a6a2e", transform: [{ translateY: pressed ? 2 : 0 }] })}>
+        <Text style={{ fontFamily: sans, fontSize: 16, fontWeight: "800", color: a.ghost ? C.white : C.ink }}>{a.label}</Text>
+      </Pressable>)}
+    </View>
+    {open && <Confetti shot={shot} width={width} count={40} still={reduced} />}
   </View>;
 }
