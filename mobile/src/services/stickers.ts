@@ -79,6 +79,7 @@ const SERIES: StickerCity[] = [
   { city_id: "macau", name_zh: "澳門", name_en: "Macau", stickers: ["candy-box", "egg-tart", "musicbox", "rooster", "pocket-watch", "pedicab", "senado-fountain"].map((v) => ({ vessel_id: v, art_key: v })) },
   { city_id: "singapore", name_zh: "新加坡", name_en: "Singapore", stickers: ["lucky-stars", "tiffin", "mixtape", "kamcheng", "instant-camera", "orchid", "lionfish-fountain"].map((v) => ({ vessel_id: v, art_key: v })) },
 ];
+const DRAWN = new Set(["bubble-tea", "pineapple-cake", "sky-lantern", "bolo-bun", "tram", "egg-tart", "rooster", "pedicab", "orchid"]);
 const CAT: Catalogue = {
   cities: SERIES, pack: { cost: 100, size: 3, odds: { grey: 85, blue: 12, yellow: 2.7, orange: .3 } },
   level_ups: [{ from_colour: "grey", to_colour: "blue", copies: 10, cost: 20 }, { from_colour: "blue", to_colour: "yellow", copies: 10, cost: 50 }],
@@ -86,15 +87,19 @@ const CAT: Catalogue = {
 };
 const me: Placer = { id: "me", name: "", avatar: null };
 const wallet: Wallet = { gold_coins: 320, owned: [
-  { city_id: "taipei", vessel_id: "bubble-tea", colour: "grey", copies: 11 }, { city_id: "taipei", vessel_id: "pineapple-cake", colour: "grey", copies: 3 },
-  { city_id: "taipei", vessel_id: "sky-lantern", colour: "blue", copies: 1 }, { city_id: "taipei", vessel_id: "teapot", colour: "grey", copies: 0 },
+  { city_id: "taipei", vessel_id: "bubble-tea", colour: "grey", copies: 11 }, { city_id: "taipei", vessel_id: "bubble-tea", colour: "blue", copies: 1 },
+  { city_id: "taipei", vessel_id: "pineapple-cake", colour: "grey", copies: 3 }, { city_id: "taipei", vessel_id: "sky-lantern", colour: "yellow", copies: 1 },
+  { city_id: "hongkong", vessel_id: "tram", colour: "blue", copies: 2 }, { city_id: "macau", vessel_id: "egg-tart", colour: "orange", copies: 1 },
+  { city_id: "singapore", vessel_id: "orchid", colour: "grey", copies: 2 },
 ] };
 const boards = new Map<string, Placement[]>();
 const sample = {
   boardOf(id: string) {
     if (!boards.has(id)) boards.set(id, [
-      { waypost_id: id, city_id: "taipei", vessel_id: "pineapple-cake", art_key: "pineapple-cake", colour: "grey", x: 26, y: 30, rotation: -8, placed_at: new Date(Date.now() - 86_400_000).toISOString(), placer: { id: "p1", name: "Mei", avatar: { set: "illus", id: "03" } }, is_mine: false },
-      { waypost_id: id, city_id: "taipei", vessel_id: "sky-lantern", art_key: "sky-lantern", colour: "yellow", x: 68, y: 52, rotation: 10, placed_at: new Date(Date.now() - 3_600_000).toISOString(), placer: { id: "p2", name: "Ken", avatar: { set: "illus", id: "05" } }, is_mine: false },
+      { waypost_id: id, city_id: "taipei", vessel_id: "pineapple-cake", art_key: "pineapple-cake", colour: "grey", x: 26, y: 22, rotation: -8, placed_at: new Date(Date.now() - 3 * 86_400_000).toISOString(), placer: { id: "p1", name: "Mei", avatar: { set: "illus", id: "03" } }, is_mine: false },
+      { waypost_id: id, city_id: "hongkong", vessel_id: "tram", art_key: "tram", colour: "blue", x: 70, y: 28, rotation: 9, placed_at: new Date(Date.now() - 86_400_000).toISOString(), placer: { id: "p2", name: "Ken", avatar: { set: "illus", id: "05" } }, is_mine: false },
+      { waypost_id: id, city_id: "taipei", vessel_id: "sky-lantern", art_key: "sky-lantern", colour: "yellow", x: 34, y: 60, rotation: 6, placed_at: new Date(Date.now() - 5 * 3_600_000).toISOString(), placer: { id: "p3", name: "Ana", avatar: { set: "illus", id: "06" } }, is_mine: false },
+      { waypost_id: id, city_id: "macau", vessel_id: "egg-tart", art_key: "egg-tart", colour: "orange", x: 72, y: 72, rotation: -12, placed_at: new Date(Date.now() - 3_600_000).toISOString(), placer: { id: "p4", name: "Leo", avatar: { set: "illus", id: "02" } }, is_mine: false },
     ]);
     return boards.get(id)!;
   },
@@ -107,7 +112,9 @@ const sample = {
     wallet.gold_coins -= CAT.pack.cost;
     const seen = new Set(wallet.owned.filter((o) => o.city_id === city).map((o) => o.vessel_id));
     const rolls = Array.from({ length: CAT.pack.size }, () => {
-      const s = series.stickers[Math.floor(Math.random() * series.stickers.length)];
+      // The sample only draws stickers Codex has drawn so far (#278), so the opening shows sticker art.
+      const drawn = series.stickers.filter((x) => DRAWN.has(x.art_key)), pool = drawn.length ? drawn : series.stickers;
+      const s = pool[Math.floor(Math.random() * pool.length)];
       const r = Math.random() * 100;
       const colour: Colour = r < .3 ? "orange" : r < 3 ? "yellow" : r < 15 ? "blue" : "grey";
       const is_new = !seen.has(s.vessel_id);

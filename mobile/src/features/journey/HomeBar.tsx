@@ -5,6 +5,7 @@ import React from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { gameArt } from "../../art/manifest";
 import { CabinetIcon, CapsulesIcon, PassportIcon, QuestIcon } from "../../components/DockIcons";
+import { Sticker } from "../stickers/Sticker";
 import { Avatar } from "../../components/Avatar";
 import { haptics } from "../../components/haptics";
 import { C, sans, serif, shadows, spacing } from "../../theme";
@@ -44,15 +45,16 @@ export function BallsChip({ balls, label }: { balls: number; label: string }) {
   </View>;
 }
 
-/** Passport and Quests on the left; time capsules (with how many are ready) and Cabinet on the right. */
-export function HomeDock({ passportLabel, questLabel, cabinetLabel, questDot, ready, capsuleDot, onPassport, onQuest }: {
+/** Passport (or the Sticker book when stickers are on) and Quests on the left; time capsules (with how many are ready) and Cabinet on the right. */
+export function HomeDock({ passportLabel, questLabel, cabinetLabel, questDot, ready, capsuleDot, onPassport, onQuest, stickerBook }: {
+  /** Stickers on: the first button is the Sticker book, drawn as a sticker. */ stickerBook?: boolean;
   passportLabel: string; questLabel?: string; cabinetLabel: string; questDot?: boolean; ready: number; capsuleDot?: boolean;
   onPassport: () => void; onQuest?: () => void;
 }) {
   const x = useExplorerText();
   return <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
     <View pointerEvents="box-none" style={{ flexDirection: "row", gap: spacing.sm }}>
-      <RoundButton label={passportLabel} onPress={onPassport}><PassportIcon size={32} /></RoundButton>
+      <RoundButton label={passportLabel} onPress={onPassport}>{stickerBook ? <Sticker art="bubble-tea" size={34} still /> : <PassportIcon size={32} />}</RoundButton>
       {onQuest && questLabel && <RoundButton label={questLabel} dot={questDot} onPress={onQuest}><QuestIcon size={32} /></RoundButton>}
     </View>
     <View pointerEvents="box-none" style={{ flexDirection: "row", gap: spacing.sm }}>
