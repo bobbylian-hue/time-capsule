@@ -1,6 +1,6 @@
 CE1 Macau correction (2026-11-20): PR #166 merged as `1ef5d61` after CI 44426566462. Migration `20261119000708` applied directly in one transaction between 00:01:00 and 00:01:04 Macau time. Exactly one row changed; seq 15 remains unpublished, Macau has 19 published questions, other city catalogs are unchanged, today returns published seq 4, and no fixtures remain. History gained only this version; hunt-loop versions were already applied by the combined release.
 
-December 10 — [#279, Unlimited sending](https://github.com/royai202600-cyber/time-capsule/issues/279). Backend migration held for Roy. Owned vessels at zero copies can send 1→1, Trail and group capsules. The prior balance rule remains recorded below. Claude owns the separate Create update.
+December 11 — [#279, Unlimited sending](https://github.com/royai202600-cyber/time-capsule/issues/279). Roy approved the release in #287. Migration `20261210061845` is applied. With the Create release active, all collected vessels can send 1→1, Trail and group capsules without spending copies. The prior balance rule remains recorded below.
 
 # Task board
 
