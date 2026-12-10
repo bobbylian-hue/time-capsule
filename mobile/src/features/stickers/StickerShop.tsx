@@ -2,13 +2,14 @@
 // old Passport's paper look, and Packs, the city packs you swipe through, with the odds, Buy and how to earn coins, and
 // the pack opening (shake, the strip tears off, three stickers). Each sticker has one fixed tier; duplicates add to ×n.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { Toast } from "../../components/Toast";
 import { SealLoader } from "../../components/SealLoader";
 import { haptics } from "../../components/haptics";
 import { useLanguage } from "../../i18n";
 import { COLOURS, found, held, StickerError, stickers, type Catalogue, type Colour, type PackResult, type StickerCity, type Wallet } from "../../services/stickers";
 import { useReducedMotion } from "../../useReducedMotion";
+import { noWebSelect, useNoWebDrag } from "../game/noWebDrag";
 import { C, sans, serif } from "../../theme";
 import { Sticker } from "./Sticker";
 import { CoinCount, CoinIcon, Confetti, Night, NightButton, PackArt, Pill, Sheet, TierTag, useStickerName } from "./StickerBits";
@@ -71,6 +72,7 @@ export function StickerShop({ onCoins, onFound, book, tab: first }: { onCoins?: 
 function Packs({ cat, wallet, city, cname, onCity, onBuy }: { cat: Catalogue; wallet: Wallet; city: string; cname: (c: StickerCity) => string; onCity: (c: string) => void; onBuy: () => void }) {
   const s = useStickerText();
   const reduced = useReducedMotion();
+  useNoWebDrag(); // a mouse drag on a pack must not turn into dragging its picture
   const [width, setWidth] = useState(0);
   const STEP = 200, PW = 330, H = PW * .86, last = cat.cities.length - 1;
   const i = Math.max(0, cat.cities.findIndex((c) => c.city_id === city));
@@ -89,22 +91,27 @@ function Packs({ cat, wallet, city, cname, onCity, onBuy }: { cat: Catalogue; wa
     onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy),
     onPanResponderGrant: () => { pos.stopAnimation((v) => { start.current = v; }); },
     onPanResponderMove: (_, g) => pos.setValue(Math.min(last + .3, Math.max(-.3, start.current - g.dx / STEP))),
-    onPanResponderRelease: (_, g) => goRef.current(Math.round(start.current - (g.dx + g.vx * 180) / STEP)),
+    // One swipe moves one pack, like a card carousel, however far or fast: past a third of a step or a flick.
+    onPanResponderRelease: (_, g) => {
+      const from = Math.round(start.current), dir = g.dx < -STEP / 3 || g.vx < -.3 ? 1 : g.dx > STEP / 3 || g.vx > .3 ? -1 : 0;
+      goRef.current(from + dir);
+    },
     onPanResponderTerminate: () => goRef.current(Math.round(at.current)),
     onPanResponderTerminationRequest: () => false,
   })).current;
   const short = cat.pack.cost - wallet.gold_coins;
   const earn: [string, number][] = [[s.earnTodaysHunt, cat.coin_rewards.todays_hunt], [s.earnLandmark, cat.coin_rewards.landmark], [s.earnCatch, cat.coin_rewards.catch], [s.earnSpin, cat.coin_rewards.spin]];
   return <View style={{ alignItems: "center", gap: 12 }}>
-    <View {...drag.panHandlers} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ alignSelf: "stretch", height: H, cursor: "grab" } as never}>
+    <View {...drag.panHandlers} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[{ alignSelf: "stretch", height: H }, Platform.OS === "web" ? ({ cursor: "grab", touchAction: "pan-y" } as object) : null, noWebSelect]}>
       {width > 0 && cat.cities.map((c, k) => {
         const d = Animated.subtract(k, pos);
         return <Animated.View key={c.city_id} style={{ position: "absolute", top: 0, left: width / 2 - PW / 2, width: PW, height: H, alignItems: "center", zIndex: k === i ? 2 : 1,
           opacity: d.interpolate({ inputRange: [-2, -1, 0, 1, 2], outputRange: [0, .55, 1, .55, 0], extrapolate: "clamp" }),
           transform: [{ translateX: Animated.multiply(d, STEP) }, { scale: d.interpolate({ inputRange: [-1, 0, 1], outputRange: [.78, 1, .78], extrapolate: "clamp" }) }] }}>
+          {/* Only the pouch itself takes taps (the art's clear margins would cover the side packs). */}
           <Pressable accessibilityRole="button" accessibilityState={{ selected: k === i }} accessibilityLabel={s.packTitle(cname(c))} onPress={() => k !== i ? go(k) : undefined}
-            style={{ marginTop: -PW * .08 }}>
-            <PackArt width={PW} city={cname(c)} cover={cover(c)} idle={k === i} />
+            style={{ width: PW * .56, height: H }}>
+            <View pointerEvents="none" style={{ position: "absolute", left: -PW * .22, top: -PW * .08 }}><PackArt width={PW} city={cname(c)} cover={cover(c)} idle={k === i} /></View>
           </Pressable>
         </Animated.View>;
       })}
