@@ -34,6 +34,9 @@ const strings = {
     rewardWax: "蠟球",
     rewardScore: "今日分數",
     rewardStreak: "連續",
+    rewardRestored: "修復了",
+    rewardPoints: "分數",
+    stage: (n: number) => `第 ${n} 關`,
     days: (n: number) => `${n} 天`,
   },
   en: {
@@ -68,6 +71,9 @@ const strings = {
     rewardWax: "Wax balls",
     rewardScore: "Today",
     rewardStreak: "Streak",
+    rewardRestored: "Restored",
+    rewardPoints: "Points",
+    stage: (n: number) => `Stage ${n}`,
     days: (n: number) => `${n} ${n === 1 ? "day" : "days"}`,
   },
 };

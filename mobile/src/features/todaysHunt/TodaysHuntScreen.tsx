@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Image, type ImageSourcePropType, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { gameArt, stamps } from "../../art/manifest";
+import { gameArt, stamps, vesselParts } from "../../art/manifest";
 import { ArtIcon } from "../../components/ArtIcon";
 import { Avatar } from "../../components/Avatar";
 import { haptics } from "../../components/haptics";
@@ -55,6 +55,8 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
   const [phase, setPhase] = useState<Phase>("loading");
   const [active, setActive] = useState<number | null>(null);
   const [result, setResult] = useState<QuestResult | null>(null);
+  // The capsules a won dungeon restored, shown as reward boxes under the result (one per stage).
+  const [restored, setRestored] = useState<string[] | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const [marks, setMarks] = useState<GuessMark[]>([]);
   const [text, setText] = useState("");
@@ -125,7 +127,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
     if (i < 0) { void finale(d); return; }
     const q = d.quests[i];
     setPhase("moving");
-    setActive(null); setResult(null); setPicked(null); setMarks([]); setText(""); setMood("idle");
+    setActive(null); setResult(null); setRestored(null); setPicked(null); setMarks([]); setText(""); setMood("idle");
     // The figure hops along the trail it draws; the camera turns toward the pin.
     map.current?.motion({ type: "hop", lat: q.location_lat, lng: q.location_lng, ms: 1200 });
     await wait(1300);
@@ -223,7 +225,12 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
       const next = { ...catching, n: catching.n + 1, caught: catching.caught + 1, results: [...catching.results, true],
         cards: stageCards.current, lives: livesIntoStage(stageLives.current, stageCards.current) };
       setCatching(next);
-      if (next.n >= DUNGEON_STAGES) void endCatch(catchCount);
+      if (next.n >= DUNGEON_STAGES) {
+        // One restored capsule per stage, from the city's catch vessels (the same ones the dungeon's elites use).
+        const vs = HOME_CATCH_VESSELS[city.id] ?? HOME_CATCH_VESSELS.taipei;
+        setRestored(Array.from({ length: DUNGEON_STAGES }, (_, i) => vs[i % vs.length]));
+        void endCatch(catchCount);
+      }
       return;
     }
     const now = { n: catching.n + 1, caught: catching.caught + (caught ? 1 : 0), results: [...catching.results, caught] };
@@ -327,6 +334,11 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
           {result && <ResultBar key={quest.quest_id} ok={result.ok} title={result.ok ? t.cheers[(quest.ordinal - 1) % t.cheers.length] : t.wrong}
             sub={[t.points(result.points), !(result.ok && quest.type === "question") && answerText(quest, result) ? t.answerWas(answerText(quest, result)) : ""].filter(Boolean).join(" · ")}
             action={last ? t.result : t.next} still={reduced} onPress={() => { if (day) void next(day); }} />}
+          {result?.ok && restored && quest.type === "catch" && <RewardBoxes still={reduced} items={[
+            ...restored.map((v, i) => ({ key: `restored-${i}`, rarity: (["grey", "blue", "yellow"] as const)[Math.min(i, 2)],
+              image: (vesselParts as Record<string, { assembled?: ImageSourcePropType }>)[v]?.assembled ?? gameArt.ball.wax, name: t.rewardRestored, sub: t.stage(i + 1) })),
+            { key: "points", rarity: "orange" as const, icon: <Text style={{ fontFamily: serif, fontSize: 26, color: C.plum }}>+{result.points}</Text>, name: t.rewardPoints, sub: t.points(result.points) },
+          ]} />}
         </Animated.View>}
 
         {phase === "finale" && day && <View style={[card, { gap: 12 }]}>
