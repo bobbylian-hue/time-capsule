@@ -236,30 +236,30 @@ const CITIES = {
 const cityName = c => L(CITIES[c].zh, CITIES[c].en);
 // face: x, y (centre between eyes, % of box), s (eye gap, % of box)
 const S = [
-  { id: "bubble-tea", city: "taipei", zh: "珍珠奶茶", en: "Bubble tea", art: true },
-  { id: "pineapple-cake", city: "taipei", zh: "鳳梨酥", en: "Pineapple cake", art: true },
-  { id: "sky-lantern", city: "taipei", zh: "平溪天燈", en: "Pingxi sky lantern", art: true },
-  { id: "soup-dumplings", city: "taipei", zh: "小籠包", en: "Soup dumplings", art: true },
-  { id: "beef-noodles", city: "taipei", zh: "牛肉麵", en: "Beef noodles", art: true },
-  { id: "taipei-101", city: "taipei", zh: "台北101", en: "Taipei 101", art: true },
-  { id: "bolo-bun", city: "hk", zh: "菠蘿油", en: "Pineapple bun", art: true },
-  { id: "tram", city: "hk", zh: "叮叮", en: "Ding-ding tram", art: true },
-  { id: "egg-waffle", city: "hk", zh: "雞蛋仔", en: "Egg waffle", art: true },
-  { id: "milk-tea", city: "hk", zh: "港式奶茶", en: "Milk tea", art: true },
-  { id: "harbour-ferry", city: "hk", zh: "渡海小輪", en: "Harbour ferry", art: true },
-  { id: "har-gow", city: "hk", zh: "蝦餃", en: "Har gow", art: true },
-  { id: "egg-tart", city: "macau", zh: "葡撻", en: "Egg tart", art: true },
-  { id: "rooster", city: "macau", zh: "葡國雞", en: "Portuguese rooster", art: true },
-  { id: "st-pauls", city: "macau", zh: "大三巴", en: "Ruins of St. Paul's", art: true },
-  { id: "pork-chop-bun", city: "macau", zh: "豬扒包", en: "Pork chop bun", art: true },
-  { id: "almond-cookie", city: "macau", zh: "杏仁餅", en: "Almond cookie", art: true },
-  { id: "pedicab", city: "macau", zh: "三輪車", en: "Pedicab", art: true },
-  { id: "merlion", city: "singapore", zh: "魚尾獅噴泉", en: "Lion-fish fountain", art: true },
-  { id: "kaya-toast", city: "singapore", zh: "咖椰吐司", en: "Kaya toast", art: true },
-  { id: "chilli-crab", city: "singapore", zh: "辣椒螃蟹", en: "Chilli crab", art: true },
-  { id: "orchid", city: "singapore", zh: "卓錦萬代蘭", en: "Miss Joaquim orchid", art: true },
-  { id: "durian", city: "singapore", zh: "榴槤", en: "Durian", art: true },
-  { id: "ice-kacang", city: "singapore", zh: "紅豆冰", en: "Ice kacang", art: true },
+  { id: "bubble-tea", t: "blue", city: "taipei", zh: "珍珠奶茶", en: "Bubble tea", art: true },
+  { id: "pineapple-cake", t: "grey", city: "taipei", zh: "鳳梨酥", en: "Pineapple cake", art: true },
+  { id: "sky-lantern", t: "yellow", city: "taipei", zh: "平溪天燈", en: "Pingxi sky lantern", art: true },
+  { id: "soup-dumplings", t: "grey", city: "taipei", zh: "小籠包", en: "Soup dumplings", art: true },
+  { id: "beef-noodles", t: "grey", city: "taipei", zh: "牛肉麵", en: "Beef noodles", art: true },
+  { id: "taipei-101", t: "orange", city: "taipei", zh: "台北101", en: "Taipei 101", art: true },
+  { id: "bolo-bun", t: "blue", city: "hk", zh: "菠蘿油", en: "Pineapple bun", art: true },
+  { id: "tram", t: "orange", city: "hk", zh: "叮叮", en: "Ding-ding tram", art: true },
+  { id: "egg-waffle", t: "grey", city: "hk", zh: "雞蛋仔", en: "Egg waffle", art: true },
+  { id: "milk-tea", t: "grey", city: "hk", zh: "港式奶茶", en: "Milk tea", art: true },
+  { id: "harbour-ferry", t: "yellow", city: "hk", zh: "渡海小輪", en: "Harbour ferry", art: true },
+  { id: "har-gow", t: "grey", city: "hk", zh: "蝦餃", en: "Har gow", art: true },
+  { id: "egg-tart", t: "blue", city: "macau", zh: "葡撻", en: "Egg tart", art: true },
+  { id: "rooster", t: "grey", city: "macau", zh: "葡國雞", en: "Portuguese rooster", art: true },
+  { id: "st-pauls", t: "orange", city: "macau", zh: "大三巴", en: "Ruins of St. Paul's", art: true },
+  { id: "pork-chop-bun", t: "grey", city: "macau", zh: "豬扒包", en: "Pork chop bun", art: true },
+  { id: "almond-cookie", t: "grey", city: "macau", zh: "杏仁餅", en: "Almond cookie", art: true },
+  { id: "pedicab", t: "yellow", city: "macau", zh: "三輪車", en: "Pedicab", art: true },
+  { id: "merlion", t: "orange", city: "singapore", zh: "魚尾獅噴泉", en: "Lion-fish fountain", art: true },
+  { id: "kaya-toast", t: "grey", city: "singapore", zh: "咖椰吐司", en: "Kaya toast", art: true },
+  { id: "chilli-crab", t: "grey", city: "singapore", zh: "辣椒螃蟹", en: "Chilli crab", art: true },
+  { id: "orchid", t: "yellow", city: "singapore", zh: "卓錦萬代蘭", en: "Miss Joaquim orchid", art: true },
+  { id: "durian", t: "blue", city: "singapore", zh: "榴槤", en: "Durian", art: true },
+  { id: "ice-kacang", t: "grey", city: "singapore", zh: "紅豆冰", en: "Ice kacang", art: true },
 ];
 const byId = Object.fromEntries(S.map(s => [s.id, s]));
 const sName = id => L(byId[id].zh, byId[id].en);
@@ -272,27 +272,25 @@ const PEOPLE = [
 ];
 const ME = { n: 1 };
 
-// My collection: copies[id][tier] = n
+// My collection. Each sticker has one fixed tier (Roy, 2026-12-11), so copies[id][its tier] = n.
 const copies = {};
-const own = (id, t, n = 1) => { copies[id] ??= {}; copies[id][t] = (copies[id][t] || 0) + n; };
-[["bubble-tea", "grey", 12], ["bubble-tea", "blue", 1], ["pineapple-cake", "grey", 4], ["soup-dumplings", "grey", 2], ["soup-dumplings", "yellow", 1],
- ["taipei-101", "grey", 1], ["kaya-toast", "grey", 3], ["orchid", "blue", 1], ["egg-tart", "grey", 6], ["egg-tart", "orange", 1], ["pedicab", "grey", 2], ["tram", "grey", 3], ["bolo-bun", "blue", 1]]
-  .forEach(a => own(...a));
+const own = (id, _t, n = 1) => { const t = byId[id].t; copies[id] ??= {}; copies[id][t] = (copies[id][t] || 0) + n; };
+[["beef-noodles", 0, 4], ["pineapple-cake", 0, 2], ["bubble-tea", 0, 1], ["sky-lantern", 0, 1], ["kaya-toast", 0, 3],
+ ["egg-tart", 0, 2], ["pedicab", 0, 1], ["milk-tea", 0, 3], ["bolo-bun", 0, 1]].forEach(a => own(...a));
 const total = id => Object.values(copies[id] || {}).reduce((a, b) => a + b, 0);
 const best = id => [...TIERS].reverse().find(t => copies[id]?.[t]);
 let wax = 46, coins = 180;
 const PACK_PRICE = 100;
-const UP_COST = { grey: 20, blue: 50 };
 
 const spare = (id, t) => copies[id]?.[t] || 0;
 
 // The Waypost board
 const WP = { zh: "台北市民廣場", en: "Taipei Civic Square" };
 const board = [
-  { id: "bubble-tea", t: "grey", x: 22, y: 18, r: -10, p: 2 }, { id: "taipei-101", t: "blue", x: 58, y: 14, r: 7, p: 3 },
-  { id: "pineapple-cake", t: "yellow", x: 82, y: 32, r: -4, p: 4 }, { id: "sky-lantern", t: "grey", x: 36, y: 40, r: 12, p: 5 },
-  { id: "beef-noodles", t: "orange", x: 70, y: 56, r: -7, p: 6 }, { id: "soup-dumplings", t: "grey", x: 20, y: 66, r: 5, p: 7 },
-  { id: "egg-tart", t: "grey", x: 48, y: 78, r: -12, p: 8 }, { id: "tram", t: "blue", x: 84, y: 82, r: 9, p: 2 },
+  { id: "bubble-tea", t: "blue", x: 22, y: 18, r: -10, p: 2 }, { id: "taipei-101", t: "orange", x: 58, y: 14, r: 7, p: 3 },
+  { id: "pineapple-cake", t: "grey", x: 82, y: 32, r: -4, p: 4 }, { id: "sky-lantern", t: "yellow", x: 36, y: 40, r: 12, p: 5 },
+  { id: "beef-noodles", t: "grey", x: 70, y: 56, r: -7, p: 6 }, { id: "soup-dumplings", t: "grey", x: 20, y: 66, r: 5, p: 7 },
+  { id: "egg-tart", t: "blue", x: 48, y: 78, r: -12, p: 8 }, { id: "tram", t: "orange", x: 84, y: 82, r: 9, p: 2 },
 ];
 
 // ---- Sticker element ----
@@ -365,11 +363,11 @@ function intro() {
   app.innerHTML = `<div class="intro">
     <h1>${L("貼紙", "Stickers")}${NEW}</h1>
     <div>${L("取代公開膠囊：沒有文字，不用審核。稀有度跟遊戲裡一樣：灰、藍、黃、橙。", "They replace public capsules: no text, nothing to moderate. Rarity is the game's own: grey, blue, yellow, orange.")}</div>
-    <div class="tierline">${TIERS.map(t => `<div class="tbox tb-${t}" style="border-radius:12px;padding:8px 6px 4px">${stk("bubble-tea", t, 54)}<small>${TIER_ODDS[t]}</small></div>`).join("")}</div>
+    <div class="tierline">${TIERS.map(t => `<div class="tbox tb-${t}" style="border-radius:12px;padding:8px 6px 4px">${stk({ grey: "beef-noodles", blue: "bubble-tea", yellow: "sky-lantern", orange: "taipei-101" }[t], t, 54)}<small>${TIER_ODDS[t]}</small></div>`).join("")}</div>
     <div class="row"><i class="coin huge" style="margin:0 6px"></i><div><b>${L("金幣", "Gold coins")}${NEW}</b><span>${L("今日尋寶、轉 Waypost、修復破損膠囊、打贏 Landmark 都給金幣。蠟球照舊。", "Today's Hunt, Waypost spins, Corrupted Capsules and Landmark wins pay coins. Wax balls stay as they are.")}</span></div></div>
     <div class="row"><div style="width:64px;height:64px;flex:none;display:grid;place-items:center">${packEl("taipei", false, 96)}</div><div><b>${L("商店的貼紙包", "Sticker packs in the Shop")}${NEW}</b><span>${L("用金幣買，每個城市一種，每包 3 張。容器照舊靠修復破損膠囊和打贏 Landmark，商店的品牌容器不變。", "Bought with coins, one per city, 3 stickers each. Vessels still come from restoring Corrupted Capsules and Landmark wins; the Shop's brand vessels stay.")}</span></div></div>
-    <div class="row">${stk("pineapple-cake", "blue", 56)}<div><b>${L("我的貼紙", "My stickers")}${NEW}</b><span>${L("沒有貼紙簿。拿到的貼紙放在商店的「我的貼紙」，只用在兩個地方：Waypost 貼紙牆和膠囊裡。", "There's no sticker book. Your stickers wait in the Shop's My stickers tab, and are used in two places only: a Waypost board and a capsule.")}</span></div></div>
-    <div class="row">${stk("tram", "yellow", 56)}<div><b>${L("10 張升一級", "10 spares level up")}${NEW}</b><span>${L("10 張一樣的 + 金幣 → 1 張高一級的（灰→藍→黃）。橙色只會從貼紙包抽到。", "10 of the same + coins → 1 of the next colour (grey → blue → yellow). Orange only comes from packs.")}</span></div></div>
+    <div class="row">${stk("pineapple-cake", "grey", 56)}<div><b>${L("貼紙簿", "Sticker book")}${NEW}</b><span>${L("貼紙簿取代護照：「我的貼紙」每個城市一頁，還有「貼紙包」。貼紙用在兩個地方：Waypost 貼紙牆和膠囊裡。", "The Sticker book replaces Passport: My stickers, a page per city, and Packs. Stickers are used in two places: a Waypost board and a capsule.")}</span></div></div>
+    <div class="row">${stk("tram", "orange", 56)}<div><b>${L("每張貼紙只有一種顏色", "One colour per sticker")}${NEW}</b><span>${L("每個城市 3 張灰、1 張藍、1 張黃、1 張橙。顏色不會變，沒有升級；重複的只會 ×2、×3。", "Each city has 3 grey, 1 blue, 1 yellow and 1 orange. A sticker never changes colour and there's no level up; duplicates just count up.")}</span></div></div>
     <div class="row">${stk("taipei-101", "orange", 56)}<div><b>${L("Waypost 貼紙牆", "Waypost sticker board")}${NEW}</b><span>${L("轉完 Waypost 後，原本的膠囊架換成貼紙牆。路過的人都看得到是誰貼的。", "After a Waypost spin, the capsule rack is replaced by a sticker board. Everyone who comes by sees who stuck what.")}</span></div></div>
     <div class="row">${stk("sky-lantern", "grey", 56)}<div><b>${L("膠囊裡的貼紙", "Stickers in a capsule")}${NEW}</b><span>${L("建立膠囊第 2 步「內容」多一個「貼紙」按鈕，最多貼 5 張。一對一和集體膠囊都可以，打開時才看得到。", "Create step 2 (Letter) gets a Stickers button, up to 5. Works for 1→1 and group capsules; seen when the capsule opens.")}</span></div></div>
     <div class="row">${stk("merlion", "orange", 56)}<div><b>${L("沒有交易", "No trading")}</b><span>${L("沒有買賣、交換和排行榜。別人看到你的貼紙，是在 Waypost 上或打開你寄的膠囊時。", "No selling, trading or rankings. People see your stickers on Wayposts, or in a capsule you send them.")}</span></div></div>
@@ -486,7 +484,7 @@ function shop() {
   app.querySelector(".back").onclick = () => go("intro");
   app.querySelector("[data-a=buy]").onclick = () => { coins -= PACK_PRICE; go("pack", { city: st.city }); };
 }
-// My stickers (in the Shop): what you own, per city, with level up. Used on Wayposts and in capsules; no pages to stick on.
+// My stickers: what you own, per city. Each sticker has one tier; duplicates add to ×n. Used on Wayposts and in capsules.
 function mine(tabs) {
   const city = st.city, items = S.filter(s => s.city === city);
   const found = items.filter(s => total(s.id)).length;
@@ -494,10 +492,10 @@ function mine(tabs) {
     <div class="chips">${Object.keys(CITIES).map(k => `<button data-city="${k}" class="${k === city ? "on" : ""}">${cityName(k)}<small>${S.filter(s => s.city === k && total(s.id)).length}/${S.filter(s => s.city === k).length}</small></button>`).join("")}</div>
     <div class="prog">${cityName(city)} ${found} / ${items.length}<div class="bar"><i style="width:${found / items.length * 100}%"></i></div></div>
     <div class="grid">${items.map(s => {
-      const b = best(s.id), canUp = ["grey", "blue"].some(t => (copies[s.id]?.[t] || 0) >= 10);
-      return `<button class="cell tbox tb-${b || "grey"}" data-id="${s.id}"><span class="no">${String(S.indexOf(s) + 1).padStart(2, "0")}</span>${canUp ? `<span class="up">${L("可升級", "Level up")}</span>` : ""}
-        <span style="height:92px;display:grid;place-items:center">${stk(s.id, b || "grey", 76, { ghost: !b })}</span><span class="n">${b ? sName(s.id) : "？"} ${b ? `<small style="color:var(--muted)">×${total(s.id)}</small>` : ""}</span>
-        <span class="dots">${TIERS.map(t => `<i class="${t}${copies[s.id]?.[t] ? " on" : ""}"></i>`).join("")}</span></button>`;
+      const b = total(s.id) > 0;
+      return `<button class="cell tbox tb-${b ? s.t : "grey"}" data-id="${s.id}"><span class="no">${String(S.indexOf(s) + 1).padStart(2, "0")}</span>
+        <span style="height:92px;display:grid;place-items:center">${stk(s.id, s.t, 76, { ghost: !b })}</span><span class="n">${b ? sName(s.id) : "？"} ${b ? `<small style="color:var(--muted)">×${total(s.id)}</small>` : ""}</span>
+        <span>${tierTag(s.t)}</span></button>`;
     }).join("")}</div>`;
   app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => go("shop", { ...st, tab: b.dataset.tab }));
   app.querySelectorAll("[data-city]").forEach(b => b.onclick = () => go("shop", { ...st, city: b.dataset.city }));
@@ -506,9 +504,12 @@ function mine(tabs) {
 }
 
 // ---- Open a pack ----
+// The odds pick the tier, then one sticker of that tier from the city.
 function roll() {
   const r = Math.random() * 100;
-  return r < 2 ? "orange" : r < 10 ? "yellow" : r < 35 ? "blue" : "grey"; // boosted for the demo
+  const t = r < 2 ? "orange" : r < 10 ? "yellow" : r < 35 ? "blue" : "grey"; // boosted for the demo
+  const pool = S.filter(x => x.city === st.city && x.t === t);
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 // Plays Codex's keyframes (manifest "sticker-pack": shake, strip lift, open, release).
 const kf = (list, fn) => list.map(k => ({ offset: k.at, ...fn(k) }));
@@ -533,7 +534,7 @@ function pack() {
     }, 450);
     setTimeout(() => {
       body.animate(kf([{ at: 0, y: .031, o: 1 }, { at: .55, y: .031, o: 1 }, { at: .76, y: .1, o: .75 }, { at: 1, y: .34, o: 0 }], k => ({ transform: `translateY(${k.y * W}px)`, opacity: k.o })), { duration: 1150, fill: "forwards" });
-      const got = [0, 1, 2].map(i => ({ id: pick[Math.floor(Math.random() * pick.length)].id, t: i === 2 ? roll() : (Math.random() < .15 ? "blue" : "grey") }));
+      const got = [0, 1, 2].map(() => { const x = roll(); return { id: x.id, t: x.t }; });
       const seen = new Set(); const fresh = got.map(g => { const n = !total(g.id) && !seen.has(g.id); seen.add(g.id); return n; });
       got.forEach(g => own(g.id, g.t));
       const res = document.createElement("div");
@@ -580,29 +581,16 @@ function drawPage(pg, page, editable, size = 92) {
   if (editable) pg.addEventListener("pointerdown", e => { if (e.target === pg && st.sel != null) { st.sel = null; render(); } });
 }
 
-// Detail sheet with level up
-function detail(id, tierSel) {
-  const t = tierSel || ["grey", "blue"].find(x => (copies[id]?.[x] || 0) >= 10) || best(id);
-  const next = TIERS[TIERS.indexOf(t) + 1];
-  const have = copies[id]?.[t] || 0, cost = UP_COST[t];
-  const canUp = t === "grey" || t === "blue";
+// Detail sheet: the sticker large, its tier and how many you have.
+function detail(id) {
+  const t = byId[id].t;
   const sc = document.createElement("div"); sc.className = "scrim";
   sc.innerHTML = `<div class="sheet"><div class="grab"></div><h3>${sName(id)}</h3>
     <div class="hero">${stk(id, t, 150)}</div>
-    <div style="text-align:center">${tierTag(t)} <span style="font:500 14px var(--serif)">× ${have}</span></div>
-    <div class="tiers">${TIERS.map(x => `<button data-t="${x}" class="tbox tb-${x} ${x === t ? "on" : ""}${copies[id]?.[x] ? "" : " none"}">${stk(id, x, 44, { ghost: !copies[id]?.[x] })}<b>${copies[id]?.[x] || 0}</b>${tierTag(x)}</button>`).join("")}</div>
-    ${canUp ? `<div class="uprow">10 × ${tn(t)} + <i class="coin"></i>${cost} → 1 × ${tierTag(next)}</div>
-      <button class="btn" data-up ${have >= 10 && coins >= cost ? "" : "disabled"}>${L("升級", "Level up")}</button>`
-      : `<div class="uprow" style="color:var(--blue)">${t === "yellow" ? L("橙色只會從貼紙包抽到", "Orange only comes from packs") : L("最高級", "Top tier")}</div>`}
+    <div style="text-align:center">${cityName(byId[id].city)} ${tierTag(t)} <span style="font:500 14px var(--serif)">× ${total(id)}</span></div>
   </div>`;
   app.appendChild(sc);
   sc.onclick = e => { if (e.target === sc) sc.remove(); };
-  sc.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { if (copies[id]?.[b.dataset.t]) { sc.remove(); detail(id, b.dataset.t); } });
-  const up = sc.querySelector("[data-up]");
-  if (up) up.onclick = () => {
-    copies[id][t] -= 10; coins -= cost; own(id, next);
-    sc.remove(); render(); detail(id, next); toast(L(`升級成${tn(next)}！`, `Levelled up to ${tn(next)}!`));
-  };
 }
 
 // ---- Waypost sticker board ----
