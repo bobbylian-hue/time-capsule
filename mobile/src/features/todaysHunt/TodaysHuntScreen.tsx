@@ -129,8 +129,12 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
     setPhase("moving");
     setActive(null); setResult(null); setRestored(null); setPicked(null); setMarks([]); setText(""); setMood("idle");
     // The figure hops along the trail it draws; the camera turns toward the pin.
-    map.current?.motion({ type: "hop", lat: q.location_lat, lng: q.location_lng, ms: 1200 });
-    await wait(1300);
+    // Walk time follows the distance, like the demo: short hops are quick, far pins take up to 3 seconds.
+    const from = start.current ?? { lat: city.lat, lng: city.lng };
+    const metres = Math.hypot((q.location_lat - from.lat) * 111_320, (q.location_lng - from.lng) * 111_320 * Math.cos(from.lat * Math.PI / 180));
+    const walk = Math.round(Math.min(3000, Math.max(1100, metres * 2.2)));
+    map.current?.motion({ type: "hop", lat: q.location_lat, lng: q.location_lng, ms: walk });
+    await wait(walk + 100);
     if (!alive.current) return;
     start.current = spot(q);
     map.current?.motion({ type: "ping", id: pinId(q), kind: "arrive" });
