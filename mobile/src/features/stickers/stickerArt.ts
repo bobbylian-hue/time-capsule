@@ -1,20 +1,34 @@
 // Sticker art from Codex's PR #278 (public/art/stickers), the gold coin and the city pack.
-// A sticker is the cute version of a vessel (#280); where its sticker isn't drawn yet, the vessel stands in.
+// Each city has six stickers with one fixed tier each (Roy, 2026-12-11); a missing drawing falls back to a vessel of the same name.
 import type { ImageSourcePropType } from "react-native";
 import { vesselParts } from "../../art/manifest";
 import type { Colour } from "../../services/stickers";
 
 export const STICKER_ART: Record<string, ImageSourcePropType> = {
-  "bubble-tea": require("../../../../public/art/stickers/sticker-bubble-tea.webp"),
+  "beef-noodles": require("../../../../public/art/stickers/sticker-beef-noodles.webp"),
+  "soup-dumplings": require("../../../../public/art/stickers/sticker-soup-dumplings.webp"),
   "pineapple-cake": require("../../../../public/art/stickers/sticker-pineapple-cake.webp"),
+  "bubble-tea": require("../../../../public/art/stickers/sticker-bubble-tea.webp"),
   "sky-lantern": require("../../../../public/art/stickers/sticker-sky-lantern.webp"),
+  "taipei-101": require("../../../../public/art/stickers/sticker-taipei-101.webp"),
+  "egg-waffle": require("../../../../public/art/stickers/sticker-egg-waffle.webp"),
+  "milk-tea": require("../../../../public/art/stickers/sticker-milk-tea.webp"),
+  "har-gow": require("../../../../public/art/stickers/sticker-har-gow.webp"),
   "bolo-bun": require("../../../../public/art/stickers/sticker-bolo-bun.webp"),
-  tram: require("../../../../public/art/stickers/sticker-tram.webp"),
+  "harbour-ferry": require("../../../../public/art/stickers/sticker-harbour-ferry.webp"),
+  "tram": require("../../../../public/art/stickers/sticker-tram.webp"),
+  "almond-cookie": require("../../../../public/art/stickers/sticker-almond-cookie.webp"),
+  "pork-chop-bun": require("../../../../public/art/stickers/sticker-pork-chop-bun.webp"),
+  "rooster": require("../../../../public/art/stickers/sticker-rooster.webp"),
   "egg-tart": require("../../../../public/art/stickers/sticker-egg-tart.webp"),
-  rooster: require("../../../../public/art/stickers/sticker-rooster.webp"),
-  pedicab: require("../../../../public/art/stickers/sticker-pedicab.webp"),
-  orchid: require("../../../../public/art/stickers/sticker-orchid.webp"),
-  durian: require("../../../../public/art/stickers/sticker-durian.webp"),
+  "pedicab": require("../../../../public/art/stickers/sticker-pedicab.webp"),
+  "st-pauls": require("../../../../public/art/stickers/sticker-st-pauls.webp"),
+  "kaya-toast": require("../../../../public/art/stickers/sticker-kaya-toast.webp"),
+  "ice-kacang": require("../../../../public/art/stickers/sticker-ice-kacang.webp"),
+  "chilli-crab": require("../../../../public/art/stickers/sticker-chilli-crab.webp"),
+  "durian": require("../../../../public/art/stickers/sticker-durian.webp"),
+  "orchid": require("../../../../public/art/stickers/sticker-orchid.webp"),
+  "merlion": require("../../../../public/art/stickers/sticker-merlion.webp"),
 };
 export const stickerSource = (artKey: string): ImageSourcePropType | null =>
   STICKER_ART[artKey] ?? (vesselParts as Record<string, { assembled?: ImageSourcePropType } | undefined>)[artKey]?.assembled ?? null;

@@ -10,9 +10,10 @@ import { Sticker } from "./Sticker";
 import { BOX, COIN, PACK, PACK_AT } from "./stickerArt";
 import { useStickerText } from "./strings";
 
+/** A sticker's own name; one we haven't named falls back to the vessel of the same id. */
 export const useStickerName = () => {
-  const { t } = useLanguage();
-  return (vessel: string) => t(`shop.vessel.${vessel}`);
+  const { t } = useLanguage(), s = useStickerText();
+  return (id: string) => s.names[id] ?? t(`shop.vessel.${id}`);
 };
 
 export const CoinIcon = ({ size = 16 }: { size?: number }) => <Image source={COIN} style={{ width: size, height: size }} resizeMode="contain" />;

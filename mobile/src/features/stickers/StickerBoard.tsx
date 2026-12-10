@@ -7,7 +7,7 @@ import { Animated, Easing, Image, PanResponder, Pressable, ScrollView, Text, Vie
 import { Avatar } from "../../components/Avatar";
 import { haptics } from "../../components/haptics";
 import type { RackAt } from "../../services/racks";
-import { COLOURS, held, StickerError, stickers, type Board, type Catalogue, type Colour, type Placement, type Wallet } from "../../services/stickers";
+import { held, StickerError, stickers, type Board, type Catalogue, type Colour, type Placement, type Wallet } from "../../services/stickers";
 import { useReducedMotion } from "../../useReducedMotion";
 import { C, sans, serif } from "../../theme";
 import { Sticker } from "./Sticker";
@@ -70,7 +70,7 @@ export function StickerBoard({ waypost, at, language, onShop }: { waypost: strin
     const d = draft, f = fix(); if (!d || !f) return;
     setBusy(true);
     try {
-      await stickers.place(waypost, { city: d.city, vessel: d.vessel, colour: d.colour, x: Math.round(d.x * 10) / 10, y: Math.round(d.y * 10) / 10, rotation: d.rotation }, f);
+      await stickers.place(waypost, { city: d.city, vessel: d.vessel, x: Math.round(d.x * 10) / 10, y: Math.round(d.y * 10) / 10, rotation: d.rotation }, f);
       void haptics.success(); setDraft(null);
       const [b, w] = await Promise.all([stickers.board(waypost, f), stickers.wallet()]); setBoard(b); setWallet(w);
       say(s.stuck);
@@ -81,10 +81,10 @@ export function StickerBoard({ waypost, at, language, onShop }: { waypost: strin
   const mine = board?.placements.find((p) => p.is_mine);
   const shown = (board?.placements ?? []).filter((p) => !(draft && p.is_mine)).slice().reverse(); // oldest first, newest on top
   const spare: (Draft & { n: number })[] = [];
-  cat?.cities.forEach((c) => c.stickers.forEach((x) => COLOURS.forEach((col) => {
-    const n = held(wallet, c.city_id, x.vessel_id, col);
-    if (n > 0) spare.push({ city: c.city_id, vessel: x.vessel_id, art: x.art_key, colour: col, x: 50, y: 48, rotation: -5, n });
-  })));
+  cat?.cities.forEach((c) => c.stickers.forEach((x) => {
+    const n = held(wallet, c.city_id, x.vessel_id);
+    if (n > 0) spare.push({ city: c.city_id, vessel: x.vessel_id, art: x.art_key, colour: x.colour, x: 50, y: 48, rotation: -5, n });
+  }));
   const at$ = (x: number, y: number) => ({ position: "absolute" as const, left: x / 100 * box.w - SIZE / 2, top: y / 100 * box.h - SIZE / 2 });
   const knob = { position: "absolute" as const, width: 12, height: 12, borderRadius: 6, backgroundColor: C.brass, borderWidth: 1, borderColor: "#8C6A2C" };
 
@@ -129,7 +129,7 @@ export function StickerBoard({ waypost, at, language, onShop }: { waypost: strin
       <Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 19, color: C.ink, textAlign: "center" }}>{s.pick}</Text>
       {mine && <Text style={{ fontFamily: sans, fontSize: 13.5, color: C.wax, textAlign: "center" }}>{s.oneEach}</Text>}
       {spare.length ? <ScrollView contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", columnGap: 10, rowGap: 14 }}>
-        {spare.map((x) => <Pressable key={`${x.city}-${x.vessel}-${x.colour}`} accessibilityRole="button" accessibilityLabel={name(x.vessel)} onPress={() => { setPicking(false); setDraft(x); }}
+        {spare.map((x) => <Pressable key={`${x.city}-${x.vessel}`} accessibilityRole="button" accessibilityLabel={name(x.vessel)} onPress={() => { setPicking(false); setDraft(x); }}
           style={{ width: "31%", flexGrow: 1, maxWidth: "32%", alignItems: "center", gap: 3, paddingTop: 10, paddingBottom: 8, paddingHorizontal: 4, borderRadius: 14, backgroundColor: BOX[x.colour].bg, borderWidth: 1.5, borderColor: BOX[x.colour].line }}>
           <Sticker art={x.art} colour={x.colour} size={70} />
           <Text numberOfLines={1} style={{ fontFamily: serif, fontWeight: "500", fontSize: 13, color: C.ink }}>{name(x.vessel)}</Text>

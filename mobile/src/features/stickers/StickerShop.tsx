@@ -1,13 +1,13 @@
-// The Shop's sticker side, as in the demo (docs/design/demos/stickers.html: "Shop", "Open a pack", "My stickers"):
-// 貼紙包 | 我的貼紙 tabs; the city packs in a row you swipe, with odds, Buy and how to earn coins; the pack opening
-// (shake, the strip tears off, three same-size boxes); My stickers per city with level up. Data from services/stickers.
+// The Sticker book's two tabs (docs/design/stickers.md; Roy, 2026-12-11): My stickers, an album page per city in the
+// old Passport's paper look, and Packs, the city packs you swipe through, with the odds, Buy and how to earn coins, and
+// the pack opening (shake, the strip tears off, three stickers). Each sticker has one fixed tier; duplicates add to ×n.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Modal, Pressable, ScrollView, Text, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { Toast } from "../../components/Toast";
 import { SealLoader } from "../../components/SealLoader";
 import { haptics } from "../../components/haptics";
 import { useLanguage } from "../../i18n";
-import { colours, COLOURS, held, StickerError, stickers, type Catalogue, type Colour, type PackResult, type StickerCity, type Wallet } from "../../services/stickers";
+import { COLOURS, found, held, StickerError, stickers, type Catalogue, type Colour, type PackResult, type StickerCity, type Wallet } from "../../services/stickers";
 import { useReducedMotion } from "../../useReducedMotion";
 import { C, sans, serif } from "../../theme";
 import { Sticker } from "./Sticker";
@@ -17,24 +17,22 @@ import { useStickerText } from "./strings";
 
 export { CoinCount };
 const pct = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
-const cover = (c: StickerCity) => c.stickers[0].art_key;
-// A sticker's best colour, and how many you hold across colours.
-const best = (w: Wallet, city: string, vessel: string) => { const h = colours(w, city, vessel); return h[h.length - 1] as Colour | undefined; };
-const total = (w: Wallet, city: string, vessel: string) => COLOURS.reduce((n, c) => n + held(w, city, vessel, c), 0);
+// The pack window shows the city's blue sticker (bubble tea for Taipei, as Codex drew it).
+const cover = (c: StickerCity) => (c.stickers.find((x) => x.colour === "blue") ?? c.stickers[0]).art_key;
 
-/** 貼紙包 | 我的貼紙, the demo's segmented control. */
+/** My stickers | Sticker packs, as two bookmark tabs on the page. */
 function Tabs({ tab, onTab, order }: { tab: "packs" | "mine"; onTab: (t: "packs" | "mine") => void; order: ("packs" | "mine")[] }) {
-  const s = useStickerText(), { language } = useLanguage();
-  return <View style={{ flexDirection: "row", backgroundColor: C.glass, borderRadius: 999, padding: 4 }}>
+  const s = useStickerText();
+  return <View style={{ flexDirection: "row", justifyContent: "center", gap: 28, borderBottomWidth: 1, borderBottomColor: "rgba(201,161,90,.45)" }}>
     {order.map((k) => <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => onTab(k)}
-      style={{ flex: 1, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6, paddingVertical: 6, borderRadius: 999, backgroundColor: tab === k ? C.white : "transparent" }}>
-      <Text style={{ fontFamily: sans, fontSize: 14, color: C.ink }}>{k === "packs" ? s.packs : s.mine}</Text>{k === "mine" && <NewMark label={language === "zh" ? "新" : "New"} />}
+      style={{ paddingTop: 6, paddingBottom: 8, borderBottomWidth: 2.5, borderBottomColor: tab === k ? C.brass : "transparent", marginBottom: -1.5 }}>
+      <Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 16, color: tab === k ? C.plum : C.muted }}>{k === "packs" ? s.packs : s.mine}</Text>
     </Pressable>)}
   </View>;
 }
 
 /** The sticker book (from the dock) puts My stickers first; `tab` picks the opening tab. */
-export function StickerShop({ onCoins, book, tab: first }: { onCoins?: (n: number) => void; book?: boolean; tab?: "packs" | "mine" }) {
+export function StickerShop({ onCoins, onFound, book, tab: first }: { onCoins?: (n: number) => void; onFound?: (n: number, of: number) => void; book?: boolean; tab?: "packs" | "mine" }) {
   const s = useStickerText();
   const { language } = useLanguage();
   const [cat, setCat] = useState<Catalogue | null>(null), [wallet, setWallet] = useState<Wallet | null>(null);
@@ -47,6 +45,11 @@ export function StickerShop({ onCoins, book, tab: first }: { onCoins?: (n: numbe
     catch { setError(s.errors.unknown); }
   }, [s]);
   useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    if (!cat || !wallet) return;
+    const all = cat.cities.flatMap((c) => c.stickers.map((x) => found(wallet, c.city_id, x.vessel_id)));
+    onFound?.(all.filter(Boolean).length, all.length);
+  }, [cat, wallet]);
   const setW = (w: Wallet) => { setWallet(w); onCoins?.(w.gold_coins); };
   if (!cat || !wallet) return error ? <View style={{ gap: 10 }}><Toast message={error} /><Pill title={s.retry} onPress={() => void load()} /></View> : <SealLoader size={44} />;
   const series = cat.cities.find((c) => c.city_id === city) ?? cat.cities[0];
@@ -55,11 +58,11 @@ export function StickerShop({ onCoins, book, tab: first }: { onCoins?: (n: numbe
     <Tabs tab={tab} onTab={setTab} order={book ? ["mine", "packs"] : ["packs", "mine"]} />
     {tab === "packs"
       ? <Packs cat={cat} wallet={wallet} city={series.city_id} cname={cname} onCity={setCity} onBuy={() => { void haptics.tick(); setOpening(series.city_id); }} />
-      : <Mine cat={cat} wallet={wallet} series={series} cname={cname} onCity={setCity} onOpen={(v) => setDetail(v)} onMissing={() => say(s.notFound)} />}
+      : <Album cat={cat} wallet={wallet} cname={cname} onOpen={(c, v) => setDetail(`${c}/${v}`)} onMissing={() => say(s.notFound)} />}
     <Toast message={notice || error} />
     {opening && <PackOpening city={cat.cities.find((c) => c.city_id === opening)!} cname={cname(cat.cities.find((c) => c.city_id === opening)!)}
       onDone={(w, next) => { setOpening(null); if (w) setW(w); if (next === "mine") setTab("mine"); }} />}
-    <LevelSheet cat={cat} city={series.city_id} vessel={detail} wallet={wallet} onClose={() => setDetail(null)} onWallet={setW} onNotice={say} />
+    <StickerSheet cat={cat} pick={detail} wallet={wallet} cname={cname} onClose={() => setDetail(null)} />
   </View>;
 }
 
@@ -109,39 +112,40 @@ function Packs({ cat, wallet, city, cname, onCity, onBuy }: { cat: Catalogue; wa
   </View>;
 }
 
-/** My stickers: one city at a time, a numbered grid with outlines for stickers you haven't found. */
-function Mine({ cat, wallet, series, cname, onCity, onOpen, onMissing }: { cat: Catalogue; wallet: Wallet; series: StickerCity; cname: (c: StickerCity) => string; onCity: (c: string) => void; onOpen: (v: string) => void; onMissing: () => void }) {
+/** My stickers: an album page per city. A found sticker sits a little tilted on its spot; one you haven't found is an
+ *  empty spot with its number and a faint printed outline, like a sticker album. */
+function Album({ cat, wallet, cname, onOpen, onMissing }: { cat: Catalogue; wallet: Wallet; cname: (c: StickerCity) => string; onOpen: (city: string, v: string) => void; onMissing: () => void }) {
   const s = useStickerText(), name = useStickerName();
-  const found = (c: StickerCity) => c.stickers.filter((x) => colours(wallet, c.city_id, x.vessel_id).length).length;
-  const n = found(series), of = series.stickers.length;
-  const offset = cat.cities.slice(0, cat.cities.indexOf(series)).reduce((a, c) => a + c.stickers.length, 0);
-  return <View style={{ gap: 12 }}>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-      {cat.cities.map((c) => { const on = c.city_id === series.city_id;
-        return <Pressable key={c.city_id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onCity(c.city_id)}
-          style={{ flexDirection: "row", alignItems: "baseline", gap: 4, borderWidth: 1.5, borderColor: on ? C.blue : C.line, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 3, backgroundColor: C.white }}>
-          <Text style={{ fontFamily: sans, fontSize: 13.5, color: on ? C.blue : C.ink }}>{cname(c)}</Text><Text style={{ fontFamily: sans, fontSize: 11, color: C.muted }}>{found(c)}/{c.stickers.length}</Text>
-        </Pressable>; })}
-    </ScrollView>
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 13, color: C.ink }}>{s.progress(cname(series), n, of)}</Text>
-      <View style={{ flex: 1, height: 6, borderRadius: 999, backgroundColor: C.line, overflow: "hidden" }}><View style={{ width: `${n / of * 100}%`, height: "100%", backgroundColor: C.brass }} /></View>
-    </View>
-    <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 10, rowGap: 14 }}>
-      {series.stickers.map((x, k) => {
-        const b = best(wallet, series.city_id, x.vessel_id), box = BOX[b ?? "grey"];
-        const canUp = cat.level_ups.some((l) => held(wallet, series.city_id, x.vessel_id, l.from_colour) >= l.copies);
-        const have = colours(wallet, series.city_id, x.vessel_id);
-        return <Pressable key={x.vessel_id} accessibilityRole="button" accessibilityLabel={b ? name(x.vessel_id) : s.notFound} onPress={() => b ? onOpen(x.vessel_id) : onMissing()}
-          style={{ width: "31%", flexGrow: 1, maxWidth: "32%", alignItems: "center", gap: 3, paddingTop: 10, paddingBottom: 8, paddingHorizontal: 4, borderRadius: 14, backgroundColor: b ? box.bg : C.white, borderWidth: 1.5, borderColor: b ? box.line : C.line }}>
-          <Text style={{ position: "absolute", left: 8, top: 4, fontFamily: serif, fontSize: 11, color: C.muted }}>{String(offset + k + 1).padStart(2, "0")}</Text>
-          {canUp && <Text style={{ position: "absolute", right: 6, top: 6, zIndex: 2, fontFamily: sans, fontWeight: "700", fontSize: 10, color: C.white, backgroundColor: C.blue, borderRadius: 999, paddingHorizontal: 6, overflow: "hidden" }}>{s.canLevel}</Text>}
-          <View style={{ height: 92, justifyContent: "center" }}><Sticker art={x.art_key} colour={b ?? "grey"} size={78} ghost={!b} /></View>
-          <Text numberOfLines={2} style={{ fontFamily: serif, fontWeight: "500", fontSize: 12.5, lineHeight: 16, color: C.ink, textAlign: "center" }}>{b ? name(x.vessel_id) : "？"}{b ? <Text style={{ color: C.muted, fontSize: 12 }}>{`  ×${total(wallet, series.city_id, x.vessel_id)}`}</Text> : null}</Text>
-          <View style={{ flexDirection: "row", gap: 3 }}>{COLOURS.map((c) => <View key={c} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: have.includes(c) ? BOX[c].line : C.line }} />)}</View>
-        </Pressable>;
-      })}
-    </View>
+  let no = 0;
+  return <View style={{ gap: 22 }}>
+    {cat.cities.map((c) => {
+      const n = c.stickers.filter((x) => found(wallet, c.city_id, x.vessel_id)).length;
+      return <View key={c.city_id} style={{ gap: 10 }}>
+        <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "rgba(201,161,90,.5)", borderStyle: "dashed", paddingBottom: 4 }}>
+          <Text style={{ fontFamily: serif, fontSize: 19, color: C.plum }}>{cname(c)}</Text>
+          <Text style={{ fontFamily: serif, fontSize: 13, color: C.brass }}>{n} / {c.stickers.length}</Text>
+        </View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8, rowGap: 12 }}>
+          {c.stickers.map((x, k) => {
+            no += 1;
+            const got = found(wallet, c.city_id, x.vessel_id), copies = held(wallet, c.city_id, x.vessel_id);
+            const tilt = [-6, 4, -3, 5, -4, 3, -5][k % 7];
+            return <Pressable key={x.vessel_id} accessibilityRole="button" accessibilityLabel={got ? name(x.vessel_id) : `${String(no).padStart(2, "0")} · ${s.notFound}`} onPress={() => got ? onOpen(c.city_id, x.vessel_id) : onMissing()}
+              style={{ width: "31%", flexGrow: 1, maxWidth: "33%", minHeight: 138, alignItems: "center", justifyContent: "flex-end", gap: 2, paddingTop: 16, paddingBottom: 6, paddingHorizontal: 4,
+                borderRadius: 12, borderWidth: 1, borderStyle: "dashed", borderColor: got ? "transparent" : "rgba(201,161,90,.7)", backgroundColor: got ? "transparent" : "rgba(255,249,234,.65)" }}>
+              <Text style={{ position: "absolute", left: 8, top: 4, fontFamily: serif, fontSize: 11, color: C.brass }}>{String(no).padStart(2, "0")}</Text>
+              <View style={{ height: 84, justifyContent: "center", transform: [{ rotate: got ? `${tilt}deg` : "0deg" }] }}>
+                {got ? <Sticker art={x.art_key} colour={x.colour} size={76} /> : <View style={{ opacity: .35 }}><Sticker art={x.art_key} colour={x.colour} size={64} ghost still /></View>}
+              </View>
+              {got ? <>
+                <Text numberOfLines={2} style={{ fontFamily: serif, fontSize: 12.5, lineHeight: 16, color: C.ink, textAlign: "center" }}>{name(x.vessel_id)}</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><TierTag c={x.colour} />{copies > 1 && <Text style={{ fontFamily: serif, fontSize: 12, color: C.muted }}>×{copies}</Text>}</View>
+              </> : <Text style={{ fontFamily: serif, fontSize: 12, color: C.brass, opacity: .8 }}>{s.colour[x.colour]}</Text>}
+            </Pressable>;
+          })}
+        </View>
+      </View>;
+    })}
   </View>;
 }
 
@@ -219,41 +223,19 @@ function PackOpening({ city, cname, onDone }: { city: StickerCity; cname: string
   </Modal>;
 }
 
-/** One sticker: its four colours, the copies of each, and level up (10 of a colour + coins → 1 of the next). */
-function LevelSheet({ cat, city, vessel, wallet, onClose, onWallet, onNotice }: { cat: Catalogue; city: string; vessel: string | null; wallet: Wallet; onClose: () => void; onWallet: (w: Wallet) => void; onNotice: (m: string) => void }) {
-  const s = useStickerText(), name = useStickerName();
-  const [pick, setPick] = useState<Colour | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
-  useEffect(() => { setPick(null); setError(""); }, [vessel]);
-  const x = vessel ? cat.cities.find((c) => c.city_id === city)?.stickers.find((v) => v.vessel_id === vessel) : undefined;
-  if (!vessel || !x) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
-  const have = colours(wallet, city, vessel);
-  const colour: Colour = pick ?? cat.level_ups.find((l) => held(wallet, city, vessel, l.from_colour) >= l.copies)?.from_colour ?? have[have.length - 1] ?? "grey";
-  const rule = cat.level_ups.find((l) => l.from_colour === colour), n = held(wallet, city, vessel, colour);
-  const up = async () => {
-    if (!rule) return;
-    setBusy(true); setError("");
-    try { const r = await stickers.levelUp(city, vessel, colour); void haptics.success(); onWallet(await stickers.wallet()); setPick(r.to_colour); onNotice(s.levelled(s.colour[r.to_colour])); }
-    catch (e) { setError(s.errors[e instanceof StickerError ? e.code : "unknown"] ?? s.errors.unknown); }
-    finally { setBusy(false); }
-  };
-  return <Sheet visible onClose={onClose}>
-    <Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 19, color: C.ink, textAlign: "center" }}>{name(vessel)}</Text>
-    <View style={{ alignItems: "center", paddingTop: 6, paddingBottom: 2 }}><Sticker art={x.art_key} colour={colour} size={150} /></View>
-    <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6 }}><TierTag c={colour} /><Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 14, color: C.ink }}>× {n}</Text></View>
-    <View style={{ flexDirection: "row", gap: 6 }}>{COLOURS.map((c) => { const got = have.includes(c);
-      return <Pressable key={c} accessibilityRole="button" accessibilityState={{ selected: c === colour, disabled: !got }} onPress={() => got && setPick(c)}
-        style={{ flex: 1, alignItems: "center", gap: 2, paddingVertical: 8, paddingHorizontal: 2, borderRadius: 12, backgroundColor: BOX[c].bg, borderWidth: c === colour ? 2.5 : 1.5, borderColor: c === colour ? C.blue : BOX[c].line, opacity: got ? 1 : .45 }}>
-        <Sticker art={x.art_key} colour={c} size={44} ghost={!got} still />
-        <Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 13, color: C.ink }}>{held(wallet, city, vessel, c)}</Text><TierTag c={c} />
-      </Pressable>; })}</View>
-    {rule ? <>
-      <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-        <Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 14, color: C.ink }}>{rule.copies} × {s.colour[rule.from_colour]} +</Text><CoinIcon />
-        <Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 14, color: C.ink }}>{rule.cost} → 1 ×</Text><TierTag c={rule.to_colour} />
+/** One found sticker, large: its name, tier and how many you hold. */
+function StickerSheet({ cat, pick, wallet, cname, onClose }: { cat: Catalogue; pick: string | null; wallet: Wallet; cname: (c: StickerCity) => string; onClose: () => void }) {
+  const name = useStickerName();
+  const [cityId, vessel] = pick?.split("/") ?? [];
+  const c = cat.cities.find((x) => x.city_id === cityId), x = c?.stickers.find((v) => v.vessel_id === vessel);
+  return <Sheet visible={!!(c && x)} onClose={onClose}>
+    {c && x && <>
+      <Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 19, color: C.ink, textAlign: "center" }}>{name(x.vessel_id)}</Text>
+      <View style={{ alignItems: "center", paddingTop: 6, paddingBottom: 2 }}><Sticker art={x.art_key} colour={x.colour} size={150} /></View>
+      <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 8 }}>
+        <Text style={{ fontFamily: serif, fontSize: 14, color: C.muted }}>{cname(c)}</Text><TierTag c={x.colour} />
+        <Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 14, color: C.ink }}>× {held(wallet, c.city_id, x.vessel_id)}</Text>
       </View>
-      <Pill title={s.levelUp} disabled={busy || n < rule.copies || wallet.gold_coins < rule.cost} onPress={() => void up()} />
-    </> : <Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 14, color: C.blue, textAlign: "center" }}>{colour === "yellow" ? s.orangeOnly : s.top}</Text>}
-    <Toast message={error} />
+    </>}
   </Sheet>;
 }
-
