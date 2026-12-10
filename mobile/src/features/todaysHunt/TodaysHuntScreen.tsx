@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Image, type ImageSourcePropType, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { gameArt, stamps, vesselParts } from "../../art/manifest";
+import { gameArt, vesselParts } from "../../art/manifest";
 import { ArtIcon } from "../../components/ArtIcon";
 import { Avatar } from "../../components/Avatar";
 import { haptics } from "../../components/haptics";
@@ -9,7 +9,7 @@ import { useAuth } from "../../services/auth";
 import { localPriceText, localText, parseGuess, usdText, type ExplorerCity, type GuessMark } from "../../services/cityPuzzle";
 import { type CorruptedCapsule, type GameState } from "../../services/game";
 import { guessHint, type Quest, type QuestResult } from "../../services/quests";
-import { CITY_STAMP, HOME_CATCH_VESSELS, todaysHunt, TODAYS_HUNT_REWARD, TODAYS_HUNT_SAMPLE, TodaysHuntError, type HuntFriend, type TodaysHunt } from "../../services/todaysHunt";
+import { HOME_CATCH_VESSELS, todaysHunt, TODAYS_HUNT_REWARD, TODAYS_HUNT_SAMPLE, TodaysHuntError, type HuntFriend, type TodaysHunt } from "../../services/todaysHunt";
 import { C, radii, sans, serif, shadows, spacing } from "../../theme";
 import { useReducedMotion } from "../../useReducedMotion";
 import { useExplorerText } from "../explorer/strings";
@@ -35,7 +35,7 @@ const FALLBACK_STATE: GameState = { xp: 0, level: 1, xp_to_next: 0, wax_balls: 0
 
 /**
  * Today's Hunt over the Journey map (docs/design/hunt-loop.md, section 1): the pins drop in, the figure hops
- * along a trail to each one, its quest card flips up, the pin turns purple, and the city's stamp lands at the end.
+ * along a trail to each one, its quest card flips up, the pin turns purple, and a treasure chest opens at the end.
  * Played from anywhere; nothing here checks location.
  */
 export function TodaysHuntScreen({ city, language, map, gameState, onState, onMap, onFinish, onClose }: {
@@ -157,7 +157,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
     setPhase("finale");
     setChest(fresh);
     setActive(null);
-    // Pull back to show the whole trail, then the city's stamp slams onto the result.
+    // Pull back to show the whole trail, then the day's result pops up (the chest covers it the first time).
     map.current?.fit(everything(d), { padding: { top: 120, bottom: Math.round(height * .5), left: 50, right: 50 }, pitch: 30, bearing: 0, ms: 1400 });
     void todaysHunt.friends(city.id).then((f) => { if (alive.current) setFriends(f); }).catch(() => {});
     stamp.setValue(0);
@@ -345,8 +345,8 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
 
         {phase === "finale" && day && <View style={[card, { gap: 12 }]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-            <Animated.View style={{ opacity: stamp, transform: [{ scale: stamp.interpolate({ inputRange: [0, 1], outputRange: [2.6, 1] }) }, { rotate: stamp.interpolate({ inputRange: [0, 1], outputRange: ["-28deg", "-8deg"] }) }] }}>
-              <Image source={stamps[CITY_STAMP[city.id]] ?? stamps.taipei101} style={{ width: 84, height: 84 }} accessibilityIgnoresInvertColors />
+            <Animated.View style={{ opacity: stamp, transform: [{ scale: stamp.interpolate({ inputRange: [0, 1], outputRange: [1.8, 1] }) }] }}>
+              <Image source={vesselParts["treasure-chest"].assembled} resizeMode="contain" style={{ width: 84, height: 72 }} accessibilityIgnoresInvertColors />
             </Animated.View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ fontFamily: serif, fontSize: 20, color: C.ink }}>{t.doneTitle}</Text>
@@ -383,7 +383,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
     {phase === "finale" && day && chest && <ChestReward chest still={reduced} small={t.chestSmall} title={t.chestTitle} tapLabel={t.tapChest}
       items={[
         { key: "wax", rarity: "grey", image: gameArt.ball.wax, name: t.rewardWax, sub: `×${TODAYS_HUNT_REWARD}` },
-        { key: "score", rarity: "blue", image: stamps[CITY_STAMP[city.id]] ?? stamps.taipei101, name: t.rewardScore, sub: t.score(score) },
+        { key: "score", rarity: "blue", icon: <Text style={{ fontFamily: serif, fontSize: 26, color: C.blue }}>{score}</Text>, name: t.rewardScore, sub: t.score(score) },
         ...(day.streak > 0 ? [{ key: "streak", rarity: "yellow" as const, icon: <Text style={{ fontSize: 34 }}>🔥</Text>, name: t.rewardStreak, sub: t.days(day.streak) }] : []),
       ]} actions={[{ label: t.collect, onPress: () => { void haptics.tap(); setChest(false); } }]} />}
     {arriving != null && <ArrivalStamp title={t.arrived} place={arriving} onDone={() => arrived.current()} still={reduced} />}
