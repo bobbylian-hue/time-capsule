@@ -19,7 +19,7 @@ Roy's ask (2026-12-11): more stickers per city, including short, friendly local 
 | Yellow | 2 | 1 thing from #278, 1 phrase |
 | Orange | 1 | The city's Landmark-type icon from #278 (Taipei 101, the tram, St. Paul's, the Merlion fountain) |
 
-Phrases fit tiers the same way things do: everyday words (hello, thanks) are grey, a phrase with a little story is blue, and each city's most charming phrase is yellow. Orange stays the city's icon only. Packs don't change: a pack rolls the tier, then picks any sticker of that tier, thing or phrase. With 6 greys, each grey is a little less likely than before, and the rare ones stay rare.
+Phrases fit tiers the same way things do: everyday words (hello, thanks) are grey, a phrase with a little story is blue, and each city's most charming phrase is yellow. Orange stays the city's icon only. **Packs are being redesigned** (Roy, 2026-12-11: packs aren't one per city; foil colours mark a batch or season). These 24 may ship as their own batch; the sticker plan in #277 decides how batches work. Within a pack nothing else changes: it rolls the tier, then picks any sticker of that tier, thing or phrase. With 6 greys, each grey is a little less likely than before, and the rare ones stay rare.
 
 ## The stickers
 
