@@ -44,7 +44,7 @@ const strings = {
     short: (n: number) => `還差 ${n} 金幣`,
     earn: "賺金幣",
     earnTodaysHunt: "今日尋寶",
-    earnLandmark: "打贏 Landmark",
+    earnLandmark: "打贏地標",
     earnCatch: "修復破損膠囊",
     earnSpin: "轉 Waypost",
     tap: "點一下撕開",

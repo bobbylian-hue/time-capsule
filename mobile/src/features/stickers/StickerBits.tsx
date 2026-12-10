@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from "react";
 import { Animated, Easing, Image, Modal, Pressable, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { useLanguage } from "../../i18n";
 import type { Colour } from "../../services/stickers";
+import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useReducedMotion } from "../../useReducedMotion";
 import { C, sans, serif } from "../../theme";
 import { Sticker } from "./Sticker";
@@ -99,4 +100,41 @@ export function PackArt({ width, city, cover, idle, bodyStyle, stripStyle }: {
       <Image source={PACK.strip} style={fill} resizeMode="contain" />
     </Animated.View>
   </Animated.View>;
+}
+
+// ---- The pack opening's night, from Today's Hunt's chest reward (claude/hunt-juice LessonFx: ChestReward, Confetti) ----
+
+/** Navy with a soft radial glow, full screen behind the pack opening. */
+export function Night() {
+  return <Svg pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} width="100%" height="100%">
+    <Defs><RadialGradient id="stk-night" cx="50%" cy="42%" r="70%"><Stop offset="0" stopColor="#2c4c7c" /><Stop offset=".7" stopColor={C.ink} /></RadialGradient></Defs>
+    <Rect width="100%" height="100%" fill="url(#stk-night)" />
+  </Svg>;
+}
+
+/** The chest reward's buttons: brass, or a white outline for the second choice. */
+export function NightButton({ label, onPress, ghost }: { label: string; onPress: () => void; ghost?: boolean }) {
+  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ paddingVertical: 14, borderRadius: 16, alignItems: "center",
+    backgroundColor: ghost ? "transparent" : C.brass, borderWidth: ghost ? 2 : 0, borderColor: "rgba(255,255,255,.35)",
+    borderBottomWidth: ghost ? 2 : 4, borderBottomColor: ghost ? "rgba(255,255,255,.35)" : "#8a6a2e", transform: [{ translateY: pressed ? 2 : 0 }] })}>
+    <Text style={{ fontFamily: sans, fontSize: 16, fontWeight: "800", color: ghost ? C.white : C.ink }}>{label}</Text>
+  </Pressable>;
+}
+
+const CONFETTI = [C.brass, C.blue, C.wax, "#5A8FD0", "#E0B43C", C.plum];
+/** Confetti over everything; a new `shot` value drops another handful. */
+export function Confetti({ shot, width, count = 18, still }: { shot: number; width: number; count?: number; still?: boolean }) {
+  const fall = useRef(new Animated.Value(0)).current;
+  const bits = React.useMemo(() => Array.from({ length: shot ? count : 0 }, (_, i) => ({ x: Math.random() * width, d: .55 + Math.random() * .45, r: 360 + Math.random() * 540, c: CONFETTI[i % CONFETTI.length], w: 6 + Math.random() * 4 })), [shot]);
+  useEffect(() => {
+    if (!shot || still) return;
+    fall.setValue(0);
+    Animated.timing(fall, { toValue: 1, duration: 1400, easing: Easing.in(Easing.quad), useNativeDriver: true }).start();
+  }, [shot]);
+  if (!shot || still) return null;
+  return <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" }}>
+    {bits.map((b, i) => <Animated.View key={`${shot}-${i}`} style={{ position: "absolute", top: -12, left: b.x, width: b.w, height: b.w * 1.5, borderRadius: 2, backgroundColor: b.c,
+      opacity: fall.interpolate({ inputRange: [0, .85, 1], outputRange: [1, 1, 0] }),
+      transform: [{ translateY: fall.interpolate({ inputRange: [0, 1], outputRange: [0, 700 * b.d] }) }, { rotate: fall.interpolate({ inputRange: [0, 1], outputRange: ["0deg", `${b.r}deg`] }) }] }} />)}
+  </View>;
 }

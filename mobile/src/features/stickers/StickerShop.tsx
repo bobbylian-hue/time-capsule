@@ -11,7 +11,7 @@ import { COLOURS, found, held, StickerError, stickers, type Catalogue, type Colo
 import { useReducedMotion } from "../../useReducedMotion";
 import { C, sans, serif } from "../../theme";
 import { Sticker } from "./Sticker";
-import { CoinCount, CoinIcon, NewMark, PackArt, Pill, Sheet, TierTag, useStickerName } from "./StickerBits";
+import { CoinCount, CoinIcon, Confetti, Night, NightButton, PackArt, Pill, Sheet, TierTag, useStickerName } from "./StickerBits";
 import { BOX, BURST, kf, PACK_KF } from "./stickerArt";
 import { useStickerText } from "./strings";
 
@@ -159,10 +159,11 @@ function PackOpening({ city, cname, onDone }: { city: StickerCity; cname: string
   const open = useRef(new Animated.Value(0)).current, release = useRef(new Animated.Value(0)).current, spin = useRef(new Animated.Value(0)).current;
   const pops = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
   const [result, setResult] = useState<PackResult | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(""), [gone, setGone] = useState(false);
+  const [shot, setShot] = useState(0), [ready, setReady] = useState(false);
   const request = useMemo(() => stickers.newRequest(), []);
   useEffect(() => {
     if (reduced) return;
-    const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 14000, easing: Easing.linear, useNativeDriver: true })); loop.start(); return () => loop.stop();
+    const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 18000, easing: Easing.linear, useNativeDriver: true })); loop.start(); return () => loop.stop();
   }, [reduced]);
   const run = (v: Animated.Value, ms: number) => new Promise<void>((r) => { setTimeout(r, ms + 60); Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: true }).start(() => r()); });
   const tear = async () => {
@@ -170,13 +171,15 @@ function PackOpening({ city, cname, onDone }: { city: StickerCity; cname: string
     setBusy(true); setError(""); void haptics.tick();
     const buying = stickers.buyPack(city.city_id, request);
     try {
-      if (!reduced) { await Promise.all([run(shake, 450), run(strip, 450)]); await run(open, 300); }
+      if (!reduced) { const tore = Promise.all([run(shake, 450), run(strip, 450)]); setTimeout(() => setShot((n) => n + 1), 260); await tore; await run(open, 300); }
       const res = await buying;
       void haptics.success();
       setResult(res);
-      if (reduced) { setGone(true); pops.forEach((p) => p.setValue(1)); return; }
-      void run(release, 1150).then(() => setGone(true));
-      Animated.stagger(350, pops.map((p) => Animated.spring(p, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }))).start();
+      if (reduced) { setGone(true); pops.forEach((p) => p.setValue(1)); setReady(true); return; }
+      // The buttons come up only once the pack has fallen away and the last sticker has landed.
+      const fell = run(release, 1150).then(() => setGone(true));
+      const landed = new Promise<void>((r) => Animated.stagger(350, pops.map((p) => Animated.spring(p, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }))).start(() => r()));
+      void Promise.all([fell, landed]).then(() => setTimeout(() => setReady(true), 250));
     } catch (e) {
       [shake, strip, open].forEach((v) => v.setValue(0));
       setError(s.errors[e instanceof StickerError ? e.code : "unknown"] ?? s.errors.unknown);
@@ -191,20 +194,21 @@ function PackOpening({ city, cname, onDone }: { city: StickerCity; cname: string
     { translateY: strip.interpolate({ ...kf(PACK_KF.strip, 2), outputRange: PACK_KF.strip.map((r) => r[2] * W) }) },
     { rotate: strip.interpolate({ ...kf(PACK_KF.strip, 3), outputRange: PACK_KF.strip.map((r) => `${r[3]}deg`) }) }] };
   return <Modal visible animationType="fade" onRequestClose={() => { if (!busy) close("shop"); }}>
-    <View style={{ flex: 1, backgroundColor: C.paper, alignItems: "center", justifyContent: "center", padding: 16, overflow: "hidden" }}>
-      <View pointerEvents="none" style={{ position: "absolute", width: sw * 1.6, height: sw * 1.6, borderRadius: sw, backgroundColor: C.glass, opacity: .55, top: sh * .42 - sw * .8 }} />
-      <Animated.Image source={BURST} pointerEvents="none" resizeMode="contain" style={{ position: "absolute", width: 260, height: 260, top: sh * .42 - 130, opacity: .55, transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }} />
+    {/* The night from Today's Hunt's chest reward: navy with a soft glow and slowly turning light rays. */}
+    <View style={{ flex: 1, backgroundColor: C.ink, alignItems: "center", justifyContent: "center", padding: 16, overflow: "hidden" }}>
+      <Night />
+      <Animated.Image source={BURST} pointerEvents="none" resizeMode="contain" style={{ position: "absolute", width: 560, height: 560, top: sh * .42 - 280, opacity: .5, transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }} />
       {!gone && <View style={{ position: "absolute", top: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
-        {!result && <Text style={{ fontFamily: sans, fontSize: 13, color: C.blue, marginBottom: 6 }}>{s.from(cname)}</Text>}
+        {!result && <Text style={{ fontFamily: sans, fontSize: 13, fontWeight: "700", letterSpacing: 2, color: C.white, opacity: .85, marginBottom: 6 }}>{s.from(cname)}</Text>}
         <Animated.View style={{ transformOrigin: "50% 60%", transform: [{ rotate: shake.interpolate({ ...kf(PACK_KF.shake, 1), outputRange: PACK_KF.shake.map((r) => `${r[1]}deg`) }) }] }}>
           <Pressable accessibilityRole="button" accessibilityLabel={s.tap} disabled={busy || !!result} onPress={() => void tear()}>
             <PackArt width={W} city={cname} cover={cover(city)} idle={!busy && !result} bodyStyle={bodyStyle} stripStyle={stripStyle} />
           </Pressable>
         </Animated.View>
-        {!result && <Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 14, color: C.blue, opacity: busy ? 0 : 1, marginTop: -W * .06 }}>{s.tap}</Text>}
+        {!result && <Text style={{ fontFamily: sans, fontSize: 13, color: C.white, opacity: busy ? 0 : .7, marginTop: -W * .06 }}>{s.tap}</Text>}
       </View>}
       {result && <View style={{ alignItems: "center", gap: 18, width: "100%" }}>
-        <Text style={{ fontFamily: sans, fontSize: 13, color: C.blue }}>{cname} · {s.packSize(result.stickers.length)}</Text>
+        <Text style={{ fontFamily: sans, fontSize: 14, fontWeight: "900", letterSpacing: 3, color: C.white }}>{cname} · {s.packSize(result.stickers.length)}</Text>
         <View style={{ flexDirection: "row", gap: sw < 400 ? 8 : 14, justifyContent: "center" }}>
           {result.stickers.map((x, k) => <Animated.View key={k} style={{ width: sw < 400 ? 104 : 120, height: 186, justifyContent: "flex-end", alignItems: "center", gap: 6, paddingTop: 10, paddingHorizontal: 8, paddingBottom: 8,
             borderRadius: 14, backgroundColor: BOX[x.colour].bg, borderWidth: 1.5, borderColor: BOX[x.colour].line, opacity: pops[k],
@@ -214,10 +218,11 @@ function PackOpening({ city, cname, onDone }: { city: StickerCity; cname: string
             <View style={{ height: 18 }}>{x.is_new && <Text style={{ fontFamily: sans, fontWeight: "700", fontSize: 10, color: C.white, backgroundColor: C.wax, borderRadius: 999, paddingHorizontal: 6, overflow: "hidden" }}>{s.isNew}</Text>}</View>
           </Animated.View>)}
         </View>
-        <View style={{ width: "100%", maxWidth: 300, gap: 8, marginTop: 10 }}>
-          <Pill title={s.seeMine} onPress={() => close("mine")} /><Pill title={s.another} kind="ghost" onPress={() => close("shop")} />
+        <View style={{ width: "100%", maxWidth: 320, gap: 10, marginTop: 10, opacity: ready ? 1 : 0 }} pointerEvents={ready ? "auto" : "none"}>
+          <NightButton label={s.seeMine} onPress={() => close("mine")} /><NightButton ghost label={s.another} onPress={() => close("shop")} />
         </View>
       </View>}
+      <Confetti shot={shot} width={sw} count={40} still={reduced} />
       {error !== "" && <View style={{ position: "absolute", bottom: 40, left: 16, right: 16, gap: 8, alignItems: "center" }}><Toast message={error} /><Pill title={s.close} kind="ghost" onPress={() => close("shop")} style={{ maxWidth: 300 }} /></View>}
     </View>
   </Modal>;
