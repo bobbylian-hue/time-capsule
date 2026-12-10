@@ -1,7 +1,7 @@
 // The lively bits of a hunt quest, ported from the colour-your-city demo (docs/design/demos/city-colour.html):
 // the Letter Keeper asking in a speech bubble, press-down answer buttons, the result bar, confetti, the arrival
 // stamp and reward boxes in the game's rarity colours. Every piece is still under Reduce Motion.
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { Animated, Easing, Image, type ImageSourcePropType, Pressable, Text, View, type ViewStyle } from "react-native";
 import { characters, lightBurst } from "../../art/manifest";
 import { C, sans, serif } from "../../theme";
@@ -17,6 +17,8 @@ export const RARITY = {
 };
 export type Rarity = keyof typeof RARITY;
 export type Mood = "idle" | "yay" | "sad";
+/** Prefer the screen's already-resolved Reduce Motion: the hook starts false until it hears back, too late for mount animations. */
+const useStill = (still?: boolean) => { const own = useReducedMotion(); return still ?? own; };
 
 /** An answer button that presses down, as in the demo. */
 export function optStyle(state: "plain" | "picked" | "right" | "wrong", pressed: boolean, off: boolean): ViewStyle {
@@ -55,8 +57,8 @@ export function KeeperSay({ children, mood = "idle" }: { children: React.ReactNo
 }
 
 /** The bar that slides up under the answers: gold when right, wax when wrong, with Continue. */
-export function ResultBar({ ok, title, sub, action, onPress }: { ok: boolean; title: string; sub?: string; action: string; onPress: () => void }) {
-  const reduced = useReducedMotion();
+export function ResultBar({ ok, title, sub, action, onPress, still }: { ok: boolean; title: string; sub?: string; action: string; onPress: () => void; still?: boolean }) {
+  const reduced = useStill(still);
   const a = useRef(new Animated.Value(reduced ? 1 : 0)).current;
   useEffect(() => { if (!reduced) Animated.spring(a, { toValue: 1, friction: 6, tension: 120, useNativeDriver: true }).start(); }, []);
   const tone = ok ? C.brass : C.wax;
@@ -81,19 +83,19 @@ export function ResultBar({ ok, title, sub, action, onPress }: { ok: boolean; ti
 
 const CONFETTI = [C.brass, C.blue, C.wax, LESSON.blue2, "#E0B43C", C.plum];
 /** Confetti over the card; a new `shot` value drops another handful. */
-export function Confetti({ shot, width, count = 18 }: { shot: number; width: number; count?: number }) {
-  const reduced = useReducedMotion();
+export function Confetti({ shot, width, count = 18, still }: { shot: number; width: number; count?: number; still?: boolean }) {
+  const reduced = useStill(still);
   const fall = useRef(new Animated.Value(0)).current;
-  const bits = useRef<{ x: number; d: number; r: number; c: string; w: number }[]>([]);
+  // The pieces for this shot are made during render, so the first burst never waits for another render.
+  const bits = useMemo(() => Array.from({ length: shot ? count : 0 }, (_, i) => ({ x: Math.random() * width, d: .55 + Math.random() * .45, r: 360 + Math.random() * 540, c: CONFETTI[i % CONFETTI.length], w: 6 + Math.random() * 4 })), [shot]);
   useEffect(() => {
     if (!shot || reduced) return;
-    bits.current = Array.from({ length: count }, (_, i) => ({ x: Math.random() * width, d: .55 + Math.random() * .45, r: 360 + Math.random() * 540, c: CONFETTI[i % CONFETTI.length], w: 6 + Math.random() * 4 }));
     fall.setValue(0);
     Animated.timing(fall, { toValue: 1, duration: 1400, easing: Easing.in(Easing.quad), useNativeDriver: true }).start();
   }, [shot]);
   if (!shot || reduced) return null;
   return <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" }}>
-    {bits.current.map((b, i) => <Animated.View key={`${shot}-${i}`} style={{ position: "absolute", top: -12, left: b.x, width: b.w, height: b.w * 1.5, borderRadius: 2, backgroundColor: b.c,
+    {bits.map((b, i) => <Animated.View key={`${shot}-${i}`} style={{ position: "absolute", top: -12, left: b.x, width: b.w, height: b.w * 1.5, borderRadius: 2, backgroundColor: b.c,
       opacity: fall.interpolate({ inputRange: [0, .85, 1], outputRange: [1, 1, 0] }),
       transform: [{ translateY: fall.interpolate({ inputRange: [0, 1], outputRange: [0, 700 * b.d] }) }, { rotate: fall.interpolate({ inputRange: [0, 1], outputRange: ["0deg", `${b.r}deg`] }) }] }} />)}
   </View>;
@@ -109,8 +111,8 @@ export function Combo({ n, label }: { n: number; label: string }) {
 }
 
 /** "Arrived!" lands like a stamp over a burst of light, then calls onDone. */
-export function ArrivalStamp({ title, place, onDone }: { title: string; place: string; onDone: () => void }) {
-  const reduced = useReducedMotion();
+export function ArrivalStamp({ title, place, onDone, still }: { title: string; place: string; onDone: () => void; still?: boolean }) {
+  const reduced = useStill(still);
   const a = useRef(new Animated.Value(0)).current;
   const out = useRef(new Animated.Value(1)).current;
   useEffect(() => {
@@ -135,13 +137,18 @@ export function ArrivalStamp({ title, place, onDone }: { title: string; place: s
 
 export type Reward = { key: string; rarity: Rarity; image?: ImageSourcePropType; icon?: React.ReactNode; name: string; sub: string };
 /** Rewards pop up one after another in rarity boxes. */
-export function RewardBoxes({ items, delay = 0 }: { items: Reward[]; delay?: number }) {
-  const reduced = useReducedMotion();
-  const pops = useRef(items.map(() => new Animated.Value(reduced ? 1 : 0))).current;
+export function RewardBoxes({ items, still }: { items: Reward[]; still?: boolean }) {
+  const reduced = useStill(still);
+  // One value per reward, so a reward that arrives later (the streak, after the day refreshes) pops in on its own.
+  const vals = useRef(new Map<string, Animated.Value>()).current;
+  const pops = items.map((r) => { let v = vals.get(r.key); if (!v) { v = new Animated.Value(reduced ? 1 : 0); vals.set(r.key, v); } return v; });
+  const started = useRef(new Set<string>()).current;
+  const keys = items.map((r) => r.key).join();
   useEffect(() => {
-    if (reduced) return;
-    Animated.stagger(180, pops.map((p) => Animated.spring(p, { toValue: 1, friction: 5, tension: 140, useNativeDriver: true }))).start();
-  }, []);
+    const waiting = items.filter((r) => !started.has(r.key)).map((r) => { started.add(r.key); return vals.get(r.key)!; });
+    if (reduced) { waiting.forEach((p) => p.setValue(1)); return; }
+    Animated.stagger(180, waiting.map((p) => Animated.spring(p, { toValue: 1, friction: 5, tension: 140, useNativeDriver: true }))).start();
+  }, [keys]);
   return <View style={{ flexDirection: "row", justifyContent: "center", gap: 10 }}>
     {items.map((r, i) => <Animated.View key={r.key} accessibilityRole="text" accessibilityLabel={`${r.name} ${r.sub}`} style={{ width: 92, borderRadius: 14, borderWidth: 3, borderColor: RARITY[r.rarity].line,
       backgroundColor: RARITY[r.rarity].bg, paddingVertical: 8, paddingHorizontal: 6, alignItems: "center",

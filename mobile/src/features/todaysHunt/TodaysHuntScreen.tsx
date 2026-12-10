@@ -326,7 +326,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
             }} />
           {result && <ResultBar key={quest.quest_id} ok={result.ok} title={result.ok ? t.cheers[(quest.ordinal - 1) % t.cheers.length] : t.wrong}
             sub={[t.points(result.points), !(result.ok && quest.type === "question") && answerText(quest, result) ? t.answerWas(answerText(quest, result)) : ""].filter(Boolean).join(" · ")}
-            action={last ? t.result : t.next} onPress={() => { if (day) void next(day); }} />}
+            action={last ? t.result : t.next} still={reduced} onPress={() => { if (day) void next(day); }} />}
         </Animated.View>}
 
         {phase === "finale" && day && <View style={[card, { gap: 12 }]}>
@@ -339,7 +339,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
               <Text style={{ fontFamily: serif, fontSize: 26, color: C.plum }}>{t.score(score)}</Text>
             </View>
           </View>
-          <RewardBoxes items={[
+          <RewardBoxes still={reduced} items={[
             { key: "wax", rarity: "grey", image: gameArt.ball.wax, name: t.rewardWax, sub: `×${TODAYS_HUNT_REWARD}` },
             { key: "score", rarity: "blue", image: stamps[CITY_STAMP[city.id]] ?? stamps.taipei101, name: t.rewardScore, sub: t.score(score) },
             ...(day.streak > 0 ? [{ key: "streak", rarity: "yellow" as const, icon: <Text style={{ fontSize: 34 }}>🔥</Text>, name: t.rewardStreak, sub: t.days(day.streak) }] : []),
@@ -366,8 +366,8 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
         {!!note && <Text accessibilityRole="alert" style={{ alignSelf: "center", marginTop: 8, backgroundColor: C.ink, color: C.white, fontFamily: sans, fontSize: 13, paddingHorizontal: 16, paddingVertical: 9, borderRadius: radii.pill, overflow: "hidden" }}>{note}</Text>}
       </SafeAreaView>
     </KeyboardAvoidingView>
-    {arriving != null && <ArrivalStamp title={t.arrived} place={arriving} onDone={() => arrived.current()} />}
-    <Confetti shot={shot} width={width} />
+    {arriving != null && <ArrivalStamp title={t.arrived} place={arriving} onDone={() => arrived.current()} still={reduced} />}
+    <Confetti shot={shot} width={width} still={reduced} />
   </View>;
 }
 
