@@ -1,0 +1,156 @@
+// The lively bits of a hunt quest, ported from the colour-your-city demo (docs/design/demos/city-colour.html):
+// the Letter Keeper asking in a speech bubble, press-down answer buttons, the result bar, confetti, the arrival
+// stamp and reward boxes in the game's rarity colours. Every piece is still under Reduce Motion.
+import React, { useEffect, useRef } from "react";
+import { Animated, Easing, Image, type ImageSourcePropType, Pressable, Text, View, type ViewStyle } from "react-native";
+import { characters, lightBurst } from "../../art/manifest";
+import { C, sans, serif } from "../../theme";
+import { useReducedMotion } from "../../useReducedMotion";
+
+export const LESSON = { goldBg: "#FBF1DC", brassDark: "#9C7A3C", waxBg: "#F8E3E8", waxDark: "#7A2238", blue2: "#5A8FD0", rest: "#E6EBF1" };
+/** The game's rarity boxes (grey, blue, yellow, orange), the same as loot and elites. */
+export const RARITY = {
+  grey: { bg: "#EEF0F3", line: "#A9B2BE" },
+  blue: { bg: "#E4EDF8", line: LESSON.blue2 },
+  yellow: { bg: "#FBF1D2", line: "#E0B43C" },
+  orange: { bg: "#FCEBDD", line: "#C27030" },
+};
+export type Rarity = keyof typeof RARITY;
+export type Mood = "idle" | "yay" | "sad";
+
+/** An answer button that presses down, as in the demo. */
+export function optStyle(state: "plain" | "picked" | "right" | "wrong", pressed: boolean, off: boolean): ViewStyle {
+  const edge = state === "right" ? C.brass : state === "wrong" ? C.wax : state === "picked" ? LESSON.blue2 : C.line;
+  const bg = state === "right" ? LESSON.goldBg : state === "wrong" ? LESSON.waxBg : state === "picked" ? "#EEF3F9" : C.white;
+  const down = pressed && !off;
+  return { minHeight: 52, justifyContent: "center", borderRadius: 16, borderWidth: 2, borderColor: edge, backgroundColor: bg, paddingVertical: 11, paddingHorizontal: 14,
+    borderBottomWidth: down ? 2 : 5, marginTop: down ? 3 : 0 };
+}
+export const optText = (state: "plain" | "picked" | "right" | "wrong") => ({ fontFamily: sans, fontSize: 16, fontWeight: "700" as const, textAlign: "center" as const,
+  color: state === "right" ? LESSON.brassDark : state === "wrong" ? C.wax : state === "picked" ? C.blue : C.ink });
+
+/** The Letter Keeper asks; jumps when you're right and droops when you're wrong. */
+export function KeeperSay({ children, mood = "idle" }: { children: React.ReactNode; mood?: Mood }) {
+  const reduced = useReducedMotion();
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduced || mood === "idle") return;
+    a.setValue(0);
+    Animated.timing(a, { toValue: 1, duration: mood === "yay" ? 600 : 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start();
+  }, [mood]);
+  const yay = mood === "yay";
+  const move = { transform: [
+    { translateY: a.interpolate({ inputRange: [0, .3, .6, 1], outputRange: yay ? [0, -14, 0, 0] : [0, 4, 0, 0] }) },
+    { rotate: a.interpolate({ inputRange: [0, .3, .6, 1], outputRange: yay ? ["0deg", "-6deg", "4deg", "0deg"] : ["0deg", "-8deg", "4deg", "0deg"] }) },
+  ] };
+  return <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
+    <Animated.View style={[{ width: 58, height: 80 }, move]}>
+      <Image source={characters.keeper} resizeMode="contain" style={{ width: 58, height: 80 }} accessibilityIgnoresInvertColors />
+    </Animated.View>
+    <View style={{ flex: 1, marginBottom: 14, backgroundColor: C.white, borderWidth: 2, borderColor: C.line, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 13 }}>
+      <View style={{ position: "absolute", left: -8, bottom: 12, width: 12, height: 12, backgroundColor: C.white, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: C.line, transform: [{ rotate: "45deg" }] }} />
+      {children}
+    </View>
+  </View>;
+}
+
+/** The bar that slides up under the answers: gold when right, wax when wrong, with Continue. */
+export function ResultBar({ ok, title, sub, action, onPress }: { ok: boolean; title: string; sub?: string; action: string; onPress: () => void }) {
+  const reduced = useReducedMotion();
+  const a = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  useEffect(() => { if (!reduced) Animated.spring(a, { toValue: 1, friction: 6, tension: 120, useNativeDriver: true }).start(); }, []);
+  const tone = ok ? C.brass : C.wax;
+  return <Animated.View accessibilityLiveRegion="polite" style={{ marginHorizontal: -16, marginBottom: -16, marginTop: 4, padding: 16, paddingTop: 14, gap: 12,
+    borderBottomLeftRadius: 22, borderBottomRightRadius: 22, backgroundColor: ok ? LESSON.goldBg : LESSON.waxBg,
+    opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.white, alignItems: "center", justifyContent: "center" }}>
+        <Text style={{ fontSize: 22, fontWeight: "900", color: tone }}>{ok ? "✓" : "✕"}</Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: sans, fontSize: 19, fontWeight: "900", color: ok ? LESSON.brassDark : C.wax }}>{title}</Text>
+        {!!sub && <Text style={{ fontFamily: sans, fontSize: 13.5, color: ok ? LESSON.brassDark : LESSON.waxDark }}>{sub}</Text>}
+      </View>
+    </View>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ alignItems: "center", justifyContent: "center", minHeight: 50, borderRadius: 16,
+      backgroundColor: tone, borderBottomWidth: pressed ? 0 : 4, borderBottomColor: ok ? LESSON.brassDark : LESSON.waxDark, marginTop: pressed ? 4 : 0 })}>
+      <Text style={{ fontFamily: sans, fontSize: 16, fontWeight: "800", letterSpacing: .4, color: C.white }}>{action}</Text>
+    </Pressable>
+  </Animated.View>;
+}
+
+const CONFETTI = [C.brass, C.blue, C.wax, LESSON.blue2, "#E0B43C", C.plum];
+/** Confetti over the card; a new `shot` value drops another handful. */
+export function Confetti({ shot, width, count = 18 }: { shot: number; width: number; count?: number }) {
+  const reduced = useReducedMotion();
+  const fall = useRef(new Animated.Value(0)).current;
+  const bits = useRef<{ x: number; d: number; r: number; c: string; w: number }[]>([]);
+  useEffect(() => {
+    if (!shot || reduced) return;
+    bits.current = Array.from({ length: count }, (_, i) => ({ x: Math.random() * width, d: .55 + Math.random() * .45, r: 360 + Math.random() * 540, c: CONFETTI[i % CONFETTI.length], w: 6 + Math.random() * 4 }));
+    fall.setValue(0);
+    Animated.timing(fall, { toValue: 1, duration: 1400, easing: Easing.in(Easing.quad), useNativeDriver: true }).start();
+  }, [shot]);
+  if (!shot || reduced) return null;
+  return <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" }}>
+    {bits.current.map((b, i) => <Animated.View key={`${shot}-${i}`} style={{ position: "absolute", top: -12, left: b.x, width: b.w, height: b.w * 1.5, borderRadius: 2, backgroundColor: b.c,
+      opacity: fall.interpolate({ inputRange: [0, .85, 1], outputRange: [1, 1, 0] }),
+      transform: [{ translateY: fall.interpolate({ inputRange: [0, 1], outputRange: [0, 700 * b.d] }) }, { rotate: fall.interpolate({ inputRange: [0, 1], outputRange: ["0deg", `${b.r}deg`] }) }] }} />)}
+  </View>;
+}
+
+/** The flame and "N in a row" once two answers in a row are right. */
+export function Combo({ n, label }: { n: number; label: string }) {
+  if (n < 2) return null;
+  return <View accessibilityRole="text" accessibilityLabel={label} style={{ flexDirection: "row", alignItems: "center", gap: 3, height: 32, paddingHorizontal: 10, borderRadius: 16, backgroundColor: "rgba(246,248,251,.94)" }}>
+    <Text style={{ fontSize: 13, color: "#E08A3C" }}>🔥</Text>
+    <Text style={{ fontFamily: sans, fontSize: 13, fontWeight: "900", color: C.brass }}>{label}</Text>
+  </View>;
+}
+
+/** "Arrived!" lands like a stamp over a burst of light, then calls onDone. */
+export function ArrivalStamp({ title, place, onDone }: { title: string; place: string; onDone: () => void }) {
+  const reduced = useReducedMotion();
+  const a = useRef(new Animated.Value(0)).current;
+  const out = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (reduced) { const id = setTimeout(onDone, 500); return () => clearTimeout(id); }
+    Animated.sequence([
+      Animated.timing(a, { toValue: 1, duration: 550, easing: Easing.out(Easing.back(2.2)), useNativeDriver: true }),
+      Animated.delay(450),
+      Animated.timing(out, { toValue: 0, duration: 250, useNativeDriver: true }),
+    ]).start(() => onDone());
+  }, []);
+  return <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", opacity: out }}>
+    {!reduced && <Animated.Image source={lightBurst} resizeMode="contain" style={{ position: "absolute", width: 420, height: 420,
+      opacity: a.interpolate({ inputRange: [0, .3, 1], outputRange: [0, 1, .5] }),
+      transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [.3, 1.1] }) }, { rotate: a.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "30deg"] }) }] }} />}
+    <Animated.View style={{ alignItems: "center", opacity: reduced ? 1 : a.interpolate({ inputRange: [0, .4, 1], outputRange: [0, 1, 1] }),
+      transform: [{ scale: reduced ? 1 : a.interpolate({ inputRange: [0, 1], outputRange: [2.4, 1] }) }] }}>
+      <Text accessibilityRole="header" style={{ fontFamily: serif, fontSize: 44, fontWeight: "900", letterSpacing: 4, color: C.blue, textShadowColor: C.white, textShadowRadius: 18, textShadowOffset: { width: 0, height: 3 } }}>{title}</Text>
+      <Text style={{ marginTop: 10, backgroundColor: C.white, borderRadius: 999, overflow: "hidden", paddingHorizontal: 14, paddingVertical: 5, fontFamily: sans, fontSize: 14, fontWeight: "700", color: C.ink }}>{place}</Text>
+    </Animated.View>
+  </Animated.View>;
+}
+
+export type Reward = { key: string; rarity: Rarity; image?: ImageSourcePropType; icon?: React.ReactNode; name: string; sub: string };
+/** Rewards pop up one after another in rarity boxes. */
+export function RewardBoxes({ items, delay = 0 }: { items: Reward[]; delay?: number }) {
+  const reduced = useReducedMotion();
+  const pops = useRef(items.map(() => new Animated.Value(reduced ? 1 : 0))).current;
+  useEffect(() => {
+    if (reduced) return;
+    Animated.stagger(180, pops.map((p) => Animated.spring(p, { toValue: 1, friction: 5, tension: 140, useNativeDriver: true }))).start();
+  }, []);
+  return <View style={{ flexDirection: "row", justifyContent: "center", gap: 10 }}>
+    {items.map((r, i) => <Animated.View key={r.key} accessibilityRole="text" accessibilityLabel={`${r.name} ${r.sub}`} style={{ width: 92, borderRadius: 14, borderWidth: 3, borderColor: RARITY[r.rarity].line,
+      backgroundColor: RARITY[r.rarity].bg, paddingVertical: 8, paddingHorizontal: 6, alignItems: "center",
+      opacity: pops[i], transform: [{ translateY: pops[i].interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }, { scale: pops[i].interpolate({ inputRange: [0, 1], outputRange: [.6, 1] }) }] }}>
+      <View style={{ height: 52, alignItems: "center", justifyContent: "center" }}>
+        {r.image ? <Image source={r.image} resizeMode="contain" style={{ width: 56, height: 48 }} accessibilityIgnoresInvertColors /> : r.icon}
+      </View>
+      <Text numberOfLines={1} style={{ fontFamily: sans, fontSize: 12, fontWeight: "700", color: C.ink }}>{r.name}</Text>
+      <Text style={{ fontFamily: serif, fontSize: 15, color: C.ink }}>{r.sub}</Text>
+    </Animated.View>)}
+  </View>;
+}

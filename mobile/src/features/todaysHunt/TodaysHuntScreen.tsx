@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { stamps } from "../../art/manifest";
+import { gameArt, stamps } from "../../art/manifest";
 import { ArtIcon } from "../../components/ArtIcon";
 import { Avatar } from "../../components/Avatar";
 import { haptics } from "../../components/haptics";
@@ -22,6 +22,7 @@ import type { LiveMapHandle, LivePin } from "../journey/live/types";
 import { useTodaysHuntText } from "./strings";
 import { questPinFace } from "../quests/questArt";
 import { QuestCard, questCardStyle as card } from "../quests/QuestCard";
+import { ArrivalStamp, Combo, Confetti, ResultBar, RewardBoxes, type Mood } from "../quests/LessonFx";
 
 type Spot = { lat: number; lng: number };
 /** What Today's Hunt puts on the Journey map: its three blue quest pins and where the figure stands. */
@@ -49,7 +50,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
   const reduced = useReducedMotion();
   const { profile, session } = useAuth();
   const isMe = (f: HuntFriend) => f.user.id === session?.user.id || (TODAYS_HUNT_SAMPLE && f.user.id === "me");
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
   const [day, setDay] = useState<TodaysHunt | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
   const [active, setActive] = useState<number | null>(null);
@@ -68,6 +69,12 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
   const stageCards = useRef<Cards>({});
   const [score, setScore] = useState(0);
   const [flying, setFlying] = useState<number | null>(null);
+  // The demo's lively bits: the Keeper's reaction, answers right in a row, confetti and the arrival stamp.
+  const [mood, setMood] = useState<Mood>("idle");
+  const [combo, setCombo] = useState(0);
+  const [shot, setShot] = useState(0);
+  const [arriving, setArriving] = useState<string | null>(null);
+  const arrived = useRef<() => void>(() => {});
   const speed = useRef(1);
   const alive = useRef(true);
   const start = useRef<Spot>({ lat: city.lat, lng: city.lng });
@@ -118,15 +125,19 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
     if (i < 0) { void finale(d); return; }
     const q = d.quests[i];
     setPhase("moving");
-    setActive(null); setResult(null); setPicked(null); setMarks([]); setText("");
+    setActive(null); setResult(null); setPicked(null); setMarks([]); setText(""); setMood("idle");
     // The figure hops along the trail it draws; the camera turns toward the pin.
     map.current?.motion({ type: "hop", lat: q.location_lat, lng: q.location_lng, ms: 1200 });
     await wait(1300);
     if (!alive.current) return;
     start.current = spot(q);
     map.current?.motion({ type: "ping", id: pinId(q), kind: "arrive" });
-    void haptics.tick();
-    await wait(380);
+    void haptics.success();
+    // "Arrived!" lands like a stamp before the card flips up (skipped at ×4 speed).
+    if (speed.current === 1) {
+      await new Promise<void>((done) => { arrived.current = done; setArriving(zh ? q.name_zh : q.name_en); });
+      setArriving(null);
+    } else await wait(380);
     if (!alive.current) return;
     setActive(i);
     setPhase("card");
@@ -153,6 +164,9 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
   const settle = async (q: Quest, out: QuestResult) => {
     setResult(out);
     if (out.ok) void haptics.success(); else { void haptics.warn(); void shakeCard(); }
+    setMood(out.ok ? "yay" : "sad");
+    setCombo((n) => out.ok ? n + 1 : 0);
+    if (out.ok) setShot((n) => n + 1);
     map.current?.motion({ type: "ping", id: pinId(q), kind: out.ok ? "burst" : "shake" });
     const d = day!;
     const updated: TodaysHunt = { ...d, quests: d.quests.map((x) => x.quest_id === q.quest_id ? { ...x, done: true } : x) };
@@ -280,6 +294,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
           <Text numberOfLines={1} style={{ fontFamily: serif, fontSize: 16, color: C.ink }}>{t.title} · {cityName}</Text>
         </View>
         <View style={{ flex: 1 }} pointerEvents="none" />
+        <Combo n={combo} label={t.combo(combo)} />
         <View accessibilityRole="text" accessibilityLabel={t.score(score)} style={{ height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: C.blue, justifyContent: "center", ...shadows.card }}>
           <Text style={{ fontFamily: serif, fontSize: 16, color: C.white }}>{t.score(score)}</Text>
         </View>
@@ -301,7 +316,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
       <SafeAreaView edges={["bottom"]} pointerEvents="box-none" style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.md }}>
         {phase === "card" && quest && <Animated.View style={[card, cardStyle]}>
           <QuestCard quest={quest} zh={zh} result={result} picked={picked} marks={marks} text={text} busy={busy} catchCount={catchCount}
-            caught={catching.caught} onText={setText} onChoose={choose} onGuess={guess} onCatch={() => {
+            caught={catching.caught} mood={mood} onText={setText} onChoose={choose} onGuess={guess} onCatch={() => {
               const vessels = HOME_CATCH_VESSELS[city.id] ?? HOME_CATCH_VESSELS.taipei;
               stageCards.current = {};
               setCatching(FIGHT_DUNGEON
@@ -309,11 +324,9 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
                 : { n: 0, caught: 0, results: [] });
               setPhase("catch");
             }} />
-          {result && <View style={{ gap: 8 }}>
-            <Text style={{ fontFamily: serif, fontSize: 17, color: result.ok ? C.plum : C.ink }}>{result.ok ? t.right : t.wrong} · +{result.points}</Text>
-            {!(result.ok && quest.type === "question") && !!answerText(quest, result) && <Text style={{ fontFamily: sans, fontSize: 14, color: C.ink }}>{t.answerWas(answerText(quest, result))}</Text>}
-            <Btn title={last ? t.result : t.next} onPress={() => { if (day) void next(day); }} />
-          </View>}
+          {result && <ResultBar key={quest.quest_id} ok={result.ok} title={result.ok ? t.cheers[(quest.ordinal - 1) % t.cheers.length] : t.wrong}
+            sub={[t.points(result.points), !(result.ok && quest.type === "question") && answerText(quest, result) ? t.answerWas(answerText(quest, result)) : ""].filter(Boolean).join(" · ")}
+            action={last ? t.result : t.next} onPress={() => { if (day) void next(day); }} />}
         </Animated.View>}
 
         {phase === "finale" && day && <View style={[card, { gap: 12 }]}>
@@ -324,9 +337,13 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ fontFamily: serif, fontSize: 20, color: C.ink }}>{t.doneTitle}</Text>
               <Text style={{ fontFamily: serif, fontSize: 26, color: C.plum }}>{t.score(score)}</Text>
-              <Text style={{ fontFamily: sans, fontSize: 13, color: C.muted }}>{[t.reward(TODAYS_HUNT_REWARD), day.streak > 0 ? x.streak(day.streak) : ""].filter(Boolean).join(" · ")}</Text>
             </View>
           </View>
+          <RewardBoxes items={[
+            { key: "wax", rarity: "grey", image: gameArt.ball.wax, name: t.rewardWax, sub: `×${TODAYS_HUNT_REWARD}` },
+            { key: "score", rarity: "blue", image: stamps[CITY_STAMP[city.id]] ?? stamps.taipei101, name: t.rewardScore, sub: t.score(score) },
+            ...(day.streak > 0 ? [{ key: "streak", rarity: "yellow" as const, icon: <Text style={{ fontSize: 34 }}>🔥</Text>, name: t.rewardStreak, sub: t.days(day.streak) }] : []),
+          ]} />
           {!!friends?.length && <View style={{ gap: 6, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10 }}>
             <Text style={{ fontFamily: sans, fontSize: 12, color: C.muted }}>{t.friends}</Text>
             <ScrollView style={{ maxHeight: 170 }} contentContainerStyle={{ gap: 6 }}>
@@ -349,6 +366,8 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
         {!!note && <Text accessibilityRole="alert" style={{ alignSelf: "center", marginTop: 8, backgroundColor: C.ink, color: C.white, fontFamily: sans, fontSize: 13, paddingHorizontal: 16, paddingVertical: 9, borderRadius: radii.pill, overflow: "hidden" }}>{note}</Text>}
       </SafeAreaView>
     </KeyboardAvoidingView>
+    {arriving != null && <ArrivalStamp title={t.arrived} place={arriving} onDone={() => arrived.current()} />}
+    <Confetti shot={shot} width={width} />
   </View>;
 }
 
