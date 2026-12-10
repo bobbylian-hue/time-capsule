@@ -46,7 +46,7 @@ const strings = {
     earnTodaysHunt: "今日尋寶",
     earnLandmark: "打贏地標",
     earnCatch: "修復破損膠囊",
-    earnSpin: "轉 Waypost",
+    earnSpin: "轉驛站",
     tap: "點一下撕開",
     seeMine: "看我的貼紙",
     another: "再買一包",
@@ -59,7 +59,7 @@ const strings = {
     from: (city: string) => `${city}貼紙包 · 商店`,
     board: "貼紙牆",
     stuck: "貼好了！路過的人都看得到",
-    oneEach: "每個 Waypost 你只能貼一張，新的會蓋掉舊的",
+    oneEach: "每個驛站你只能貼一張，新的會蓋掉舊的",
     stuckHere: (when: string) => `貼在這裡 · ${when}`,
     // Waypost board
     stick: "貼一張貼紙",

@@ -2,7 +2,7 @@
 // old Passport's paper look, and Packs, the city packs you swipe through, with the odds, Buy and how to earn coins, and
 // the pack opening (shake, the strip tears off, three stickers). Each sticker has one fixed tier; duplicates add to ×n.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Modal, Pressable, ScrollView, Text, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { Toast } from "../../components/Toast";
 import { SealLoader } from "../../components/SealLoader";
 import { haptics } from "../../components/haptics";
@@ -66,47 +66,73 @@ export function StickerShop({ onCoins, onFound, book, tab: first }: { onCoins?: 
   </View>;
 }
 
-/** The city packs in a row you swipe; the middle one is full size, its neighbours smaller and faded. */
+/** The city packs as a carousel: drag or swipe left and right (it snaps), or tap a side pack or a city name to bring
+ *  it to the middle. The middle pack is the one you buy; the name, odds and button follow it. */
 function Packs({ cat, wallet, city, cname, onCity, onBuy }: { cat: Catalogue; wallet: Wallet; city: string; cname: (c: StickerCity) => string; onCity: (c: string) => void; onBuy: () => void }) {
   const s = useStickerText();
+  const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);
-  const row = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const STEP = 190, PW = 330;
+  const STEP = 200, PW = 330, H = PW * .86, last = cat.cities.length - 1;
   const i = Math.max(0, cat.cities.findIndex((c) => c.city_id === city));
   const series = cat.cities[i];
-  useEffect(() => { if (width) row.current?.scrollTo({ x: i * STEP, animated: false }); }, [width]);
-  const settle = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const n = Math.round(e.nativeEvent.contentOffset.x / STEP), c = cat.cities[Math.min(cat.cities.length - 1, Math.max(0, n))];
-    if (c && c.city_id !== city) { void haptics.tap(); onCity(c.city_id); }
+  const pos = useRef(new Animated.Value(i)).current, at = useRef(i), start = useRef(i);
+  const iRef = useRef(i); iRef.current = i;
+  const go = (k: number) => {
+    k = Math.min(last, Math.max(0, k)); at.current = k;
+    if (reduced) pos.setValue(k); else Animated.spring(pos, { toValue: k, friction: 8, tension: 70, useNativeDriver: true }).start();
+    const c = cat.cities[k];
+    if (c.city_id !== cat.cities[iRef.current].city_id) { void haptics.tap(); onCity(c.city_id); }
   };
+  const goRef = useRef(go); goRef.current = go;
+  const drag = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy),
+    onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy),
+    onPanResponderGrant: () => { pos.stopAnimation((v) => { start.current = v; }); },
+    onPanResponderMove: (_, g) => pos.setValue(Math.min(last + .3, Math.max(-.3, start.current - g.dx / STEP))),
+    onPanResponderRelease: (_, g) => goRef.current(Math.round(start.current - (g.dx + g.vx * 180) / STEP)),
+    onPanResponderTerminate: () => goRef.current(Math.round(at.current)),
+    onPanResponderTerminationRequest: () => false,
+  })).current;
   const short = cat.pack.cost - wallet.gold_coins;
   const earn: [string, number][] = [[s.earnTodaysHunt, cat.coin_rewards.todays_hunt], [s.earnLandmark, cat.coin_rewards.landmark], [s.earnCatch, cat.coin_rewards.catch], [s.earnSpin, cat.coin_rewards.spin]];
-  return <View style={{ alignItems: "center", gap: 14 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-    {width > 0 && <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} snapToInterval={STEP} decelerationRate="fast" style={{ alignSelf: "stretch", overflow: "visible" }}
-      onMomentumScrollEnd={settle} onScrollEndDrag={(e) => { if (!e.nativeEvent.velocity || Math.abs(e.nativeEvent.velocity.x) < .05) settle(e); }} scrollEventThrottle={16}
-      contentContainerStyle={{ paddingHorizontal: (width - STEP) / 2 }}>
-      {cat.cities.map((c, k) => {
-        const on = k === i;
-        return <Pressable key={c.city_id} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={s.packTitle(cname(c))}
-          onPress={() => { row.current?.scrollTo({ x: k * STEP, animated: true }); onCity(c.city_id); }}
-          style={{ width: STEP, height: PW * .82, alignItems: "center" }}>
-          <View style={{ position: "absolute", top: -PW * .1, opacity: on ? 1 : .55, transform: [{ scale: on ? 1 : .82 }] }}>
-            <PackArt width={PW} city={cname(c)} cover={cover(c)} idle={on} />
-          </View>
-        </Pressable>;
+  return <View style={{ alignItems: "center", gap: 12 }}>
+    <View {...drag.panHandlers} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ alignSelf: "stretch", height: H, cursor: "grab" } as never}>
+      {width > 0 && cat.cities.map((c, k) => {
+        const d = Animated.subtract(k, pos);
+        return <Animated.View key={c.city_id} style={{ position: "absolute", top: 0, left: width / 2 - PW / 2, width: PW, height: H, alignItems: "center", zIndex: k === i ? 2 : 1,
+          opacity: d.interpolate({ inputRange: [-2, -1, 0, 1, 2], outputRange: [0, .55, 1, .55, 0], extrapolate: "clamp" }),
+          transform: [{ translateX: Animated.multiply(d, STEP) }, { scale: d.interpolate({ inputRange: [-1, 0, 1], outputRange: [.78, 1, .78], extrapolate: "clamp" }) }] }}>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: k === i }} accessibilityLabel={s.packTitle(cname(c))} onPress={() => k !== i ? go(k) : undefined}
+            style={{ marginTop: -PW * .08 }}>
+            <PackArt width={PW} city={cname(c)} cover={cover(c)} idle={k === i} />
+          </Pressable>
+        </Animated.View>;
       })}
-    </ScrollView>}
+    </View>
+    {/* The cities under the carousel; the middle pack's city is marked. */}
+    <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
+      {cat.cities.map((c, k) => <Pressable key={c.city_id} accessibilityRole="tab" accessibilityState={{ selected: k === i }} onPress={() => go(k)}
+        style={{ paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, borderWidth: 1, borderColor: k === i ? C.brass : "transparent", backgroundColor: k === i ? "rgba(201,161,90,.14)" : "transparent" }}>
+        <Text style={{ fontFamily: serif, fontSize: 13.5, color: k === i ? C.plum : C.muted }}>{cname(c)}</Text>
+      </Pressable>)}
+    </View>
     <Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 17, color: C.ink }}>{s.packTitle(cname(series))} · {s.packSize(cat.pack.size)}</Text>
     <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 12, rowGap: 4 }}>
       {COLOURS.map((c) => <View key={c} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><TierTag c={c} /><Text style={{ fontFamily: sans, fontSize: 12.5, color: C.ink }}>{pct(cat.pack.odds[c])}</Text></View>)}
     </View>
     <Pill title={s.buy(cat.pack.cost)} coin disabled={short > 0} onPress={onBuy} />
     {short > 0 && <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax }}>{s.short(short)}</Text>}
-    <View style={{ alignSelf: "stretch", backgroundColor: C.white, borderRadius: 14, borderWidth: 1.5, borderColor: C.line, paddingVertical: 10, paddingHorizontal: 12, gap: 4 }}>
-      <Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 14, color: C.ink }}>{s.earn}</Text>
-      {earn.map(([l, n]) => <View key={l} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <Text style={{ fontFamily: sans, fontSize: 13.5, color: C.ink }}>{l}</Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><CoinIcon /><Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 13.5, color: C.ink }}>{n}</Text></View>
+    {/* How to earn coins, printed on the page like the Passport's notes: no card, a brass heading rule and dashed lines. */}
+    <View style={{ alignSelf: "stretch", marginTop: 10, paddingHorizontal: 4 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 4 }}>
+        <View style={{ flex: 1, height: 1, backgroundColor: C.brass, opacity: .6 }} />
+        <Text style={{ fontFamily: serif, fontSize: 15, color: C.plum }}>{s.earn}</Text>
+        <View style={{ flex: 1, height: 1, backgroundColor: C.brass, opacity: .6 }} />
+      </View>
+      {earn.map(([l, n], k) => <View key={l} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 7,
+        borderBottomWidth: k < earn.length - 1 ? 1 : 0, borderStyle: "dashed", borderBottomColor: "rgba(201,161,90,.55)" }}>
+        <Text style={{ fontFamily: serif, fontSize: 14, color: C.ink }}>{l}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><CoinIcon size={15} /><Text style={{ fontFamily: serif, fontSize: 14, color: C.ink }}>{n}</Text></View>
       </View>)}
     </View>
   </View>;
