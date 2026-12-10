@@ -9,6 +9,8 @@ export const COPIES_BACKEND = true;
 export const COPIES_SAMPLE = !COPIES_BACKEND && typeof __DEV__ !== "undefined" && __DEV__;
 export const COPIES = COPIES_BACKEND || COPIES_SAMPLE;
 /** What existing owners start with, and what the sample gives every collected vessel. */
+// Keep the old send behavior until the production migration is applied.
+export const UNLIMITED_SENDING_BACKEND = false;
 export const STARTING_COPIES = 10;
 
 type CopiesVessel = VesselAccess & { id: string; unlimited_copies?: boolean | null };
@@ -23,3 +25,7 @@ export function copiesOf(v: CopiesVessel, owned: CopiesRow[] | null | undefined)
 
 // ---- development sample ----
 const sample = new Map<string, number>([["gashapon", 0], ["firefly-jar", 1]]);
+
+/** A collected vessel at ×0 stays collected but can't be sent until it's caught again. */
+export const canSend = (copies: number | null) => copies === null || copies > 0;
+export const sampleUseCopy = (id: string) => { if (COPIES_SAMPLE) sample.set(id, Math.max(0, (sample.get(id) ?? STARTING_COPIES) - 1)); };
