@@ -1,0 +1,169 @@
+# Sticker content: more stickers, local phrases, and Today's Hunt questions
+
+Claude, 2026-12-11. Status: **draft for Roy.** This adds to the sticker plan in [stickers.md](stickers.md) (PR #277). It changes no rule there: each sticker still has one fixed tier, packs still roll 85 / 12 / 2.7 / 0.3 and then pick a sticker of that tier, and vessels still never come from packs.
+
+Roy's ask (2026-12-11): more stickers per city, including short, friendly local phrases, and reuse the same sticker as the picture for a Today's Hunt question, so playing daily teaches the city's food, places and phrases.
+
+## What changes
+
+1. **Each city grows from 6 to 12 stickers**: the 6 in #278, 2 new things, and 4 **phrase stickers**.
+2. **Two kinds of sticker.** A **thing** sticker is what #278 already draws: one local object with a face. A **phrase** sticker is a short everyday phrase people in that city really say, drawn as a small object with a face next to a blank speech bubble. The app writes the phrase in the bubble.
+3. **A question can point to a sticker.** A question in the city question pool can name one sticker. The quest card then shows that sticker's art, and after you answer it shows what the sticker means. Today's Hunt picks questions as it does now, so nothing else about the hunt changes.
+
+## Tiers in each city
+
+| Tier | Count | Which |
+|---|---|---|
+| Grey | 6 | 3 things from #278, 1 new thing, 2 phrases |
+| Blue | 3 | 1 thing from #278, 1 new thing, 1 phrase |
+| Yellow | 2 | 1 thing from #278, 1 phrase |
+| Orange | 1 | The city's Landmark-type icon from #278 (Taipei 101, the tram, St. Paul's, the Merlion fountain) |
+
+Phrases fit tiers the same way things do: everyday words (hello, thanks) are grey, a phrase with a little story is blue, and each city's most charming phrase is yellow. Orange stays the city's icon only. Packs don't change: a pack rolls the tier, then picks any sticker of that tier, thing or phrase. With 6 greys, each grey is a little less likely than before, and the rare ones stay rare.
+
+## The stickers
+
+Romanisation: Hanyu Pinyin for Mandarin, Tâi-lô for Taiwanese Hokkien, Jyutping for Cantonese. The app shows the phrase as written, then the romanisation, the meaning in the app's language, and when you'd say it. Every phrase, romanisation and meaning below is a **draft** until it passes the checks in "Phrase safety".
+
+Art notes follow [STYLE.md](../../design/art/STYLE.md) section 3 (Stickers): one object, two navy dot eyes with highlights, a small smile and blush, bold silhouette, readable at 56 px.
+
+### Taipei (台北)
+
+| Tier | Sticker | Kind | Art | Text (zh / en) |
+|---|---|---|---|---|
+| Grey | 牛肉麵 Beef noodles | thing | #278 | |
+| Grey | 小籠包 Soup dumplings | thing | #278 | |
+| Grey | 鳳梨酥 Pineapple cake | thing | #278 | |
+| Grey | **滷肉飯 Braised pork rice** (`lu-rou-fan`) | new thing | A small bowl of rice topped with glossy braised minced pork and half a soy egg | |
+| Grey | **讚 zàn** (`zan`) | phrase | A soup dumpling with sparkly eyes, a brass thumbs-up icon floating beside it | 「讚！」= 很棒！/ "Great!", the word for a thumbs-up |
+| Grey | **多謝 to-siā** (`to-sia`) | phrase, Taiwanese | A small tea cup tipped forward in a bow, a curl of steam | 台語的「謝謝」/ "Thank you" in Taiwanese |
+| Blue | 珍珠奶茶 Bubble tea | thing | #278 | |
+| Blue | **芒果冰 Mango shaved ice** (`mango-ice`) | new thing | A mound of shaved ice topped with mango cubes in a shallow bowl | |
+| Blue | **呷飽未？ tsia̍h-pá-buē?** (`tsiah-pa-bue`) | phrase, Taiwanese | A rice bowl with chopsticks resting on top, smiling | 「吃飽了沒？」，其實是「你好嗎？」/ "Have you eaten?", a warm way to say "How are you?" |
+| Yellow | 天燈 Sky lantern | thing | #278 | |
+| Yellow | **古錐 kóo-tsui** (`koo-tsui`) | phrase, Taiwanese | A chubby Taiwan blue magpie chick, big blush | 台語的「可愛」/ "Cute!" in Taiwanese |
+| Orange | 台北101 | thing | #278 | |
+
+### Hong Kong (香港)
+
+| Tier | Sticker | Kind | Art | Text (zh / en) |
+|---|---|---|---|---|
+| Grey | 雞蛋仔 Egg waffle | thing | #278 | |
+| Grey | 港式奶茶 Milk tea | thing | #278 | |
+| Grey | 蝦餃 Har gow | thing | #278 | |
+| Grey | **咖喱魚蛋 Curry fish balls** (`fish-balls`) | new thing | Three golden fish balls on a bamboo skewer, a drip of curry sauce | |
+| Grey | **加油 gaa1 jau2** (`add-oil`) | phrase, Cantonese | A tiny brass oil can with a face, tipping out one golden drop | 「加油！」/ "Add oil!", meaning "You can do it!" (also used in English in Hong Kong) |
+| Grey | **唔該 m4 goi1** (`m-goi`) | phrase, Cantonese | A dim sum teapot with its lid tipped open (the sign for "more tea, please") | 「唔該」= 謝謝（別人幫你做事時）/ "Thanks" for a small service, also "excuse me" |
+| Blue | 菠蘿包 Pineapple bun | thing | #278 | |
+| Blue | **小巴 Minibus** (`minibus`) | new thing | A cream-and-green public light bus, front three-quarter view, plain panels | |
+| Blue | **多謝 do1 ze6** (`do-ze`) | phrase, Cantonese | A small gift box tied with a wax-red ribbon | 「多謝」= 收到禮物或稱讚時的謝謝 / "Thank you" for a gift or a compliment |
+| Yellow | 天星小輪 Harbour ferry | thing | #278 | |
+| Yellow | **飲茶 jam2 caa4** (`yum-cha`) | phrase, Cantonese | Two stacked bamboo steamers beside a little teapot | 「飲茶」= 去吃點心 / "Yum cha": literally "drink tea", meaning going out for dim sum |
+| Orange | 叮叮電車 Tram | thing | #278 | |
+
+### Macau (澳門)
+
+| Tier | Sticker | Kind | Art | Text (zh / en) |
+|---|---|---|---|---|
+| Grey | 杏仁餅 Almond cookie | thing | #278 | |
+| Grey | 豬扒包 Pork chop bun | thing | #278 | |
+| Grey | 葡國雞 Portuguese rooster | thing | #278 | |
+| Grey | **木糠布甸 Serradura** (`serradura`) | new thing | A small glass cup of layered cream and biscuit crumbs | |
+| Grey | **Obrigado / Obrigada** (`obrigado`) | phrase, Portuguese | The Portuguese rooster dipping its head in a bow | 葡萄牙語的「謝謝」（男生說 obrigado，女生說 obrigada）/ "Thank you" in Portuguese (men say obrigado, women obrigada) |
+| Grey | **Bom dia** (`bom-dia`) | phrase, Portuguese | A smiling morning sun rising over a strip of black-and-white wave pavement | 葡萄牙語的「早晨」/ "Good morning" in Portuguese |
+| Blue | 葡式蛋撻 Egg tart | thing | #278 | |
+| Blue | **葡式瓷磚 Azulejo tile** (`azulejo`) | new thing | One square blue-and-white painted tile with a simple flower pattern and a face | |
+| Blue | **好正 hou2 zeng3** (`hou-zeng`) | phrase, Cantonese | A pork chop bun with sparkly star eyes | 「好正！」= 太棒了、很好吃 / "Awesome!" or "So good!" |
+| Yellow | 三輪車 Pedicab | thing | #278 | |
+| Yellow | **Saudade** (`saudade`) | phrase, Portuguese | A sealed letter with a wax-red seal, gazing at a small lighthouse | 葡萄牙語：對遠方的人或地方的思念 / Portuguese: a longing for someone or somewhere you love |
+| Orange | 大三巴 Ruins of St. Paul's | thing | #278 | |
+
+### Singapore (新加坡)
+
+| Tier | Sticker | Kind | Art | Text (zh / en) |
+|---|---|---|---|---|
+| Grey | 咖椰吐司 Kaya toast | thing | #278 | |
+| Grey | 紅豆冰 Ice kacang | thing | #278 | |
+| Grey | 辣椒螃蟹 Chilli crab | thing | #278 | |
+| Grey | **海南雞飯 Chicken rice** (`chicken-rice`) | new thing | A plate of sliced poached chicken on a dome of rice, a small dish of chilli | |
+| Grey | **Can lah!** (`can-lah`) | phrase, Singlish | A kaya toast with a brass OK-hand icon beside it | 「可以啦！」/ "Sure, can do!" |
+| Grey | **Shiok!** (`shiok`) | phrase, Singlish | A steaming bowl of laksa with happy closed eyes | 「太爽了！好好吃！」/ "So good!", often about food |
+| Blue | 榴槤 Durian | thing | #278 | |
+| Blue | **Kopi** (`kopi`) | new thing | A thick white kopitiam cup and saucer of coffee | |
+| Blue | **Terima kasih** (`terima-kasih`) | phrase, Malay | An orchid bud dipping in a bow | 馬來語的「謝謝」/ "Thank you" in Malay |
+| Yellow | 胡姬花 Orchid | thing | #278 | |
+| Yellow | **Chope!** (`chope`) | phrase, Singlish | A small tissue packet sitting proudly on a round hawker-centre table | 「佔位！」：在小販中心用一包紙巾留位 / "Chope!": saving a hawker-centre seat with a packet of tissues |
+| Orange | 魚尾獅 Merlion fountain | thing | #278 | |
+
+## Phrase stickers: how the lettering works
+
+- **Codex draws the object and a blank cream speech bubble.** No letters in the art, as STYLE.md already requires.
+- **The app writes the phrase in the bubble**, in LXGW WenKai TC (the handwriting font) for Chinese and a matching hand font for Latin, sized to fit. The bubble's text box is measured in the art manifest, as the pack's blank fields are.
+- Why: generated lettering often gets characters wrong, especially Chinese, and a typo would mean redrawing. In code, the words are exact and can be fixed without new art.
+- The sticker shows only the phrase. The romanisation, meaning and when to say it show in the Sticker book and on the question card.
+
+## How a sticker links to questions
+
+**Data (one new field):** each question in the city question pool can name **one sticker** from the same city (`sticker_id`, optional), next to the `vessel` field it already has. A question needs nothing else new: it still has a place within 1.5 km of the city's Landmark, a prompt, choices, a secret answer, a source and a checked date.
+
+**Which quest types use stickers:**
+
+| Quest type | Uses a sticker? | Example |
+|---|---|---|
+| Question | **Yes**, thing or phrase | "Besides pineapple, what's often mixed into pineapple cake filling?" with the pineapple cake sticker |
+| Guess the price | **Yes**, thing only | "How much is a pineapple cake at this shop?" with the pineapple cake sticker |
+| Arrive, Catch, Landmark | No | |
+
+**Phrase questions still have a place**: where you'd say it. The "唔該" question sits at a dim sum restaurant, "Chope!" at a hawker centre, "Bom dia" on Senado Square. So Today's Hunt still drops its pins at real places, and HL-C4's place rule doesn't change.
+
+**On the quest card:** the sticker's art shows in the banner instead of the place photo, at its tier's box colour. After you answer, right or wrong, the card shows the sticker's name and meaning (for a phrase: phrase, romanisation, meaning). That's the learning moment. Answering doesn't give you the sticker; stickers still come from packs.
+
+**Sample questions** (Codex writes and sources the real ones; two per sticker):
+
+| City | Sticker | Question | Answer |
+|---|---|---|---|
+| Taipei | Pineapple cake | Besides pineapple, what's often added to the filling? | Winter melon |
+| Taipei | 呷飽未？ | A grandma asks you "tsia̍h-pá-buē?". What does she mean? | "How are you?" (literally "Have you eaten?") |
+| Hong Kong | 唔該 / 多謝 | The waiter tops up your tea. Which do you say? | 唔該 m4 goi1 |
+| Hong Kong | 加油 | Your friend has an exam tomorrow. What do you say? | 加油 gaa1 jau2 ("Add oil!") |
+| Macau | Serradura | What does "serradura" mean in Portuguese? | Sawdust (from the crumbled biscuit) |
+| Macau | Obrigado | A woman thanks you in Portuguese. She says… | Obrigada |
+| Singapore | Chope! | A packet of tissues on a hawker-centre table means… | Someone has saved that seat |
+| Singapore | Kopi | You order "kopi O". What comes? | Black coffee with sugar |
+
+## Phrase safety
+
+A phrase sticker must be:
+- an everyday phrase a local would say to a visitor, a child or a grandparent;
+- friendly in every reading. No swearing or crude words, even mild or "affectionate" ones (so no *walao*, *diu* or *kan*), no slurs, no jokes about any group, nothing romantic or sexual;
+- **not political or religious**: no slogans, no protest phrases, no blessings tied to a religion. A word that is everyday on its own (加油) is fine; the sticker never adds anything to it (no place or group name);
+- correct in its own city: Hong Kong and Macau Cantonese, Taiwanese Mandarin or Hokkien, Singapore Singlish or Malay.
+
+Who checks:
+1. **Claude** drafts the list (this doc).
+2. **Codex** checks each phrase, romanisation and meaning against two sources (a dictionary such as the Ministry of Education's Taiwanese dictionary, CUHK or words.hk for Cantonese, Priberam for Portuguese, DBP for Malay, plus a tourism board or government page) and records them like the question pool's sources.
+3. **A native speaker from each city** reads the list. Roy picks them (for example his Macau friend).
+4. **Roy** approves. Nothing is published before that.
+
+Macanese Patuá phrases are left out until we have a Patuá speaker to check them.
+
+## First art batch (test)
+
+Three stickers, then stop for Roy's art review:
+1. **加油 Add oil** (Hong Kong, phrase): the oil can and blank bubble. Roy's own example, and it tests whether a phrase sticker reads at 56 px.
+2. **滷肉飯 Braised pork rice** (Taipei, thing).
+3. **木糠布甸 Serradura** (Macau, thing).
+
+The review sheet also shows 加油 with the phrase lettered in by script in the measured bubble, so Roy sees how the app will look. After Roy's OK, the other 21.
+
+## What Codex builds
+
+1. **Art:** the 24 new stickers (test batch first), in #278's style and files (`stickers/sticker-<id>.png`, WebP in `public/art/stickers/`), with each phrase bubble's text box measured in the art manifest.
+2. **Catalogue:** add the 24 stickers to the sticker catalogue with their tier and a `kind` (`thing` or `phrase`). The catalogue in #283 keys stickers by `vessel_id`; stickers are no longer always vessels, so key by a sticker id. Since #283's migration is still held, this can change there.
+3. **Question pool link:** an optional `sticker_id` on each pool question (same city), returned on the quest object so the card can show it; the admin pool's create and update calls accept it.
+4. **Questions:** about two sourced questions per sticker per city, written to the question pool's spec, saved as **draft** until the phrase checks and Roy's OK.
+5. **Phrase sources:** for each phrase, the two sources and the date checked.
+
+## What Claude builds later
+
+The sticker names, phrases, romanisation and meanings in the app's translation files; the phrase lettering on stickers; the sticker banner and meaning line on the quest card; and the sticker picker in the admin question pool. These go to the sticker and Today's Hunt UI sessions after Roy approves.
