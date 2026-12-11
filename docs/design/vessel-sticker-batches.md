@@ -1,6 +1,6 @@
 # Next vessel batches, each with its sticker
 
-Claude, 2026-12-11. Status: **proposal for Roy.** Nothing is drawn yet. Roy's ask: use Codex's credit to draw more vessels, each with its sticker version. A separate session plans sprites (more animation, including sticker reaction poses).
+Claude, 2026-12-11. Status: **sent to Codex** (Roy, 2026-12-11: "give me the prompt to codex… do it for like top 10 south east asian cities, we are gonna expand"). Briefs are GitHub issues, one per batch; Roy is away, so batches run without a mid-batch stop and Claude reviews the PRs. Roy's ask: use Codex's credit to draw more vessels, each with its sticker version. A separate session plans sprites (more animation, including sticker reaction poses).
 
 Rules this follows: [STYLE.md](../../design/art/STYLE.md), [VESSEL-SOP.md](../../design/art/VESSEL-SOP.md), [regional-vessels.md](regional-vessels.md) (draw what a place is known for, not its packaging; a box only when the box is the signature; about 70% of the canvas; readable at 40 px), [sticker-vessels.md](sticker-vessels.md) in #278 (one object, two forms) and [sticker-content.md](sticker-content.md) in #290 (a sticker can be a Today's Hunt question picture).
 
@@ -18,7 +18,7 @@ Rules this follows: [STYLE.md](../../design/art/STYLE.md), [VESSEL-SOP.md](../..
 - **Regional wave 2 was planned but never drawn**: three more each for Taipei, Hong Kong, Macau and Singapore (regional-vessels.md section 1).
 - **76 vessels have no sticker**, including every Tokyo, Seoul and Beijing vessel and most local ones in the first four cities.
 
-## The plan: three vessel batches and one sticker-only batch
+## The plan: eight vessel batches and one sticker-only batch
 
 Each vessel batch has a theme, covers several cities, and draws every vessel together with its sticker. Each batch can become one sticker series (one foil colour); the sticker plan decides the series and tiers. After these batches every city has at least two local vessels per tier.
 
@@ -27,7 +27,14 @@ Each vessel batch has a theme, covers several cities, and draws every vessel tog
 | **V1** | Street food 街頭小吃 | 11 + 11 stickers | All seven |
 | **V2** | Crafts and keepsakes 手作珍藏 | 8 + 8 stickers | All seven |
 | **V3** | Treasures and journeys 珍寶與旅程 | 8 + 8 stickers | All seven except Beijing |
-| **S1** | Stickers for vessels we already have | 26 stickers only | All seven |
+| **N1** | Thailand 泰國 | 12 + 12 stickers | Bangkok, Chiang Mai |
+| **N2** | Malaysia 馬來西亞 | 12 + 12 stickers | Kuala Lumpur, Penang |
+| **N3** | Indonesia 印尼 | 12 + 12 stickers | Jakarta, Bali |
+| **N4** | Vietnam 越南 | 12 + 12 stickers | Ho Chi Minh City, Hanoi |
+| **N5** | Philippines 菲律賓 | 6 + 6 stickers | Manila |
+| **S1** | Stickers for vessels we already have | 28 stickers only | All seven, plus Bangkok and Kuala Lumpur's Landmark vessels |
+
+**81 new vessels and 109 new stickers in all.** With Singapore, N1–N5 cover ten Southeast Asian cities, six local vessels each (two per tier), ready for when we expand there. The new cities' Landmark vessels wait until Roy picks their Landmarks (Bangkok's `golden-roof` and Kuala Lumpur's `twin-towers` already exist).
 
 **Topic** is the tag for the future city knowledge base: food, drink, snack, craft, toy, festival, building, transport, nature, souvenir. **Tier** is the vessel's spawn rarity (c common, u uncommon, r rare). Openings use the SOP codes, all already built in the app: A hinge, B lift-off, C cap lift, D pop and pull, E flap, F slide, H split, J door, K pop-up. ★ = the batch's test vessel.
 
@@ -88,8 +95,27 @@ Stickers only, no new vessel art: each drawn from the existing approved vessel, 
 | Hong Kong | `rwb-bag`, `dim-sum-steamer`, `postbox`, `phone-booth`, `clock-tower`, `red-bird` |
 | Macau | `candy-box`, `pocket-watch`, `senado-fountain` |
 | Singapore | `tiffin`, `kamcheng`, `lucky-stars` |
+| Bangkok, Kuala Lumpur | `golden-roof`, `twin-towers` |
 
-### After all four: two local vessels per tier in every city
+### Southeast Asia: N1–N5
+
+The full tables (draw, opening, idle, palette notes) are in the issue briefs. In short, two per tier per city:
+
+| City | Common | Uncommon | Rare |
+|---|---|---|---|
+| Bangkok | coconut-ice-cream, mango-sticky-rice | thai-tea, benjarong | tuk-tuk, floating-market-boat |
+| Chiang Mai | khao-soi, sticky-rice-basket | elephant, bo-sang-umbrella | songthaew, silver-bowl |
+| Kuala Lumpur | nasi-lemak, teh-tarik | pewter-jar, wau-kite | rumah-kampung, congkak |
+| Penang | cendol, assam-laksa | nutmeg, kuih-lapis | clan-jetty-house, funicular |
+| Jakarta | martabak, kerupuk-tin | angklung, jamu-bottles | pinisi, joglo |
+| Bali | young-coconut, ata-bag | surfboard, rice-terrace | jukung, bali-starling |
+| Ho Chi Minh City | banh-mi, phin-coffee | dragon-fruit, che-glass | scooter, basket-boat |
+| Hanoi | egg-coffee, pho | banh-chung, non-la | flower-bicycle, tube-house |
+| Manila | halo-halo, taho | capiz-lamp, yoyo | jeepney, carabao |
+
+Care points: no temple, offering or royal imagery (Bangkok, Chiang Mai, Bali), no flags or political symbols (Hanoi, Jakarta), the elephant is a plain figure without regalia, vehicles carry no text or plates, and the dragon fruit uses wax red and plum tints instead of hot pink.
+
+### After V1–V3 and S1: two local vessels per tier in every city
 
 | City | Common | Uncommon | Rare |
 |---|---|---|---|
@@ -114,13 +140,12 @@ Pools are only a starting point; the admin page decides. Turning a city's spawns
 
 1. Codex draws the test vessel and its sticker, with all checks, and pushes an art-only draft PR. **Stop for Roy's OK.**
 2. Then the rest, without another stop unless a check fails or there's a real decision (IP, palette, design).
-3. Roy approves the whole PR in chat; only then does Codex mark it ready and merge after green CI.
+3. Claude reviews each draft PR in comments and Codex fixes what they ask. Roy approves the whole PR in chat; only then does Codex mark it ready and merge after green CI.
 4. Batches can run at the same time in separate Codex sessions (own worktree and branch). PRs merge one at a time; each later branch refreshes from main and keeps every approved art file byte-identical.
 5. Wiring (catalogue rows, spawn rules, translations, `vesselParts`, crack overlays, sticker catalogue) is separate work after each art merge, the same as RV-W.
 
-## Decisions for Roy
+## Decisions for Roy (when back)
 
-1. Agree the four batches, or swap any item. Possible swaps: dalgona ↔ tteokbokki (Seoul), yatai ↔ Asakusa rickshaw (too close to the pedicab, so I left it out), cricket gourd ↔ hutong courtyard gate (too close to the gate-lacquer box).
-2. Ramune moves to Tokyo, and Taipei gets mango shaved ice instead: OK?
-3. Brown earthenware for the onggi, like the approved oolong teapot's clay: OK?
-4. Which to start with. Recommended: **V1 and S1 at the same time** (V1 fills Tokyo, Seoul and Beijing first; S1 is quick), then V2 and V3.
+1. Approve each batch's PR as a whole after Claude's review, or ask for changes.
+2. Swaps you may still want: dalgona ↔ tteokbokki (Seoul), ramune moved from Taipei to Tokyo with mango shaved ice for Taipei, brown earthenware for the onggi.
+3. Landmarks for the nine new Southeast Asian cities, and their phrase stickers (a separate sticker-content task).
