@@ -25,7 +25,7 @@ export const SCENERY: readonly Theme[] = [
 ];
 
 const HORIZON = .22;      // where the road meets the sky, as a share of the height
-const FAR_HALF = .1;      // the road's half-width at the horizon, as a share of the width
+const FAR_HALF = .36;     // the road's half-width at the horizon: wide, so the fight's straight lanes sit on it
 const GAP = .55;          // depth between tile seams
 const SEAMS = 16;
 const PROP_GAP = 1.7;     // depth between props on each side
@@ -47,7 +47,7 @@ export function DungeonScenery({ stage, width: w, height: h, travel = 0 }: { sta
   // Seams move toward the player as travel grows; far ones are thin and faint.
   const seams = Array.from({ length: SEAMS }, (_, k) => 1 + wrap(k * GAP - travel, SEAMS * GAP)).filter((z) => z >= 1);
   const props = Array.from({ length: PROPS }, (_, k) => 1 + wrap(k * PROP_GAP + .4 - travel, PROPS * PROP_GAP)).sort((a, b) => b - a);
-  const lanes = [.05, .35, .65, .95];
+  const lanes = [.05, .35, .65, .95]; // the three lanes' edges
 
   return <Svg pointerEvents="none" width={w} height={h} style={{ position: "absolute", left: 0, top: 0 }}>
     <Defs>
@@ -74,8 +74,8 @@ export function DungeonScenery({ stage, width: w, height: h, travel = 0 }: { sta
       return <Line key={f} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={t.lane} strokeWidth={2} strokeOpacity={.7} />;
     })}
     {props.map((z) => <G key={z}>
-      <Prop t={t} base={at(-.06, z, w, h)} size={h * .5 / z} />
-      <Prop t={t} base={at(1.06, z, w, h)} size={h * .5 / z} />
+      <Prop t={t} base={at(-.1, z, w, h)} size={h * .3 / z} />
+      <Prop t={t} base={at(1.1, z, w, h)} size={h * .3 / z} />
     </G>)}
   </Svg>;
 }
