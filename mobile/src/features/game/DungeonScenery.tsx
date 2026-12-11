@@ -83,8 +83,8 @@ export function DungeonScenery({ stage, width: w, height: h, travel = 0 }: { sta
       return <Line key={f} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={t.lane} strokeWidth={2} strokeOpacity={.7} />;
     })}
     {props.map((z) => <G key={z}>
-      <Prop t={t} base={at(-.03, z, w, h)} size={h * .42 / z} />
-      <Prop t={t} base={at(1.03, z, w, h)} size={h * .42 / z} />
+      <Prop t={t} base={at(-.07, z, w, h)} size={h * .36 / z} />
+      <Prop t={t} base={at(1.07, z, w, h)} size={h * .36 / z} />
     </G>)}
   </Svg>;
 }
