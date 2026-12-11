@@ -17,6 +17,7 @@ import { BOX, BURST, kf, PACK_KF } from "./stickerArt";
 import { PHRASE_INFO, useStickerText } from "./strings";
 
 export { CoinCount };
+const SYSTEM = Platform.OS === "web" ? "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" : undefined;
 const pct = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
 
 /** My stickers | Sticker packs, as two bookmark tabs on the page. */
@@ -282,7 +283,8 @@ function StickerSheet({ cat, pick, wallet, cname, onClose }: { cat: Catalogue; p
         {([[s.romanisation, PHRASE_INFO[x.vessel_id].say], [s.meaning, PHRASE_INFO[x.vessel_id][language]]] as const).map(([k, v]) =>
           <View key={k} style={{ flexDirection: "row", gap: 12, paddingVertical: 3 }}>
             <Text style={{ fontFamily: serif, fontSize: 13.5, color: C.brass, width: 44 }}>{k}</Text>
-            <Text style={{ flex: 1, fontFamily: serif, fontSize: 14.5, lineHeight: 21, color: C.ink }}>{v}</Text>
+            {/* Tâi-lô uses combining marks (a̍, U+030D) the app's fonts don't draw, so the reading uses the system font. */}
+            <Text style={{ flex: 1, fontFamily: k === s.romanisation ? SYSTEM : serif, fontSize: 14.5, lineHeight: 21, color: C.ink }}>{v}</Text>
           </View>)}
       </View>}
     </>}
