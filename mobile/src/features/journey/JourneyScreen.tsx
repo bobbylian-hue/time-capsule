@@ -2,6 +2,8 @@ import { gameArt } from "../../art/manifest";
 import { useGroupDot } from "../together/useGroupDot";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { STICKERS } from "../../services/stickers";
+import { useStickerText } from "../stickers/strings";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Platform, Pressable, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -146,6 +148,7 @@ export default function JourneyScreen() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [youLabel, setYouLabel] = useState(false);
   const h = useHuntText();
+  const stickerText = useStickerText();
   // City Explorer: look around any city from anywhere and play its daily puzzle (docs/design/city-explorer.md).
   const x = useExplorerText();
   // The app opens on Today's Hunt (docs/design/hunt-first-home.md); a route or hunt link opens on Explore instead.
@@ -629,7 +632,7 @@ export default function JourneyScreen() {
 
   const homeBar = <HomeBar mode={mode} onMode={pickMode} avatar={profile?.avatar}
     right={GAME_ENABLED && gameState ? <BallsChip balls={gameState.wax_balls} label={g("balls", gameState.wax_balls)} /> : null} />;
-  const homeDock = <HomeDock passportLabel={s("passport")} cabinetLabel={h.cabinet} ready={readyCount} capsuleDot={groupDot} onPassport={() => setPassport(true)}
+  const homeDock = <HomeDock stickerBook={STICKERS} passportLabel={STICKERS ? stickerText.book : s("passport")} cabinetLabel={h.cabinet} ready={readyCount} capsuleDot={groupDot} onPassport={() => STICKERS ? router.push("/stickers") : setPassport(true)}
     questLabel={h.quest} questDot={questDot} onQuest={GAME_ENABLED ? () => setQuestOpen(true) : undefined} />;
 
   return <JourneyViewport>
@@ -676,17 +679,14 @@ export default function JourneyScreen() {
           onStart={() => startPrivate(openGuide.hunt)} onCollect={() => collectPrivate(openGuide.hunt)} onClose={() => setGuideOpen(null)} />}
         {you && !selected && !keeperOpen && !openGuide && gameCard && <GameCard card={gameCard} busy={busy} g={g} language={language} onChallenge={startLandmark}
           rackCount={RACKS && gameCard.waypost.kind === "common" ? gameCard.count ?? null : undefined} />}
+        {/* No "what's waiting" badge any more (Roy, 2026-12-11): a tapped pin still opens its card here. */}
         {you && !gameCard && !keeperOpen && !openGuide && (selected
           ? <View style={{ width: "100%", maxWidth: 560, alignSelf: "center", backgroundColor: "rgba(255,255,255,.96)", borderRadius: 22, padding: spacing.md, borderWidth: 1, borderColor: C.line, ...shadows.card }}>
             <SelectedCard item={selected} busy={busy} onPickUp={pickUp} onDirections={directions}
               onView={(item) => router.push({ pathname: "/capsule/[id]", params: { id: item.capsuleId } })}
               onMap={setMapPlace} onStep={step} count={items.length} index={items.findIndex((i) => i.id === selected.id)} />
           </View>
-          : <Pressable accessibilityRole="button" accessibilityLabel={s("kicker")} disabled={!items.length}
-              onPress={() => select(items[0].id)}
-              style={{ alignSelf: "flex-end", marginRight: -spacing.md - insets.right, backgroundColor: "rgba(255,255,255,.9)", borderTopLeftRadius: 12, borderBottomLeftRadius: 12, padding: 12, paddingRight: 12 + insets.right, borderWidth: 1, borderRightWidth: 0, borderColor: C.line, ...shadows.card }}>
-            <Text style={{ fontFamily: sans, fontSize: 11, fontWeight: "700", letterSpacing: 1.2, color: C.blue }}>{s("kicker")}</Text>
-          </Pressable>)}
+          : null)}
         {!selected && !gameCard && !keeperOpen && !openGuide && homeDock}
       </View>
     </SafeAreaView>
