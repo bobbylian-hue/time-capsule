@@ -4,24 +4,24 @@
 // props along the road toward the player. Drawn art from the art session can later replace each layer (sky, far, props,
 // ground) without changing how the run moves.
 import React from "react";
-import Svg, { Defs, G, LinearGradient, Polygon, Rect, Stop, Circle, Line, Path } from "react-native-svg";
+import Svg, { Defs, G, LinearGradient, Polygon, Polyline, Rect, Stop, Circle, Line, Path } from "react-native-svg";
 import { C } from "../../theme";
 
 type Theme = {
   sky: [string, string]; far: string; farTop: string; ground: string; seam: string; lane: string;
-  walls?: string; prop: "lamp" | "lantern" | "pillar"; propA: string; propB: string;
+  walls: string; wallTop: string; prop: "lamp" | "lantern" | "pillar"; propA: string; propB: string;
 };
 
 export const SCENERY: readonly Theme[] = [
   // 1 · the street: morning tiles, ink-blue lamp posts.
   { sky: ["#CFE0EF", "#F6F8FB"], far: "#D8DEE6", farTop: "#C3CCD8", ground: "#ECE4D3", seam: "#DCCFB5", lane: "#C9B994",
-    prop: "lamp", propA: C.blue, propB: C.brass },
+    walls: "#DCE3EC", wallTop: "#B9C6D6", prop: "lamp", propA: C.blue, propB: C.brass },
   // 2 · the alley: warm dusk between walls, red lanterns.
   { sky: ["#E9D6DF", "#F3E2BB"], far: "#C9B3A3", farTop: "#B59C8A", ground: "#DED3C6", seam: "#C9BBAA", lane: "#B9A48B",
-    walls: "#CDB9A6", prop: "lantern", propA: C.wax, propB: "#F3D27A" },
+    walls: "#CDB9A6", wallTop: "#A98E77", prop: "lantern", propA: C.wax, propB: "#F3D27A" },
   // 3 · the Landmark courtyard: night, plum pillars with brass caps.
   { sky: ["#16263F", "#2F5D8A"], far: "#24395A", farTop: C.brass, ground: "#D5CEE0", seam: "#BDB1CF", lane: "#A898C2",
-    prop: "pillar", propA: C.plum, propB: C.brass },
+    walls: "#3B2D52", wallTop: C.brass, prop: "pillar", propA: C.plum, propB: C.brass },
 ];
 
 const HORIZON = .22;      // where the road meets the sky, as a share of the height
@@ -30,6 +30,7 @@ const GAP = .55;          // depth between tile seams
 const SEAMS = 16;
 const PROP_GAP = 1.7;     // depth between props on each side
 const PROPS = 7;
+const WALL = .3;          // wall height near the player, as a share of the height
 
 /** Where a point at road position `f` (0 = left edge, 1 = right edge at the bottom) and depth `z` (1 = the bottom) lands. */
 function at(f: number, z: number, w: number, h: number) {
@@ -47,6 +48,7 @@ export function DungeonScenery({ stage, width: w, height: h, travel = 0 }: { sta
   // Seams move toward the player as travel grows; far ones are thin and faint.
   const seams = Array.from({ length: SEAMS }, (_, k) => 1 + wrap(k * GAP - travel, SEAMS * GAP)).filter((z) => z >= 1);
   const props = Array.from({ length: PROPS }, (_, k) => 1 + wrap(k * PROP_GAP + .4 - travel, PROPS * PROP_GAP)).sort((a, b) => b - a);
+  const joints = Array.from({ length: 10 }, (_, k) => 1.3 + wrap(k * .9 + .2 - travel, 9)).filter((z) => z >= 1.3);
   const lanes = [.05, .35, .65, .95]; // the three lanes' edges
 
   return <Svg pointerEvents="none" width={w} height={h} style={{ position: "absolute", left: 0, top: 0 }}>
@@ -61,10 +63,16 @@ export function DungeonScenery({ stage, width: w, height: h, travel = 0 }: { sta
     <Rect x={0} y={0} width={w} height={hy + 1} fill="url(#sky)" />
     <Far t={t} w={w} hy={hy} stage={stage} />
     <Rect x={0} y={hy} width={w} height={h - hy} fill="url(#road)" />
-    {t.walls && <>
-      <Polygon points={poly([{ x: 0, y: hy - h * .1 }, at(-.02, 40, w, h), at(-.02, 1, w, h), { x: 0, y: h }])} fill={t.walls} />
-      <Polygon points={poly([{ x: w, y: hy - h * .1 }, at(1.02, 40, w, h), at(1.02, 1, w, h), { x: w, y: h }])} fill={t.walls} />
-    </>}
+    {[-.02, 1.02].map((f) => {
+      // A wall along each side of the road, with joints that pass the player as the road moves.
+      const edge = { x: f < .5 ? 0 : w };
+      const top = (z: number) => { const p = at(f, z, w, h); return { x: p.x, y: p.y - h * WALL / z }; };
+      return <G key={f}>
+        <Polygon points={poly([{ ...edge, y: top(1.6).y }, top(60), at(f, 60, w, h), at(f, 1, w, h), { ...edge, y: h }])} fill={t.walls} />
+        <Polyline points={poly([{ ...edge, y: top(1.6).y }, top(60)])} stroke={t.wallTop} strokeWidth={3} fill="none" />
+        {joints.map((z) => { const a = at(f, z, w, h), b = top(z); return <Line key={z} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={t.wallTop} strokeWidth={Math.max(.6, 2.4 / z)} strokeOpacity={Math.min(.9, 1.4 / z)} />; })}
+      </G>;
+    })}
     {seams.map((z) => {
       const a = at(-.02, z, w, h), b = at(1.02, z, w, h);
       return <Line key={z} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={t.seam} strokeWidth={Math.max(.6, 3 / z)} strokeOpacity={Math.min(1, 1.6 / z)} />;
@@ -74,8 +82,8 @@ export function DungeonScenery({ stage, width: w, height: h, travel = 0 }: { sta
       return <Line key={f} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={t.lane} strokeWidth={2} strokeOpacity={.7} />;
     })}
     {props.map((z) => <G key={z}>
-      <Prop t={t} base={at(-.1, z, w, h)} size={h * .3 / z} />
-      <Prop t={t} base={at(1.1, z, w, h)} size={h * .3 / z} />
+      <Prop t={t} base={at(.005, z, w, h)} size={h * .5 / z} />
+      <Prop t={t} base={at(.995, z, w, h)} size={h * .5 / z} />
     </G>)}
   </Svg>;
 }
