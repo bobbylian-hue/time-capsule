@@ -1,5 +1,7 @@
 CE1 Macau correction (2026-11-20): PR #166 merged as `1ef5d61` after CI 44426566462. Migration `20261119000708` applied directly in one transaction between 00:01:00 and 00:01:04 Macau time. Exactly one row changed; seq 15 remains unpublished, Macau has 19 published questions, other city catalogs are unchanged, today returns published seq 4, and no fixtures remain. History gained only this version; hunt-loop versions were already applied by the combined release.
 
+December 11 — [#279, Unlimited sending](https://github.com/royai202600-cyber/time-capsule/issues/279). Roy approved the release in #287. Migration `20261210061845` is applied. With the Create release active, all collected vessels can send 1→1, Trail and group capsules without spending copies. The prior balance rule remains recorded below.
+
 # Task board
 
 Private-hunt pickup radius — migration `20261206032838` is applied, hosted public types are regenerated, and the owner release enables `PICKUP_RADIUS_BACKEND`. The circle locks with the route at the first start and unlocks after Reset all. The editor reads the existing `locked` field.
@@ -13,6 +15,8 @@ Group capsules (一起寫) — Done 2026-12-06. [Plan](design/group-capsules.md)
 Map Builder R6 — live in owner build `4692e45`, migration `20261204012506`, production switch on. [Production acceptance](review/map-builder-r6.md#production-release--2026-12-05) passed for the three roles, Questions and city-map question creation. All 57 cleanup checks returned zero.
 
 Hunt editor and Beijing card — [#266](https://github.com/royai202600-cyber/time-capsule/pull/266) and [#264](https://github.com/royai202600-cyber/time-capsule/pull/264) shipped together in `b941c5e`. The editor waits for a future end before autosaving an unlocked hunt and Beijing shows its three Known-for vessels. Both passed at 375 px in Traditional Chinese and English. The disposable account and hunts were removed, with zero rows across 145 reference checks.
+
+Today’s Hunt pin spacing — Roy approved releasing #296 and migration `20261211030438`. Hosted rollback rebooked Seoul on December 11, 12 and 14 and Singapore on December 17. Each change has Activity Undo. The forecast passed all 364 city-days through January 31, and local signed-in API checks passed in all seven cities.
 
 Today’s Hunt booking — Tokyo, Seoul and Beijing have 14 booked dates each through December 18. The installed scheduler can book all 44 additional dates through January 31 as the dates are requested. Hosted rollback verified complete days, published pools and the reuse rule for all seven cities. [City review](review/map-builder-r4-three-cities.md)
 
