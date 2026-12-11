@@ -7,19 +7,17 @@ import { Toast } from "../../components/Toast";
 import { SealLoader } from "../../components/SealLoader";
 import { haptics } from "../../components/haptics";
 import { useLanguage } from "../../i18n";
-import { COLOURS, found, held, StickerError, stickers, type Catalogue, type Colour, type PackResult, type StickerCity, type Wallet } from "../../services/stickers";
+import { COLOURS, found, held, packsOf, StickerError, stickers, type Catalogue, type PackKind, type PackResult, type StickerCity, type Wallet } from "../../services/stickers";
 import { useReducedMotion } from "../../useReducedMotion";
 import { noWebSelect, useNoWebDrag } from "../game/noWebDrag";
 import { C, sans, serif } from "../../theme";
 import { Sticker } from "./Sticker";
 import { CoinCount, CoinIcon, Confetti, Night, NightButton, PackArt, Pill, Sheet, TierTag, useStickerName } from "./StickerBits";
 import { BOX, BURST, kf, PACK_KF } from "./stickerArt";
-import { useStickerText } from "./strings";
+import { PHRASE_INFO, useStickerText } from "./strings";
 
 export { CoinCount };
 const pct = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
-// The pack window shows the city's blue sticker (bubble tea for Taipei, as Codex drew it).
-const cover = (c: StickerCity) => (c.stickers.find((x) => x.colour === "blue") ?? c.stickers[0]).art_key;
 
 /** My stickers | Sticker packs, as two bookmark tabs on the page. */
 function Tabs({ tab, onTab, order }: { tab: "packs" | "mine"; onTab: (t: "packs" | "mine") => void; order: ("packs" | "mine")[] }) {
@@ -37,7 +35,7 @@ export function StickerShop({ onCoins, onFound, book, tab: first }: { onCoins?: 
   const s = useStickerText();
   const { language } = useLanguage();
   const [cat, setCat] = useState<Catalogue | null>(null), [wallet, setWallet] = useState<Wallet | null>(null);
-  const [tab, setTab] = useState<"packs" | "mine">(first ?? (book ? "mine" : "packs")), [city, setCity] = useState("taipei");
+  const [tab, setTab] = useState<"packs" | "mine">(first ?? (book ? "mine" : "packs")), [packId, setPackId] = useState("");
   const [opening, setOpening] = useState<string | null>(null), [detail, setDetail] = useState<string | null>(null);
   const [error, setError] = useState(""), [notice, setNotice] = useState("");
   const say = (m: string) => { setNotice(m); setTimeout(() => setNotice(""), 1900); };
@@ -53,15 +51,17 @@ export function StickerShop({ onCoins, onFound, book, tab: first }: { onCoins?: 
   }, [cat, wallet]);
   const setW = (w: Wallet) => { setWallet(w); onCoins?.(w.gold_coins); };
   if (!cat || !wallet) return error ? <View style={{ gap: 10 }}><Toast message={error} /><Pill title={s.retry} onPress={() => void load()} /></View> : <SealLoader size={44} />;
-  const series = cat.cities.find((c) => c.city_id === city) ?? cat.cities[0];
   const cname = (c: { name_zh: string; name_en: string }) => language === "zh" ? c.name_zh : c.name_en;
+  const packs = packsOf(cat), pack = packs.find((p) => p.pack_id === packId) ?? packs[0];
+  // A series pack is named by its series, a city pack (#283) by its city.
+  const label = (p: PackKind) => p.city_id ? cname(cat.cities.find((c) => c.city_id === p.city_id)!) : s.series(p.series ?? 1);
   return <View style={{ gap: 12 }}>
     <Tabs tab={tab} onTab={setTab} order={book ? ["mine", "packs"] : ["packs", "mine"]} />
     {tab === "packs"
-      ? <Packs cat={cat} wallet={wallet} city={series.city_id} cname={cname} onCity={setCity} onBuy={() => { void haptics.tick(); setOpening(series.city_id); }} />
+      ? <Packs cat={cat} wallet={wallet} packs={packs} pick={pack.pack_id} label={label} onPick={setPackId} onBuy={() => { void haptics.tick(); setOpening(pack.pack_id); }} />
       : <Album cat={cat} wallet={wallet} cname={cname} onOpen={(c, v) => setDetail(`${c}/${v}`)} onMissing={() => say(s.notFound)} />}
     <Toast message={notice || error} />
-    {opening && <PackOpening city={cat.cities.find((c) => c.city_id === opening)!} cname={cname(cat.cities.find((c) => c.city_id === opening)!)}
+    {opening && <PackOpening pack={packs.find((p) => p.pack_id === opening)!} label={label(packs.find((p) => p.pack_id === opening)!)}
       onDone={(w, next) => { setOpening(null); if (w) setW(w); if (next === "mine") setTab("mine"); }} />}
     <StickerSheet cat={cat} pick={detail} wallet={wallet} cname={cname} onClose={() => setDetail(null)} />
   </View>;
@@ -69,21 +69,20 @@ export function StickerShop({ onCoins, onFound, book, tab: first }: { onCoins?: 
 
 /** The city packs as a carousel: drag or swipe left and right (it snaps), or tap a side pack or a city name to bring
  *  it to the middle. The middle pack is the one you buy; the name, odds and button follow it. */
-function Packs({ cat, wallet, city, cname, onCity, onBuy }: { cat: Catalogue; wallet: Wallet; city: string; cname: (c: StickerCity) => string; onCity: (c: string) => void; onBuy: () => void }) {
+function Packs({ cat, wallet, packs, pick, label, onPick, onBuy }: { cat: Catalogue; wallet: Wallet; packs: PackKind[]; pick: string; label: (p: PackKind) => string; onPick: (id: string) => void; onBuy: () => void }) {
   const s = useStickerText();
   const reduced = useReducedMotion();
   useNoWebDrag(); // a mouse drag on a pack must not turn into dragging its picture
   const [width, setWidth] = useState(0);
-  const STEP = 200, PW = 330, H = PW * .86, last = cat.cities.length - 1;
-  const i = Math.max(0, cat.cities.findIndex((c) => c.city_id === city));
-  const series = cat.cities[i];
+  const STEP = 200, PW = 330, H = PW * .86, last = packs.length - 1;
+  const i = Math.max(0, packs.findIndex((p) => p.pack_id === pick));
+  const pack = packs[i];
   const pos = useRef(new Animated.Value(i)).current, at = useRef(i), start = useRef(i);
   const iRef = useRef(i); iRef.current = i;
   const go = (k: number) => {
     k = Math.min(last, Math.max(0, k)); at.current = k;
     if (reduced) pos.setValue(k); else Animated.spring(pos, { toValue: k, friction: 8, tension: 70, useNativeDriver: true }).start();
-    const c = cat.cities[k];
-    if (c.city_id !== cat.cities[iRef.current].city_id) { void haptics.tap(); onCity(c.city_id); }
+    if (k !== iRef.current) { void haptics.tap(); onPick(packs[k].pack_id); }
   };
   const goRef = useRef(go); goRef.current = go;
   const drag = useRef(PanResponder.create({
@@ -103,27 +102,27 @@ function Packs({ cat, wallet, city, cname, onCity, onBuy }: { cat: Catalogue; wa
   const earn: [string, number][] = [[s.earnTodaysHunt, cat.coin_rewards.todays_hunt], [s.earnLandmark, cat.coin_rewards.landmark], [s.earnCatch, cat.coin_rewards.catch], [s.earnSpin, cat.coin_rewards.spin]];
   return <View style={{ alignItems: "center", gap: 12 }}>
     <View {...drag.panHandlers} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[{ alignSelf: "stretch", height: H }, Platform.OS === "web" ? ({ cursor: "grab", touchAction: "pan-y" } as object) : null, noWebSelect]}>
-      {width > 0 && cat.cities.map((c, k) => {
+      {width > 0 && packs.map((c, k) => {
         const d = Animated.subtract(k, pos);
-        return <Animated.View key={c.city_id} style={{ position: "absolute", top: 0, left: width / 2 - PW / 2, width: PW, height: H, alignItems: "center", zIndex: k === i ? 2 : 1,
+        return <Animated.View key={c.pack_id} style={{ position: "absolute", top: 0, left: width / 2 - PW / 2, width: PW, height: H, alignItems: "center", zIndex: k === i ? 2 : 1,
           opacity: d.interpolate({ inputRange: [-2, -1, 0, 1, 2], outputRange: [0, .55, 1, .55, 0], extrapolate: "clamp" }),
           transform: [{ translateX: Animated.multiply(d, STEP) }, { scale: d.interpolate({ inputRange: [-1, 0, 1], outputRange: [.78, 1, .78], extrapolate: "clamp" }) }] }}>
           {/* Only the pouch itself takes taps (the art's clear margins would cover the side packs). */}
-          <Pressable accessibilityRole="button" accessibilityState={{ selected: k === i }} accessibilityLabel={s.packTitle(cname(c))} onPress={() => k !== i ? go(k) : undefined}
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: k === i }} accessibilityLabel={s.packTitle(label(c))} onPress={() => k !== i ? go(k) : undefined}
             style={{ width: PW * .56, height: H }}>
-            <View pointerEvents="none" style={{ position: "absolute", left: -PW * .22, top: -PW * .08 }}><PackArt width={PW} city={cname(c)} cover={cover(c)} idle={k === i} /></View>
+            <View pointerEvents="none" style={{ position: "absolute", left: -PW * .22, top: -PW * .08 }}><PackArt width={PW} city={label(c)} cover={c.cover} foil={c.foil} idle={k === i} /></View>
           </Pressable>
         </Animated.View>;
       })}
     </View>
-    {/* The cities under the carousel; the middle pack's city is marked. */}
+    {/* The packs' names under the carousel; the middle one is marked. */}
     <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
-      {cat.cities.map((c, k) => <Pressable key={c.city_id} accessibilityRole="tab" accessibilityState={{ selected: k === i }} onPress={() => go(k)}
+      {packs.map((c, k) => <Pressable key={c.pack_id} accessibilityRole="tab" accessibilityState={{ selected: k === i }} onPress={() => go(k)}
         style={{ paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, borderWidth: 1, borderColor: k === i ? C.brass : "transparent", backgroundColor: k === i ? "rgba(201,161,90,.14)" : "transparent" }}>
-        <Text style={{ fontFamily: serif, fontSize: 13.5, color: k === i ? C.plum : C.muted }}>{cname(c)}</Text>
+        <Text style={{ fontFamily: serif, fontSize: 13.5, color: k === i ? C.plum : C.muted }}>{label(c)}</Text>
       </Pressable>)}
     </View>
-    <Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 17, color: C.ink }}>{s.packTitle(cname(series))} · {s.packSize(cat.pack.size)}</Text>
+    <Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 17, color: C.ink }}>{s.packTitle(label(pack))} · {s.packSize(cat.pack.size)}</Text>
     <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 12, rowGap: 4 }}>
       {COLOURS.map((c) => <View key={c} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><TierTag c={c} /><Text style={{ fontFamily: sans, fontSize: 12.5, color: C.ink }}>{pct(cat.pack.odds[c])}</Text></View>)}
     </View>
@@ -183,7 +182,7 @@ function Album({ cat, wallet, cname, onOpen, onMissing }: { cat: Catalogue; wall
 }
 
 /** Tap the pack: it shakes, the strip tears off, the pack falls away and three stickers pop up in same-size boxes. */
-function PackOpening({ city, cname, onDone }: { city: StickerCity; cname: string; onDone: (w: Wallet | null, next: "mine" | "shop") => void }) {
+function PackOpening({ pack, label: cname, onDone }: { pack: PackKind; label: string; onDone: (w: Wallet | null, next: "mine" | "shop") => void }) {
   const s = useStickerText(), name = useStickerName();
   const reduced = useReducedMotion();
   const { width: sw, height: sh } = useWindowDimensions();
@@ -204,7 +203,7 @@ function PackOpening({ city, cname, onDone }: { city: StickerCity; cname: string
     setBusy(true); setError(""); void haptics.tick();
     // The same request id on every try, so a retry after a lost answer can't charge twice. The rejection is
     // caught at once (and shown after the tear), so it is never left unhandled during the animation.
-    const buying = stickers.buyPack(city.city_id, request);
+    const buying = stickers.buyPack(pack.pack_id, request);
     buying.catch(() => undefined);
     try {
       if (!reduced) { const tore = Promise.all([run(shake, 450), run(strip, 450)]); setTimeout(() => setShot((n) => n + 1), 260); await tore; await run(open, 300); }
@@ -238,7 +237,7 @@ function PackOpening({ city, cname, onDone }: { city: StickerCity; cname: string
         {!result && <Text style={{ fontFamily: sans, fontSize: 13, fontWeight: "700", letterSpacing: 2, color: C.white, opacity: .85, marginBottom: 6 }}>{s.from(cname)}</Text>}
         <Animated.View style={{ transformOrigin: "50% 60%", transform: [{ rotate: shake.interpolate({ ...kf(PACK_KF.shake, 1), outputRange: PACK_KF.shake.map((r) => `${r[1]}deg`) }) }] }}>
           <Pressable accessibilityRole="button" accessibilityLabel={s.tap} disabled={busy || !!result} onPress={() => void tear()}>
-            <PackArt width={W} city={cname} cover={cover(city)} idle={!busy && !result} bodyStyle={bodyStyle} stripStyle={stripStyle} />
+            <PackArt width={W} city={cname} cover={pack.cover} foil={pack.foil} idle={!busy && !result} bodyStyle={bodyStyle} stripStyle={stripStyle} />
           </Pressable>
         </Animated.View>
         {!result && <Text style={{ fontFamily: sans, fontSize: 13, color: C.white, opacity: busy ? 0 : .7, marginTop: -W * .06 }}>{s.tap}</Text>}
@@ -267,6 +266,7 @@ function PackOpening({ city, cname, onDone }: { city: StickerCity; cname: string
 /** One found sticker, large: its name, tier and how many you hold. */
 function StickerSheet({ cat, pick, wallet, cname, onClose }: { cat: Catalogue; pick: string | null; wallet: Wallet; cname: (c: StickerCity) => string; onClose: () => void }) {
   const name = useStickerName();
+  const s = useStickerText(), { language } = useLanguage();
   const [cityId, vessel] = pick?.split("/") ?? [];
   const c = cat.cities.find((x) => x.city_id === cityId), x = c?.stickers.find((v) => v.vessel_id === vessel);
   return <Sheet visible={!!(c && x)} onClose={onClose}>
@@ -277,6 +277,14 @@ function StickerSheet({ cat, pick, wallet, cname, onClose }: { cat: Catalogue; p
         <Text style={{ fontFamily: serif, fontSize: 14, color: C.muted }}>{cname(c)}</Text><TierTag c={x.colour} />
         <Text style={{ fontFamily: serif, fontWeight: "500", fontSize: 14, color: C.ink }}>× {held(wallet, c.city_id, x.vessel_id)}</Text>
       </View>
+      {/* A phrase: how to say it and what it means, printed like a note on the page. */}
+      {PHRASE_INFO[x.vessel_id] && <View style={{ alignSelf: "stretch", marginTop: 6, gap: 2, paddingTop: 10, borderTopWidth: 1, borderStyle: "dashed", borderTopColor: "rgba(201,161,90,.55)" }}>
+        {([[s.romanisation, PHRASE_INFO[x.vessel_id].say], [s.meaning, PHRASE_INFO[x.vessel_id][language]]] as const).map(([k, v]) =>
+          <View key={k} style={{ flexDirection: "row", gap: 12, paddingVertical: 3 }}>
+            <Text style={{ fontFamily: serif, fontSize: 13.5, color: C.brass, width: 44 }}>{k}</Text>
+            <Text style={{ flex: 1, fontFamily: serif, fontSize: 14.5, lineHeight: 21, color: C.ink }}>{v}</Text>
+          </View>)}
+      </View>}
     </>}
   </Sheet>;
 }

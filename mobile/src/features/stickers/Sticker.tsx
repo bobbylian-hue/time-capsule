@@ -7,6 +7,7 @@ import { Animated, Easing, Image, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import type { Colour } from "../../services/stickers";
 import { useReducedMotion } from "../../useReducedMotion";
+import { PhraseLetters } from "./PhraseLetters";
 import { RAINBOW, SPARKS, stickerSource } from "./stickerArt";
 
 const DIRS = [[1, 0], [.7, .7], [0, 1], [-.7, .7], [-1, 0], [-.7, -.7], [0, -1], [.7, -.7]];
@@ -34,6 +35,7 @@ export function Sticker({ art, colour = "grey", size = 90, ghost = false, still 
     {rainbow && DIRS.map(([x, y], i) => <Image key={`r${i}`} source={src} resizeMode="contain" style={[img, { tintColor: RAINBOW[i % RAINBOW.length], transform: [{ translateX: x * (white + band) }, { translateY: y * (white + band) }] }]} />)}
     {DIRS.map(([x, y], i) => <Image key={`w${i}`} source={src} resizeMode="contain" style={[img, { tintColor: ghost ? "#16263F" : "#FFFFFF", opacity: ghost ? .09 : 1, transform: [{ translateX: x * white }, { translateY: y * white }] }]} />)}
     {!ghost && <Image source={src} resizeMode="contain" style={img} accessibilityIgnoresInvertColors />}
+    {!ghost && <PhraseLetters art={art} size={size} />}
     {/* Glitter: a white flash of the sticker's own shape that sweeps across. */}
     {fancy && !quiet && <Animated.Image source={src} resizeMode="contain" style={[img, { tintColor: "#FFFFFF",
       opacity: t.interpolate({ inputRange: [0, .4, .55, .7, 1], outputRange: [0, 0, .5, 0, 0] }),

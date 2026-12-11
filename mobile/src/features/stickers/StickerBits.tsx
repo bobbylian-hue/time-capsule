@@ -8,7 +8,7 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useReducedMotion } from "../../useReducedMotion";
 import { C, sans, serif } from "../../theme";
 import { Sticker } from "./Sticker";
-import { BOX, COIN, PACK, PACK_AT } from "./stickerArt";
+import { BOX, COIN, PACKS, type Foil } from "./stickerArt";
 import { useStickerText } from "./strings";
 
 /** A sticker's own name; one we haven't named falls back to the vessel of the same id. */
@@ -66,8 +66,9 @@ export const NewMark = ({ label }: { label: string }) => <Text style={{ fontFami
  * ×3 and the city name placed where the art leaves room for them (measured in its manifest).
  * `body` and `strip` take the opening animation; `idle` sways it while it waits.
  */
-export function PackArt({ width, city, cover, idle, bodyStyle, stripStyle }: {
-  width: number; city: string; cover: string; idle?: boolean;
+export function PackArt({ width, city, cover, idle, bodyStyle, stripStyle, foil = "mint" }: {
+  /** The words on the label band: the series or the city. */ city: string;
+  width: number; cover: string; idle?: boolean; foil?: Foil;
   bodyStyle?: Animated.WithAnimatedValue<StyleProp<ViewStyle>>; stripStyle?: Animated.WithAnimatedValue<StyleProp<ViewStyle>>;
 }) {
   const s = useStickerText();
@@ -86,18 +87,18 @@ export function PackArt({ width, city, cover, idle, bodyStyle, stripStyle }: {
   const w = width, text = w >= 160, fill = { position: "absolute" as const, top: 0, left: 0, width: w, height: w };
   const box = (b: { x: number; y: number; w: number; h: number }) => ({ position: "absolute" as const, left: b.x * w, top: b.y * w, width: b.w * w, height: b.h * w, alignItems: "center" as const, justifyContent: "center" as const });
   const ink = { fontFamily: serif, fontWeight: "700" as const, color: C.plum };
-  const win = PACK_AT.window, badge = PACK_AT.badge, cs = Math.round(w * .25);
+  const P = PACKS[foil], win = P.window, badge = P.badge, cs = Math.round(w * .25);
   return <Animated.View style={{ width: w, height: w, transformOrigin: "50% 60%", transform: [{ rotate: sway.interpolate({ inputRange: [-1, 1], outputRange: ["-2deg", "2deg"] }) }] }}>
-    <Animated.View style={[fill, { transformOrigin: `${PACK_AT.bodyPivot.x * 100}% ${PACK_AT.bodyPivot.y * 100}%` }, bodyStyle]}>
-      <Image source={PACK.body} style={fill} resizeMode="contain" />
-      {text && <View style={box(PACK_AT.title)}><Text numberOfLines={1} style={[ink, { fontSize: w * .03, letterSpacing: w * .0015 }]}>{s.brand}</Text></View>}
+    <Animated.View style={[fill, { transformOrigin: `${P.bodyPivot.x * 100}% ${P.bodyPivot.y * 100}%` }, bodyStyle]}>
+      <Image source={P.body} style={fill} resizeMode="contain" />
+      {text && <View style={box(P.title)}><Text numberOfLines={1} style={[ink, { fontSize: w * .03, letterSpacing: w * .0015 }]}>{s.brand}</Text></View>}
       <View style={{ position: "absolute", left: win.x * w - cs / 2, top: win.y * w - cs / 2 }}><Sticker art={cover} size={cs} still /></View>
       {text && <View style={{ position: "absolute", left: (badge.x - badge.r) * w, top: (badge.y - badge.r) * w, width: badge.r * 2 * w, height: badge.r * 2 * w, alignItems: "center", justifyContent: "center" }}>
         <Text style={[ink, { fontSize: w * .032, color: "#5A3B12" }]}>×3</Text></View>}
-      {text && <View style={box(PACK_AT.label)}><Text numberOfLines={1} style={[ink, { fontSize: w * .036 }]}>{city}</Text></View>}
+      {text && <View style={box(P.label)}><Text numberOfLines={1} style={[ink, { fontSize: w * .036 }]}>{city}</Text></View>}
     </Animated.View>
-    <Animated.View pointerEvents="none" style={[fill, { transformOrigin: `${PACK_AT.stripPivot.x * 100}% ${PACK_AT.stripPivot.y * 100}%` }, stripStyle]}>
-      <Image source={PACK.strip} style={fill} resizeMode="contain" />
+    <Animated.View pointerEvents="none" style={[fill, { transformOrigin: `${P.stripPivot.x * 100}% ${P.stripPivot.y * 100}%` }, stripStyle]}>
+      <Image source={P.strip} style={fill} resizeMode="contain" />
     </Animated.View>
   </Animated.View>;
 }

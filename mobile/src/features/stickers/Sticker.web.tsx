@@ -5,6 +5,7 @@ import React from "react";
 import { Asset } from "expo-asset";
 import type { Colour } from "../../services/stickers";
 import { useReducedMotion } from "../../useReducedMotion";
+import { PhraseLetters } from "./PhraseLetters";
 import { SPARKS, stickerSource } from "./stickerArt";
 
 const RB_GRAD = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">${
@@ -61,6 +62,7 @@ export function Sticker({ art, colour = "grey", size = 90, ghost = false, still 
   return <div className={cls} style={{ width: size, height: size, ["--m" as string]: `url("${url}")`, ["--rb" as string]: rb }}>
     <img className="rim" src={url} alt="" />
     {!ghost && <img className="pic" src={url} alt="" />}
+    {!ghost && <PhraseLetters art={art} size={size} />}
     {!ghost && colour !== "grey" && <div className="shine" />}
     {!ghost && colour === "orange" && SPARKS.map(([x, y, d, w], i) => <svg key={i} className="spk" viewBox="-10 -10 20 20"
       style={{ left: `${x}%`, top: `${y}%`, width: w * k, height: w * k, animationDelay: `${d}s` }}>

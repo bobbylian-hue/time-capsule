@@ -54,7 +54,8 @@ export function HomeDock({ passportLabel, questLabel, cabinetLabel, questDot, re
   const x = useExplorerText();
   return <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
     <View pointerEvents="box-none" style={{ flexDirection: "row", gap: spacing.sm }}>
-      <RoundButton label={passportLabel} onPress={onPassport}>{stickerBook ? <Sticker art="bubble-tea" size={34} still /> : <PassportIcon size={32} />}</RoundButton>
+      {stickerBook ? <StickerBookButton label={passportLabel} onPress={onPassport} />
+        : <RoundButton label={passportLabel} onPress={onPassport}><PassportIcon size={32} /></RoundButton>}
       {onQuest && questLabel && <RoundButton label={questLabel} dot={questDot} onPress={onQuest}><QuestIcon size={32} /></RoundButton>}
     </View>
     <View pointerEvents="box-none" style={{ flexDirection: "row", gap: spacing.sm }}>
@@ -67,4 +68,16 @@ export function HomeDock({ passportLabel, questLabel, cabinetLabel, questDot, re
       <RoundButton label={cabinetLabel} onPress={() => router.push("/cabinet")}><CabinetIcon size={32} /></RoundButton>
     </View>
   </View>;
+}
+
+/** The Sticker book in the dock, made to be found: a brass-ringed button with a big sticker poking out of it and its
+ *  name on a small tab, since Roy couldn't spot the plain round one. */
+function StickerBookButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { void haptics.tap(); onPress(); }}
+    style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: "rgba(246,248,251,.96)", borderWidth: 2, borderColor: C.brass, alignItems: "center", justifyContent: "center", ...shadows.card }}>
+    <View style={{ marginTop: -14, transform: [{ rotate: "-8deg" }] }}><Sticker art="bubble-tea" colour="blue" size={50} still /></View>
+    <View pointerEvents="none" style={{ position: "absolute", bottom: -9, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, backgroundColor: C.brass }}>
+      <Text numberOfLines={1} style={{ fontFamily: sans, fontSize: 10, fontWeight: "700", color: C.ink }}>{label}</Text>
+    </View>
+  </Pressable>;
 }
