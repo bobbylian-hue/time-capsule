@@ -23,7 +23,7 @@ Phrases fit tiers the same way things do: everyday words (hello, thanks) are gre
 
 ## The stickers
 
-Romanisation: Hanyu Pinyin for Mandarin, Tâi-lô for Taiwanese Hokkien, Jyutping for Cantonese. The app shows the phrase as written, then the romanisation, the meaning in the app's language, and when you'd say it. Every phrase, romanisation and meaning below is a **draft** until it passes the checks in "Phrase safety".
+Romanisation: Hanyu Pinyin for Mandarin, Tâi-lô for Taiwanese Hokkien, Jyutping for Cantonese. The app shows the phrase as written, then the romanisation, the meaning in the app's language, and when you'd say it. Codex checked every phrase against two sources in [docs/review/sticker-phrases.md](../review/sticker-phrases.md) (#293), and Roy approved three changes on 2026-12-11: 食飽未？ for 呷飽未？, 早晨 for Bom dia, and a bubble that says only "Obrigado!". The phrases are still drafts until a native speaker from each city reads them (see "Phrase safety").
 
 Art notes follow [STYLE.md](../../design/art/STYLE.md) section 3 (Stickers): one object, two navy dot eyes with highlights, a small smile and blush, bold silhouette, readable at 56 px.
 
@@ -39,7 +39,7 @@ Art notes follow [STYLE.md](../../design/art/STYLE.md) section 3 (Stickers): one
 | Grey | **多謝 to-siā** (`phrase-to-sia`) | phrase, Taiwanese | A small tea cup tipped forward in a bow, a curl of steam | 台語的「謝謝」/ "Thank you" in Taiwanese |
 | Blue | 珍珠奶茶 Bubble tea | thing | #278 | |
 | Blue | **芒果冰 Mango shaved ice** (`mango-ice`) | new thing | A mound of shaved ice topped with mango cubes in a shallow bowl | |
-| Blue | **呷飽未？ tsia̍h-pá-buē?** (`phrase-tsiah-pa-bue`) | phrase, Taiwanese | A rice bowl with chopsticks resting on top, smiling | 「吃飽了沒？」，其實是「你好嗎？」/ "Have you eaten?", a warm way to say "How are you?" |
+| Blue | **食飽未？ tsia̍h-pá--buē?** (`phrase-tsiah-pa-bue`) | phrase, Taiwanese | A rice bowl with chopsticks resting on top, smiling | 「吃飽了沒？」，其實是「你好嗎？」/ "Have you eaten?", a warm way to say "How are you?" |
 | Yellow | 天燈 Sky lantern | thing | #278 | |
 | Yellow | **古錐 kóo-tsui** (`phrase-koo-tsui`) | phrase, Taiwanese | A chubby Taiwan blue magpie chick, big blush | 台語的「可愛」/ "Cute!" in Taiwanese |
 | Orange | 台北101 | thing | #278 | |
@@ -69,13 +69,13 @@ Art notes follow [STYLE.md](../../design/art/STYLE.md) section 3 (Stickers): one
 | Grey | 豬扒包 Pork chop bun | thing | #278 | |
 | Grey | 葡國雞 Portuguese rooster | thing | #278 | |
 | Grey | **木糠布甸 Serradura** (`serradura`) | new thing | A small glass cup of layered cream and biscuit crumbs | |
-| Grey | **Obrigado / Obrigada** (`phrase-obrigado`) | phrase, Portuguese | The Portuguese rooster dipping its head in a bow | 葡萄牙語的「謝謝」（男生說 obrigado，女生說 obrigada）/ "Thank you" in Portuguese (men say obrigado, women obrigada) |
-| Grey | **Bom dia** (`phrase-bom-dia`) | phrase, Portuguese | A smiling morning sun rising over a strip of black-and-white wave pavement | 葡萄牙語的「早晨」/ "Good morning" in Portuguese |
+| Grey | **Obrigado!** (`phrase-obrigado`) | phrase, Macau Portuguese | The Portuguese rooster dipping its head in a bow | 葡萄牙語的「謝謝」（女生說 obrigada）/ "Thank you" in Portuguese (women say obrigada). The bubble says only "Obrigado!" |
+| Grey | **早晨 zou2 san4** (`phrase-zou-san`) | phrase, Cantonese | A smiling morning sun rising over a strip of black-and-white wave pavement (drawn in #293 as `phrase-bom-dia`; rename the files) | 「早晨」= 早安 / "Good morning" |
 | Blue | 葡式蛋撻 Egg tart | thing | #278 | |
 | Blue | **葡式瓷磚 Azulejo tile** (`azulejo`) | new thing | One square blue-and-white painted tile with a simple flower pattern and a face | |
 | Blue | **好正 hou2 zeng3** (`phrase-hou-zeng`) | phrase, Cantonese | A pork chop bun with sparkly star eyes | 「好正！」= 太棒了、很好吃 / "Awesome!" or "So good!" |
 | Yellow | 三輪車 Pedicab | thing | #278 | |
-| Yellow | **Saudade** (`phrase-saudade`) | phrase, Portuguese | A sealed letter with a wax-red seal, gazing at a small lighthouse | 葡萄牙語：對遠方的人或地方的思念 / Portuguese: a longing for someone or somewhere you love |
+| Yellow | **Saudade** (`phrase-saudade`) | phrase, Macau Portuguese | A sealed letter with a wax-red seal, gazing at a small lighthouse | 葡萄牙語：對遠方的人或地方的思念 / Portuguese: a longing for someone or somewhere you love |
 | Orange | 大三巴 Ruins of St. Paul's | thing | #278 | |
 
 ### Singapore (新加坡)
@@ -114,7 +114,7 @@ Art notes follow [STYLE.md](../../design/art/STYLE.md) section 3 (Stickers): one
 | Guess the price | **Yes**, thing only | "How much is a pineapple cake at this shop?" with the pineapple cake sticker |
 | Arrive, Catch, Landmark | No | |
 
-**Phrase questions still have a place**: where you'd say it. The "唔該" question sits at a dim sum restaurant, "Chope!" at a hawker centre, "Bom dia" on Senado Square. So Today's Hunt still drops its pins at real places, and HL-C4's place rule doesn't change.
+**Phrase questions still have a place**: where you'd say it. The "唔該" question sits at a dim sum restaurant, "Chope!" at a hawker centre, "早晨" on Senado Square. So Today's Hunt still drops its pins at real places, and HL-C4's place rule doesn't change.
 
 **On the quest card:** the sticker's art shows in the banner instead of the place photo, at its tier's box colour. After you answer, right or wrong, the card shows the sticker's name and meaning (for a phrase: phrase, romanisation, meaning). That's the learning moment. Answering doesn't give you the sticker; stickers still come from packs.
 
@@ -123,7 +123,7 @@ Art notes follow [STYLE.md](../../design/art/STYLE.md) section 3 (Stickers): one
 | City | Sticker | Question | Answer |
 |---|---|---|---|
 | Taipei | Pineapple cake | Besides pineapple, what's often added to the filling? | Winter melon |
-| Taipei | 呷飽未？ | A grandma asks you "tsia̍h-pá-buē?". What does she mean? | "How are you?" (literally "Have you eaten?") |
+| Taipei | 食飽未？ | A grandma asks you "tsia̍h-pá--buē?". What does she mean? | "How are you?" (literally "Have you eaten?") |
 | Hong Kong | 唔該 / 多謝 | The waiter tops up your tea. Which do you say? | 唔該 m4 goi1 |
 | Hong Kong | 加油 | Your friend has an exam tomorrow. What do you say? | 加油 gaa1 jau2 ("Add oil!") |
 | Macau | Serradura | What does "serradura" mean in Portuguese? | Sawdust (from the crumbled biscuit) |
