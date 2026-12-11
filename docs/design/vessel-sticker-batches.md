@@ -1,6 +1,6 @@
 # Next vessel batches, each with its sticker
 
-Claude, 2026-12-11. Status: **sent to Codex** (Roy, 2026-12-11: "give me the prompt to codex… do it for like top 10 south east asian cities, we are gonna expand"). Briefs are GitHub issues, one per batch; Roy is away, so batches run without a mid-batch stop and Claude reviews the PRs. Roy's ask: use Codex's credit to draw more vessels, each with its sticker version. A separate session plans sprites (more animation, including sticker reaction poses).
+Claude, 2026-12-11. Status: **approved by Roy and sent to Codex** (Roy, 2026-12-11: "give me the prompt to codex… do it for like top 10 south east asian cities, we are gonna expand"). Briefs are GitHub issues, one per batch; Roy is away, so batches run without a mid-batch stop and Claude reviews the PRs. Roy's ask: use Codex's credit to draw more vessels, each with its sticker version. A separate session plans sprites (more animation, including sticker reaction poses).
 
 Rules this follows: [STYLE.md](../../design/art/STYLE.md), [VESSEL-SOP.md](../../design/art/VESSEL-SOP.md), [regional-vessels.md](regional-vessels.md) (draw what a place is known for, not its packaging; a box only when the box is the signature; about 70% of the canvas; readable at 40 px), [sticker-vessels.md](sticker-vessels.md) in #278 (one object, two forms) and [sticker-content.md](sticker-content.md) in #290 (a sticker can be a Today's Hunt question picture).
 
@@ -46,7 +46,7 @@ Each vessel batch has a theme, covers several cities, and draws every vessel tog
 | `onigiri` | 飯糰 / Onigiri | Tokyo | c | food | One triangular rice ball with a nori band | **E**: the nori band folds back, the letter is pressed into the rice | What's the dark wrap made of? |
 | `ramune` | 彈珠汽水 / Marble soda | Tokyo | u | drink | The glass Codd-neck bottle with a marble in its pinched neck, no label | **D**: the marble pops down, the cap lifts, the letter slides up | How do you open it? |
 | `gimbap` | 紫菜包飯 / Gimbap | Seoul | c | food | A short gimbap roll with a few cut slices showing coloured fillings | **H**: the roll splits, the letter is rolled in the centre like a filling | Which oil is brushed on top? |
-| `dalgona` | 椪糖 / Dalgona candy | Seoul | c | snack | One round honeycomb toffee disc pressed with a star shape, on its small tin tray | **H**: the disc cracks around the star, the letter under it | What two things is it made from? |
+| `tteokbokki` | 辣炒年糕 / Tteokbokki | Seoul | c | snack | A plain paper cup of chewy rice-cake cylinders in glossy red sauce, with a fish-cake slice and a wooden pick | **K**: the letter pops up from the rice cakes | What are the chewy cylinders made of? |
 | `beijing-yogurt` | 老北京酸奶 / Beijing yogurt jar | Beijing | c | drink | The squat white ceramic jar with a blue band, paper cap tied with string | String fades, then **C**: the paper cap lifts | Why do you drink it at the shop? (return the jar) |
 | `copper-hotpot` | 銅鍋涮肉 / Copper hot pot | Beijing | r | food | The brass chimney hot pot with its ring-shaped pot and lid | **B**: the lid lifts, steam rises, the letter in the ring | What fuel heats the chimney? |
 | `mango-ice` | 芒果冰 / Mango shaved ice | Taipei | c | snack | A mound of shaved ice heaped with mango cubes in a shallow bowl (twin of the #293 sticker) | **B**: the mango-topped crown lifts, the letter in the ice | Which month is mango season? |
@@ -120,7 +120,7 @@ Care points: no temple, offering or royal imagery (Bangkok, Chiang Mai, Bali), n
 | City | Common | Uncommon | Rare |
 |---|---|---|---|
 | Tokyo | taiyaki, onigiri | ramune, furin | kiriko, yatai |
-| Seoul | gimbap, dalgona | onggi, bokjumeoni | gat, najeon-box |
+| Seoul | gimbap, tteokbokki | onggi, bokjumeoni | gat, najeon-box |
 | Beijing | tanghulu, beijing-yogurt | opera-mask, cricket-gourd | cloisonne-vase, copper-hotpot |
 | Taipei | bubble-tea, pineapple-cake, mango-ice | bento, teapot, diabolo | hot-air-balloon, sky-lantern, blue-magpie |
 | Hong Kong | dim-sum-steamer, rwb-bag, egg-waffle | postbox, bolo-bun, bird-cage | phone-booth, tram, junk-boat |
@@ -147,5 +147,5 @@ Pools are only a starting point; the admin page decides. Turning a city's spawns
 ## Decisions for Roy (when back)
 
 1. Approve each batch's PR as a whole after Claude's review, or ask for changes.
-2. Swaps you may still want: dalgona ↔ tteokbokki (Seoul), ramune moved from Taipei to Tokyo with mango shaved ice for Taipei, brown earthenware for the onggi.
+2. Decided 2026-12-11 (Roy, "Release all suggested"): ramune moves to Tokyo and Taipei gets mango shaved ice; Seoul gets tteokbokki instead of dalgona. Still open: brown earthenware for the onggi.
 3. Landmarks for the nine new Southeast Asian cities, and their phrase stickers (a separate sticker-content task).
