@@ -8,7 +8,7 @@ Roy's ask (2026-12-11): more stickers per city, including short, friendly local 
 
 1. **Each city grows from 6 to 12 stickers**: the 6 in #278, 2 new things, and 4 **phrase stickers**.
 2. **Two kinds of sticker.** A **thing** sticker is what #278 already draws: one local object with a face. A **phrase** sticker is a short everyday phrase people in that city really say, drawn as a small object with a face next to a blank speech bubble. The app writes the phrase in the bubble.
-3. **A question can point to a sticker.** A question in the city question pool can name one sticker. The quest card then shows that sticker's art, and after you answer it shows what the sticker means. Today's Hunt picks questions as it does now, so nothing else about the hunt changes.
+3. **A question can point to a sticker.** A question in the city question pool can name one sticker. The Letter Keeper holds it up when asking the question, or the choices themselves are stickers (see "How the Keeper asks a sticker question"). Today's Hunt picks questions as it does now, so nothing else about the hunt changes.
 
 ## Tiers in each city
 
@@ -116,7 +116,29 @@ Art notes follow [STYLE.md](../../design/art/STYLE.md) section 3 (Stickers): one
 
 **Phrase questions still have a place**: where you'd say it. The "唔該" question sits at a dim sum restaurant, "Chope!" at a hawker centre, "早晨" on Senado Square. So Today's Hunt still drops its pins at real places, and HL-C4's place rule doesn't change.
 
-**On the quest card:** the sticker's art shows in the banner instead of the place photo, at its tier's box colour. After you answer, right or wrong, the card shows the sticker's name and meaning (for a phrase: phrase, romanisation, meaning). That's the learning moment. Answering doesn't give you the sticker; stickers still come from packs.
+## How the Keeper asks a sticker question
+
+**The Letter Keeper always asks.** Roy (2026-12-11): every Question and Guess the price quest is asked by the same NPC, the Letter Keeper, in a speech bubble, like Duolingo. That holds everywhere: Today's Hunt (which already does it), City Hunts, private hunts and Trails. A quest's pin picture stays on the map. It's no longer the question's picture.
+
+**The sticker is part of the question.** Roy: for stickers of things (food, buildings), "use it as part of the question, and it's more interactive and fun for user". There are two forms:
+
+| Form | What the player sees | Used for | Data |
+|---|---|---|---|
+| **A. Sticker in the bubble** | The Keeper holds up the sticker and asks about it: "What's tucked inside this bun?" For a phrase, the sticker shows with its words lettered in: "What does this mean?" | Every question linked to a sticker, and every sticker Guess the price ("How much is this at Chui Heong?") | No change. The quest already carries `sticker`. |
+| **B. Pick the sticker** | The Keeper asks, and the three choices are stickers with no names. Tap the right one: "Which one is Macau's pork chop bun?", "The waiter tops up your tea. Which do you say?" | One new question per sticker, things and phrases | Each choice can carry a `sticker` |
+
+**Form A rules**
+- The prompt points at the sticker with "this" or "this …", so the picture matters: "What's inside this bun?" rather than repeating the name. A question about something beside the sticker (the Pingxi Line for the sky lantern, the Star Ferry's harbour) still shows its sticker and keeps naming what it asks about.
+- The 96 approved questions keep their facts, choices and answers. Only the wording changes where "this" reads naturally.
+
+**Form B rules**
+- Three choices. Each is a sticker from the **same city's catalogue**, either kind. Each choice also keeps its zh and en text, which shows under the picture only after answering. Screen readers read the text.
+- Thing questions ask either which one it is ("Which one is Macau's pork chop bun?") or a fact that picks one out ("Which of these has winter melon in its filling?"). The wrong choices are other real stickers from that city, so the player learns those too.
+- Phrase questions give a moment and three phrase stickers ("You bump into a friend at 8 am. Which do you say?" 早晨 / 唔該 / 多謝). The app letters each bubble, as on the sticker.
+- Choices may show stickers the player doesn't own yet. That's fine: it's a peek at what packs hold, and answering still never gives a sticker.
+- Not used for Guess the price.
+
+**After answering** (both forms): the right choice turns green (#297), and the card shows the sticker's name and meaning (for a phrase: the phrase, its romanisation and its meaning). That's the learning moment.
 
 **Sample questions** (Codex writes and sources the real ones; two per sticker):
 
@@ -161,9 +183,10 @@ The review sheet also shows 加油 with the phrase lettered in by script in the 
 1. **Art:** the 24 new stickers (test batch first), in #278's style and files (`stickers/sticker-<id>.png`, WebP in `public/art/stickers/`), with each phrase bubble's text box measured in the art manifest.
 2. **Catalogue:** keep #283's key (`city_id`, `vessel_id`) as it is. That column has no link to the vessels table, so it just holds the sticker's name (for example `phrase-add-oil`). Add one `kind` column (`thing` or `phrase`), then add the 24 new stickers with their tiers.
 3. **Question pool link:** an optional `sticker_id` on each pool question (same city), returned on the quest object so the card can show it; the admin pool's create and update calls accept it.
-4. **Questions:** about two sourced questions per sticker per city, written to the question pool's spec, saved as **draft** until the phrase checks and Roy's OK.
+4. **Questions:** two sourced questions per sticker per city (done in #295, 96 drafts), saved as **draft** until the phrase checks and Roy's OK. Then, in a follow-up: reword those 96 to point at the sticker (form A), and add one form B question per sticker (48 more), with choices carrying `sticker`.
 5. **Phrase sources:** for each phrase, the two sources and the date checked.
+6. **Sticker choices:** a question choice may carry an optional `sticker` (same city's catalogue). Admin save keeps it; quest payloads return it.
 
 ## What Claude builds later
 
-The sticker names, phrases, romanisation and meanings in the app's translation files; the phrase lettering on stickers; the sticker banner and meaning line on the quest card; and the sticker picker in the admin question pool. These go to the sticker and Today's Hunt UI sessions after Roy approves.
+The sticker names, phrases, romanisation and meanings in the app's translation files; the phrase lettering on stickers; the Letter Keeper asking every question (with the sticker in its bubble), sticker choices, and the meaning line after answering; and the sticker picker in the admin question pool. These go to the sticker and Today's Hunt UI sessions after Roy approves.
