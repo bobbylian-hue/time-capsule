@@ -25,7 +25,8 @@ export const SCENERY: readonly Theme[] = [
 ];
 
 const HORIZON = .22;      // where the road meets the sky, as a share of the height
-const FAR_HALF = .36;     // the road's half-width at the horizon: wide, so the fight's straight lanes sit on it
+const FAR_HALF = .33;     // the road's half-width at the horizon: wide, so the fight's straight lanes sit on it
+const NEAR_HALF = .41;    // and at the bottom, leaving a band for each wall
 const GAP = .55;          // depth between tile seams
 const SEAMS = 16;
 const PROP_GAP = 1.7;     // depth between props on each side
@@ -35,7 +36,7 @@ const WALL = .3;          // wall height near the player, as a share of the heig
 /** Where a point at road position `f` (0 = left edge, 1 = right edge at the bottom) and depth `z` (1 = the bottom) lands. */
 function at(f: number, z: number, w: number, h: number) {
   const hy = h * HORIZON;
-  const half = FAR_HALF + (.5 - FAR_HALF) / z;
+  const half = FAR_HALF + (NEAR_HALF - FAR_HALF) / z;
   return { x: w / 2 + (f - .5) * 2 * half * w, y: hy + (h - hy) / z };
 }
 const wrap = (v: number, span: number) => ((v % span) + span) % span;
@@ -48,8 +49,8 @@ export function DungeonScenery({ stage, width: w, height: h, travel = 0 }: { sta
   // Seams move toward the player as travel grows; far ones are thin and faint.
   const seams = Array.from({ length: SEAMS }, (_, k) => 1 + wrap(k * GAP - travel, SEAMS * GAP)).filter((z) => z >= 1);
   const props = Array.from({ length: PROPS }, (_, k) => 1 + wrap(k * PROP_GAP + .4 - travel, PROPS * PROP_GAP)).sort((a, b) => b - a);
-  const joints = Array.from({ length: 10 }, (_, k) => 1.3 + wrap(k * .9 + .2 - travel, 9)).filter((z) => z >= 1.3);
-  const lanes = [.05, .35, .65, .95]; // the three lanes' edges
+  const joints = Array.from({ length: 10 }, (_, k) => 1 + wrap(k * .9 + .2 - travel, 9)).filter((z) => z >= 1);
+  const lanes = [0, 1 / 3, 2 / 3, 1]; // the three lanes' edges
 
   return <Svg pointerEvents="none" width={w} height={h} style={{ position: "absolute", left: 0, top: 0 }}>
     <Defs>
@@ -63,18 +64,18 @@ export function DungeonScenery({ stage, width: w, height: h, travel = 0 }: { sta
     <Rect x={0} y={0} width={w} height={hy + 1} fill="url(#sky)" />
     <Far t={t} w={w} hy={hy} stage={stage} />
     <Rect x={0} y={hy} width={w} height={h - hy} fill="url(#road)" />
-    {[-.02, 1.02].map((f) => {
+    {[-.01, 1.01].map((f) => {
       // A wall along each side of the road, with joints that pass the player as the road moves.
       const edge = { x: f < .5 ? 0 : w };
       const top = (z: number) => { const p = at(f, z, w, h); return { x: p.x, y: p.y - h * WALL / z }; };
       return <G key={f}>
-        <Polygon points={poly([{ ...edge, y: top(1.6).y }, top(60), at(f, 60, w, h), at(f, 1, w, h), { ...edge, y: h }])} fill={t.walls} />
-        <Polyline points={poly([{ ...edge, y: top(1.6).y }, top(60)])} stroke={t.wallTop} strokeWidth={3} fill="none" />
+        <Polygon points={poly([{ ...edge, y: top(1).y }, top(60), at(f, 60, w, h), at(f, 1, w, h), { ...edge, y: h }])} fill={t.walls} />
+        <Polyline points={poly([{ ...edge, y: top(1).y }, top(60)])} stroke={t.wallTop} strokeWidth={3} fill="none" />
         {joints.map((z) => { const a = at(f, z, w, h), b = top(z); return <Line key={z} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={t.wallTop} strokeWidth={Math.max(.6, 2.4 / z)} strokeOpacity={Math.min(.9, 1.4 / z)} />; })}
       </G>;
     })}
     {seams.map((z) => {
-      const a = at(-.02, z, w, h), b = at(1.02, z, w, h);
+      const a = at(0, z, w, h), b = at(1, z, w, h);
       return <Line key={z} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={t.seam} strokeWidth={Math.max(.6, 3 / z)} strokeOpacity={Math.min(1, 1.6 / z)} />;
     })}
     {lanes.map((f) => {
@@ -82,8 +83,8 @@ export function DungeonScenery({ stage, width: w, height: h, travel = 0 }: { sta
       return <Line key={f} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={t.lane} strokeWidth={2} strokeOpacity={.7} />;
     })}
     {props.map((z) => <G key={z}>
-      <Prop t={t} base={at(.005, z, w, h)} size={h * .5 / z} />
-      <Prop t={t} base={at(.995, z, w, h)} size={h * .5 / z} />
+      <Prop t={t} base={at(-.03, z, w, h)} size={h * .42 / z} />
+      <Prop t={t} base={at(1.03, z, w, h)} size={h * .42 / z} />
     </G>)}
   </Svg>;
 }
