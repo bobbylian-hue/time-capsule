@@ -138,7 +138,7 @@ Art notes follow [STYLE.md](../../design/art/STYLE.md) section 3 (Stickers): one
 - Choices may show stickers the player doesn't own yet. That's fine: it's a peek at what packs hold, and answering still never gives a sticker.
 - Not used for Guess the price.
 
-**After answering** (both forms): the right choice turns green (#297), and the card shows the sticker's name and meaning (for a phrase: the phrase, its romanisation and its meaning). That's the learning moment.
+**After answering** (both forms): the right choice turns ink blue (#297), and the card shows the sticker's name and meaning (for a phrase: the phrase, its romanisation and its meaning). That's the learning moment.
 
 **Sample questions** (Codex writes and sources the real ones; two per sticker):
 
@@ -190,3 +190,59 @@ The review sheet also shows 加油 with the phrase lettered in by script in the 
 ## What Claude builds later
 
 The sticker names, phrases, romanisation and meanings in the app's translation files; the phrase lettering on stickers; the Letter Keeper asking every question (with the sticker in its bubble), sticker choices, and the meaning line after answering; and the sticker picker in the admin question pool. These go to the sticker and Today's Hunt UI sessions after Roy approves.
+
+## Later: question topics and a city knowledge base
+
+Roy (2026-12-11): "we should label the question for the pool which one is about food, building and we should build a basic knowlege base about a city so we can build vessel(its sticker version) which can be reused in many ways, but now we don't have time for a big chnage, can you plan this for future". **Not built now.** This section is the plan for later.
+
+### 1. Topics on questions
+
+**A fixed list of seven topics:**
+
+| Topic | 中文 | Examples |
+|---|---|---|
+| `food` | 美食 | egg tart, lu rou fan, chilli crab |
+| `drink` | 飲品 | milk tea, kopi, bubble tea |
+| `place` | 地標建築 | Taipei 101, St Paul's, azulejo tiles |
+| `transport` | 交通 | Star Ferry, ding-ding tram, minibus, pedicab |
+| `phrase` | 地道用語 | 早晨, 唔該, Can lah |
+| `custom` | 節慶習俗 | sky lanterns, yum cha, Barcelos rooster, chope |
+| `nature` | 自然 | Miss Joaquim orchid, durian |
+
+Each question has exactly one topic. The list changes only when Roy decides.
+
+**Where it lives:** a required `topic` on each question pool row. In the admin Questions page it's a dropdown in the form, a small tag on each row, and a filter beside the city filter.
+
+**How it's used:**
+- **Today's Hunt balance:** when there's a choice, a day's question avoids the topic of the previous day's question. Same rules otherwise; it's a preference, never a reason to leave a day empty.
+- **Filtering:** admins can see what a city is short of ("Macau has 2 transport questions").
+- **Choosing the form:** `phrase` questions use phrase stickers. `food`, `drink`, `place` and `transport` questions with a sticker suit form A or form B. The sticker still decides; the topic only suggests.
+
+### 2. A city knowledge base
+
+**One entry per thing a city is known for:** the egg tart, the Star Ferry, 早晨. Each entry has:
+- an id (the same short name we already use, for example `egg-tart`, `phrase-zou-san`), its city and its topic;
+- zh-Hant and en names, and for phrases the romanisation and when to say it;
+- one or two short, checked facts in both languages;
+- sources with the date checked;
+- links: the vessel (if there is one), the sticker (if there is one) and the questions built from it.
+
+Then one entry feeds everything. Art draws the vessel and its sticker from the entry, question writers start from its facts, and the Sticker book and the after-answer meaning line read its name and fact.
+
+**Smallest version: a reviewed file, not a table.** One file per city in the repo (for example `supabase/seed-data/city-things/macau.json`), built once from what already exists: the sticker catalogue, this doc's tables, `docs/review/sticker-phrases.md` and `docs/review/sticker-questions.md`. Codex and Claude edit it in PRs, as the question pool seed is edited today. No database change.
+
+**How today's data maps onto it, with no big migration:**
+- **Sticker catalogue:** its key `(city_id, vessel_id)` already holds the thing's short name, so each catalogue row *is* an entry id. Nothing is renamed.
+- **Question pool:** `sticker_id` already points at an entry. A question about a thing with no sticker yet can point at the entry later by the same key.
+- **Vessels:** the entry records the vessel id where one exists (`bubble-tea`, `egg-tart`), with the same short name.
+
+**When the file is no longer enough** (admins want to edit it in the app): load it into a `city_things` table with the same `(city, id)` key, and point the sticker catalogue and `question_pool.sticker_id` at it with a foreign key. The keys don't change, so no data moves.
+
+### 3. Order
+
+1. **Now, at no cost:**
+   - Codex adds a topic column to the 144 drafts in `docs/review/sticker-questions.md` while it's reworking them.
+   - The new vessel and sticker art batches tag each item with a topic. That's already started in "Codex art: new vessels and their stickers".
+2. **Small change, when there's time:** a `topic` column on the question pool, filled from the review doc and the existing pool. The admin dropdown, tag and filter come with it, and the Today's Hunt preference is one rule in the scheduler.
+3. **Knowledge base file:** one per city, built from what exists, and used as the starting point for every new vessel, sticker and question.
+4. **Table:** only when admins need to edit entries in the app. Same keys, plus foreign keys from the catalogue and the pool.
