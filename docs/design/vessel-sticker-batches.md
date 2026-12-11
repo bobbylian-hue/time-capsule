@@ -138,8 +138,8 @@ Pools are only a starting point; the admin page decides. Turning a city's spawns
 
 ## How each batch runs
 
-1. Codex draws the test vessel and its sticker, with all checks, and pushes an art-only draft PR. **Stop for Roy's OK.**
-2. Then the rest, without another stop unless a check fails or there's a real decision (IP, palette, design).
+1. Codex draws the test vessel and its sticker, runs all checks and compares them with the approved pairs (pineapple cake, egg tart, bolo bun). Roy is away and has plenty of credit, so it **carries on without waiting** if they match, and opens an art-only draft PR.
+2. Then the rest. An item with a real question (IP, palette, sacred or political) is skipped and the question goes in the PR description.
 3. Claude reviews each draft PR in comments and Codex fixes what they ask. Roy approves the whole PR in chat; only then does Codex mark it ready and merge after green CI.
 4. Batches can run at the same time in separate Codex sessions (own worktree and branch). PRs merge one at a time; each later branch refreshes from main and keeps every approved art file byte-identical.
 5. Wiring (catalogue rows, spawn rules, translations, `vesselParts`, crack overlays, sticker catalogue) is separate work after each art merge, the same as RV-W.
