@@ -1103,3 +1103,33 @@ The market boat silhouette was also compared with a [Singapore River bumboat pho
 | [Bánh chưng / 粽子方糕](stickers/sticker-banh-chung.png) | [banh-chung](vessels/vessel-banh-chung.png) | [Reference photograph](https://commons.wikimedia.org/wiki/File:Banh_chung_1.JPG) |
 | [Nón lá / 斗笠](stickers/sticker-non-la.png) | [non-la](vessels/vessel-non-la.png) | [Reference photograph](https://commons.wikimedia.org/wiki/File:Vietnamese_conical_hat_nonla.jpg) |
 | [Tube house / 筒屋](stickers/sticker-tube-house.png) | [tube-house](vessels/vessel-tube-house.png) | [Reference photograph](https://commons.wikimedia.org/wiki/File:Hanoi_old_quarter_shophouse.jpg) |
+
+## N5 Manila vessels
+
+[Issue #307](https://github.com/royai202600-cyber/time-capsule/issues/307).
+
+| Vessel | City | Motion review | Photo reference |
+|---|---|---|---|
+| [Jeepney / 吉普尼](vessels/vessel-jeepney.png) | Manila | The blue roof and side-window frame lift together. The cabin bench is exposed with the letter on it. The closed jeepney bobs gently. [Motion](_checks/jeepney-motion.png) · [Stack](_checks/jeepney-stack.png) · [40 and 120 px](_checks/jeepney-at-120px.png) | [Reference photograph](https://commons.wikimedia.org/wiki/File:Jeepney,_Padre_Burgos_Avenue,_2018_(04).jpg) |
+| [Halo-halo / 哈囉哈囉](vessels/vessel-halo-halo.png) | Manila | The letter pops from between the plum-ube scoop and golden flan. A few floating ice flecks drift beside the cold rim. [Motion](_checks/halo-halo-motion.png) · [Stack](_checks/halo-halo-stack.png) · [40 and 120 px](_checks/halo-halo-at-120px.png) | [Reference photograph](https://www.bonappetit.com/recipe/halo-halo) |
+| [Taho / 豆花甜品](vessels/vessel-taho.png) | Manila | The clear dome lifts, leaving the spoon with the silken tofu and sago. A small wisp drifts from the warm syrup. [Motion](_checks/taho-motion.png) · [Stack](_checks/taho-stack.png) · [40 and 120 px](_checks/taho-at-120px.png) | [Reference photograph](https://commons.wikimedia.org/wiki/File:Morning_taho.jpg) |
+| [Capiz shell lamp / 貝殼燈](vessels/vessel-capiz-lamp.png) | Manila | The brass hoop cap lifts to expose the light well and letter. The capiz panels breathe with warm light in the closed lamp. [Motion](_checks/capiz-lamp-motion.png) · [Stack](_checks/capiz-lamp-stack.png) · [40 and 120 px](_checks/capiz-lamp-at-120px.png) | [Reference photograph](https://capizphilippines.com/globe-chandelier/) |
+| [Yo-yo / 溜溜球](vessels/vessel-yoyo.png) | Manila | The two wood discs part along the axle to expose the sealed letter. The front disc's grain spins slowly while the hanging string stays still. [Motion](_checks/yoyo-motion.png) · [Stack](_checks/yoyo-stack.png) · [40 and 120 px](_checks/yoyo-at-120px.png) | [Reference photograph](https://commons.wikimedia.org/wiki/File:Wooden_yo-yo.jpg) |
+| [Carabao / 水牛](vessels/vessel-carabao.png) | Manila | The ceramic back cap lifts, with the horn and shoulders fixed. A sealed letter is visible in the shallow blue cavity. [Motion](_checks/carabao-motion.png) · [Stack](_checks/carabao-stack.png) · [40 and 120 px](_checks/carabao-at-120px.png) | [Reference photograph](https://commons.wikimedia.org/wiki/File:Philippine_Carabao.jpg) |
+
+[Manila pair contact sheet](_checks/stickers-n5-contact.webp) · [40 px silhouette comparisons](_checks/n5-silhouette-comparison.png) · [Jeepney test beside approved pairs](_checks/n5-test-comparison.jpg).
+
+The [Smithsonian yo-yo history](https://invention.si.edu/invention-stories/yo-yo-ups-and-downs) documents the Filipino toy and Pedro Flores. The [National Museum of the Philippines carabao exhibit](https://www.nationalmuseum.gov.ph/exhibitions/natural-history/carabao-family/) documents the adult animal’s broad, backward-curving horns. The carabao here is an ordinary ceramic animal figure.
+
+## N5 paired stickers
+
+[Issue #307](https://github.com/royai202600-cyber/time-capsule/issues/307). [Vessel and sticker review](_checks/stickers-n5-review.webp).
+
+| Sticker | Vessel | Photo reference |
+|---|---|---|
+| [Jeepney / 吉普尼](stickers/sticker-jeepney.png) | [jeepney](vessels/vessel-jeepney.png) | [Reference photograph](https://commons.wikimedia.org/wiki/File:Jeepney,_Padre_Burgos_Avenue,_2018_(04).jpg) |
+| [Halo-halo / 哈囉哈囉](stickers/sticker-halo-halo.png) | [halo-halo](vessels/vessel-halo-halo.png) | [Reference photograph](https://www.bonappetit.com/recipe/halo-halo) |
+| [Taho / 豆花甜品](stickers/sticker-taho.png) | [taho](vessels/vessel-taho.png) | [Reference photograph](https://commons.wikimedia.org/wiki/File:Morning_taho.jpg) |
+| [Capiz shell lamp / 貝殼燈](stickers/sticker-capiz-lamp.png) | [capiz-lamp](vessels/vessel-capiz-lamp.png) | [Reference photograph](https://capizphilippines.com/globe-chandelier/) |
+| [Yo-yo / 溜溜球](stickers/sticker-yoyo.png) | [yoyo](vessels/vessel-yoyo.png) | [Reference photograph](https://commons.wikimedia.org/wiki/File:Wooden_yo-yo.jpg) |
+| [Carabao / 水牛](stickers/sticker-carabao.png) | [carabao](vessels/vessel-carabao.png) | [Reference photograph](https://commons.wikimedia.org/wiki/File:Philippine_Carabao.jpg) |
