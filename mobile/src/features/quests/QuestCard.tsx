@@ -9,6 +9,8 @@ import { C, radii, sans, serif, shadows, spacing } from "../../theme";
 import { GuessRow, Venue } from "../explorer/PriceGuessScreen";
 import { useExplorerText } from "../explorer/strings";
 import { questImageSource } from "../hunt/questImage";
+import { Sticker } from "../stickers/Sticker";
+import { stickerSource } from "../stickers/stickerArt";
 import { useTodaysHuntText } from "../todaysHunt/strings";
 import { questPicture } from "./questArt";
 import { KeeperSay, optStyle, optText, type Mood } from "./LessonFx";
@@ -50,8 +52,12 @@ export function QuestCard({ quest, zh, result, picked, wrong = [], marks, text, 
     <Image source={face} style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: quest.done ? C.plum : tint }} />
     <Text numberOfLines={1} style={{ flex: 1, fontFamily: sans, fontSize: 12, fontWeight: "700", letterSpacing: .6, color: tint }}>{quest.ordinal} · {t.kind[quest.type]} · {zh ? quest.name_zh : quest.name_en}</Text>
   </View>;
-  const ask = (line: string) => pin ? <>{head}<Text style={{ fontFamily: serif, fontSize: 18, lineHeight: 27, color: C.ink }}>{line}</Text></>
-    : <>{tag}<KeeperSay mood={mood}><Text style={{ fontFamily: serif, fontSize: 18, lineHeight: 26, fontWeight: "700", color: C.ink }}>{line}</Text></KeeperSay></>;
+  // A question about a sticker shows it, so the picture is part of the question (Roy, 2026-12-11).
+  const sticker = !!quest.sticker && !!stickerSource(quest.sticker) && <View style={{ alignItems: "center", paddingTop: 4, paddingBottom: 8 }}>
+    <Sticker art={quest.sticker} colour={quest.sticker_colour} size={96} />
+  </View>;
+  const ask = (line: string) => pin ? <>{head}{sticker}<Text style={{ fontFamily: serif, fontSize: 18, lineHeight: 27, color: C.ink }}>{line}</Text></>
+    : <>{tag}<KeeperSay mood={mood}>{sticker}<Text style={{ fontFamily: serif, fontSize: 18, lineHeight: 26, fontWeight: "700", color: C.ink }}>{line}</Text></KeeperSay></>;
   const awayLine = far && !result && <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax }}>{pin!.away}</Text>;
   const action = (title: string, onPress: () => void, color: string = C.blue) => <Pressable accessibilityRole="button" disabled={busy || far} onPress={onPress}
     style={({ pressed }) => ({ alignItems: "center", backgroundColor: far ? "#E6EBF1" : color, borderRadius: radii.pill, paddingVertical: 12, opacity: busy ? .6 : pressed ? .88 : 1 })}>
