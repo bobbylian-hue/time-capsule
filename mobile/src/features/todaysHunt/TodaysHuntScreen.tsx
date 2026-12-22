@@ -330,7 +330,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} pointerEvents="box-none">
       <SafeAreaView edges={["bottom"]} pointerEvents="box-none" style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.md }}>
         {phase === "card" && quest && <Animated.View style={[card, cardStyle, { maxHeight: room }]}>
-          <QuestScroll key={quest.quest_id} answered={!!result}><QuestCard quest={quest} zh={zh} result={result} picked={picked} marks={marks} text={text} busy={busy} catchCount={catchCount}
+          <QuestScroll key={`ask-${quest.quest_id}`} answered={!!result}><QuestCard quest={quest} zh={zh} result={result} picked={picked} marks={marks} text={text} busy={busy} catchCount={catchCount}
             caught={catching.caught} mood={mood} onText={setText} onChoose={choose} onGuess={guess} onCatch={() => {
               const vessels = HOME_CATCH_VESSELS[city.id] ?? HOME_CATCH_VESSELS.taipei;
               stageCards.current = {};

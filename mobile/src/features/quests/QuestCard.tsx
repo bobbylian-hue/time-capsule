@@ -26,7 +26,7 @@ export function useQuestCardRoom() {
 }
 /** The question scrolls when it is taller than the phone, so the result and its button always stay on screen. */
 export function QuestScroll({ answered, children }: { answered: boolean; children: React.ReactNode }) {
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<React.ComponentRef<typeof ScrollView>>(null);
   // Once answered, the answers matter more than the top of the question.
   const toEnd = () => { if (answered) ref.current?.scrollToEnd({ animated: false }); };
   useEffect(toEnd, [answered]);
