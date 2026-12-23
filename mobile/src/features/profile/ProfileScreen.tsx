@@ -41,7 +41,10 @@ export default function ProfileScreen() {
       await refresh();
       setErr(t("errGeneric"));
       haptics.warn();
-    } else if (result.error) { setErr(result.error.message); haptics.warn(); }
+    } else if (result.error) {
+      setErr(result.error.message.includes("blocked_words") ? t("profile.nameBlocked") : result.error.message);
+      haptics.warn();
+    }
     else { await refresh(); haptics.success(); if (profile) goBack(); }
     setSaving(false);
   };

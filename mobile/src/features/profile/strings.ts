@@ -10,6 +10,7 @@ export const profileStrings = {
     editProfile: "編輯個人資料",
     cityLabel: "所在城市（可留空）",
     cityPh: "例如：澳門",
+    "profile.nameBlocked": "這個名字不能用，請換一個。",
     "profile.title": "設定個人資料",
     "profile.editTitle": "編輯個人資料",
     "profile.portrait": (n) => `頭像 ${n}`
@@ -23,6 +24,7 @@ export const profileStrings = {
     editProfile: "Edit profile",
     cityLabel: "City (optional)",
     cityPh: "e.g. Macau",
+    "profile.nameBlocked": "That name can't be used. Please choose another.",
     "profile.title": "Set up your profile",
     "profile.editTitle": "Edit profile",
     "profile.portrait": (n) => `Portrait ${n}`
