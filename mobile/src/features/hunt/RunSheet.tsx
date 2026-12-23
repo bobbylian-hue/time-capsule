@@ -24,7 +24,7 @@ export function RunSheet({ run, zh, onReplay, onAgain, onRemember, onClose }: {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const refresh = () => savedRoutes.list(run).then(setList, () => {});
-  useEffect(() => { setRoute(runRecorder.route(run)); void refresh(); }, [run.kind, run.id, run.started_at]);
+  useEffect(() => { setRoute(runRecorder.fitting(run)); void refresh(); }, [run.kind, run.id, run.started_at, run.finished_at]);
   const total = totalTime(run);
   const saved = savedFrom(list, run);
   const act = async (what: () => Promise<void>, done: string) => {

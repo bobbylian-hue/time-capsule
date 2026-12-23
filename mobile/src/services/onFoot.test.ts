@@ -40,6 +40,18 @@ describe("the route of a run", () => {
     expect(foot.runRecorder.route(r)).toHaveLength(0);
     expect(setItem).not.toHaveBeenCalled();
   });
+  it("offers only the points the server accepts: before the finish and inside the area", () => {
+    vi.useFakeTimers();
+    const start = Date.parse("2026-12-20T08:00:00Z"), r = run({ id: "fit", started_at: new Date(start).toISOString(), ends_at: null });
+    const step = (s: number, lat: number) => { vi.setSystemTime(start + s * 1000); foot.runRecorder.add(r, { lat, lng: HERE.lng, accuracy: 5 }); };
+    step(0, HERE.lat); step(30, HERE.lat + .0005); step(60, HERE.lat + .001); step(84, HERE.lat);
+    vi.useRealTimers();
+    expect(foot.runRecorder.route(r)).toHaveLength(4);
+    expect(foot.runRecorder.fitting(r)).toHaveLength(0);
+    const done = { ...r, finished_at: new Date(start + 83_400).toISOString() };
+    expect(foot.runRecorder.fitting(done).map((p) => p.t)).toEqual([0, 30, 60]);
+    expect(foot.runRecorder.fitting({ ...done, area: { ...HERE, radius_m: 80 } }).map((p) => p.t)).toEqual([0, 30]);
+  });
 });
 
 describe("replays", () => {

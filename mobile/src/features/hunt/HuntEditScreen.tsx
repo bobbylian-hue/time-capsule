@@ -296,7 +296,7 @@ export default function HuntEditScreen() {
       {GROUP_EVENT && <Field label={e.mode}>
         <TwoWays options={[["from_home", e.play.from_home], ["on_foot", e.play.on_foot]] as const} value={draft.play_mode}
           // From home has no walk to the Letter Keeper, so a spot for him no longer applies.
-          onChange={(m) => edit(m === "from_home" ? { play_mode: m, guide_mode: "near", guide_lat: null, guide_lng: null } : { play_mode: m })} />
+          onChange={(m) => edit(m === "from_home" ? { play_mode: m, style: "challenge", guide_mode: "near", guide_lat: null, guide_lng: null } : { play_mode: m })} />
         {problems.includes("homeQuests") && !locked && <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax }}>{o.problems.homeQuests}</Text>}
       </Field>}
       {ON_FOOT_HUNT && !home && <Field label={f.style}>

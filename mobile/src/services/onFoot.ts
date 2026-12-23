@@ -77,6 +77,12 @@ export const runRecorder = {
     routes.set(key, after);
   },
   route: (run: Run): RoutePoint[] => routes.get(keyOf(run)) ?? [],
+  /** The part the server accepts: before the finish by its clock, and inside the hunt. One point outside would refuse the whole route. */
+  fitting(run: Run): RoutePoint[] {
+    if (!run.started_at || !run.finished_at) return [];
+    const total = Date.parse(run.finished_at) - Date.parse(run.started_at);
+    return runRecorder.route(run).filter((p) => p.t * 1000 < total && distanceMeters(run.area.lat, run.area.lng, p.lat, p.lng) < run.area.radius_m);
+  },
   /** Once it is saved. */
   forget(run: Run): void { routes.delete(keyOf(run)); },
 };
@@ -113,7 +119,7 @@ export const savedRoutes = {
     return byTime(run.id === FOOT_SAMPLE_ID ? [...sample.routes, ...CREW()] : pastOf(run.id)?.routes ?? []);
   },
   async save(run: Run, points: RoutePoint[]): Promise<void> {
-    if (ON_FOOT_HUNT_BACKEND) await rpc("hunt_route_save", { p_kind: run.kind, p_hunt: run.id, p_points: points });
+    if (ON_FOOT_HUNT_BACKEND) await rpc("hunt_route_save", { p_kind: run.kind, p_hunt: run.id, p_points: points, p_started_at: run.started_at });
     else sample.routes.push({ id: `sample-route-me-${Date.now()}-${sample.routes.length}`, user: "me", name: "", you: true, started_at: run.started_at, points,
       duration_s: totalTime(run) ?? points[points.length - 1]!.t, punches: run.stops.flatMap((s) => { const t = punchTime(run, s); return t == null ? [] : [{ quest_id: s.id, t }]; }) });
   },
