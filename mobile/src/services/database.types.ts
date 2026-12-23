@@ -2127,6 +2127,7 @@ export type Database = {
         }[]
       }
       my_hunts: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_learning: { Args: { p_city: string }; Returns: Json }
       my_passport: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2461,6 +2462,10 @@ export type Database = {
         Returns: Json
       }
       todays_hunt_friends: { Args: { p_city: string }; Returns: Json }
+      todays_hunt_lesson_done: {
+        Args: { p_city: string; p_lesson_id: string; p_ordinal: number }
+        Returns: Json
+      }
       vessel_stock: {
         Args: Record<PropertyKey, never>
         Returns: {
