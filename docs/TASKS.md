@@ -7,6 +7,8 @@ December 11 — [#286, Sticker pack rewards](https://github.com/royai202600-cybe
 
 # Task board
 
+2026-12-23 — Roy approved the screen release in [PR #349](https://github.com/royai202600-cyber/time-capsule/pull/349) with all six Taipei switches off. His account squash-merged reviewed head `ca9ed4f5` as `8b8fcec4` after CI passed. [Vercel served the release](https://vercel.com/roy-s-mac-mini/time-capsule/8sack2HyQNfSZPgFsCMGaxECHkXn). At 375 px in Traditional Chinese and English, signed-in checks covered Home, Today’s Hunt, Explore, Taipei Civic Square Waypost, Quests, and profile editing. The reward cards were cream and ordinary Corrupted Capsule pins had no rarity colours. Both new Waypost vessel strings were in the production bundle. The live Waypost was Lv 1 and its reward list had no vessel row. The test account was removed with zero references across 158 checks. The backend stack and its migrations stay held.
+
 December 22 — The sprite releases are live. The dungeon run (#318 via #333, `2c21191a`), flinch (#320 via #334, `298c5385`), initial Keeper reactions (#321 via #335, `8fc4e5c2`), map walk (#331 via #338, `c56ebe48`), and Keeper cold-load fix (#337 via #340, `af00e855`) use the approved #310 art. [Map acceptance](https://github.com/royai202600-cyber/time-capsule/pull/331) · [Keeper acceptance](https://github.com/royai202600-cyber/time-capsule/pull/337).
 
 ## Vessel and sticker art
