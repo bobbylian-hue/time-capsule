@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CRAB_HP, DodgeFight, POISON, SHIELD_HP, SKILLS, SUMMON_AT, elite, crab, FIRST_THROW, FLIGHT, FIRE } from "./dodgeFightRules";
-import { BLUE_HP, DUNGEON_LIVES, dungeonStage, PAIR_HP, YELLOW_HP } from "./dungeon";
+import { cardLevel, CRAB_HP, DodgeFight, JUMP, type Cards, POISON, SHIELD_HP, SKILLS, SUMMON_AT, elite, crab, FIRST_THROW, FLIGHT, FIRE } from "./dodgeFightRules";
+import { BLUE_HP, DUNGEON_LIVES, DUNGEON_STAGES, dungeonStage, livesIntoStage, PAIR_HP, pickAfter, stageHasGates, YELLOW_HP } from "./dungeon";
 
 const stock = { wax: 0, gold: 0 };
 const vessels = ["egg-tart", "rooster", "pedicab"];
@@ -108,5 +108,44 @@ describe("dungeon stages (F2)", () => {
     }
     expect(shots).toBeGreaterThan(0);
     expect(waves).toBeGreaterThan(0);
+  });
+});
+
+/** Plays the whole run with a player's own moves, seeing each warning `reaction` seconds late. Returns the stages won. */
+function playRun(seed: number, reaction: number, moves = true) {
+  const random = seeded(seed);
+  let lives = DUNGEON_LIVES, cards: Cards = {};
+  for (let stage = 0; stage < DUNGEON_STAGES; stage++) {
+    const fight = new DodgeFight("home", "common", stock, random, undefined, false,
+      { enemies: dungeonStage(stage, vessels, random), lives: livesIntoStage(lives, cards), maxLives: DUNGEON_LIVES, cards, gates: stageHasGates(stage) });
+    for (let t = 0; t < 300 && !fight.end; t += .02) {
+      const { now } = fight.frame;
+      if (moves) {
+        const seen = [fight.attack, ...fight.shots].filter((a) => !!a && now >= a.at + reaction);
+        const wave = seen.find((a) => a!.kind === "wave");
+        if (wave && wave.at + wave.warning + wave.travel - now < JUMP / 2) fight.input("jump");
+        const danger = new Set([...seen.filter((a) => a!.kind === "shot" || a!.kind === "double").flatMap((a) => a!.lanes),
+          ...fight.pools.filter((p) => now >= p.warnAt + reaction).map((p) => p.lane)]);
+        const safe = [0, 1, 2].filter((lane) => !danger.has(lane));
+        // Stand in front of someone to hit, on the nearest safe lane.
+        const score = (lane: number) => (fight.enemies.some((e) => e.hp > 0 && (e.wide || e.lane === lane)) ? 0 : 10) + Math.abs(lane - fight.currentLane);
+        const to = safe.sort((a, b) => score(a) - score(b))[0];
+        if (to !== undefined) fight.moveTo(to);
+      }
+      fight.advance(.02);
+    }
+    if (fight.end !== "won") return stage;
+    lives = fight.lives;
+    if (pickAfter(stage)) cards = { ...cards, hard: cardLevel(cards, "hard") + 1 };
+  }
+  return DUNGEON_STAGES;
+}
+
+describe("the whole dungeon", () => {
+  const cleared = (reaction: number, moves = true) => Array.from({ length: 200 }, (_, i) => playRun(i + 1, reaction, moves)).filter((n) => n === DUNGEON_STAGES).length;
+  it("is cleared by a player who dodges, and not by one who stands still", () => {
+    const careful = cleared(.3), still = cleared(0, false);
+    expect(careful).toBeGreaterThan(150);
+    expect(still).toBeLessThan(careful / 2);
   });
 });
