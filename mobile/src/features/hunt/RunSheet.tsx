@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { haptics } from "../../components/haptics";
 import { clockText } from "../../services/huntClock";
-import { runRecorder, savedRoutes, totalTime, type RoutePoint, type Run, type SavedRoute } from "../../services/onFoot";
+import { runRecorder, savedFrom, savedRoutes, totalTime, type RoutePoint, type Run, type SavedRoute } from "../../services/onFoot";
 import { C, sans, serif, spacing } from "../../theme";
 import { Btn } from "./HuntViews";
 import { useEventText } from "./eventStrings";
@@ -24,10 +24,9 @@ export function RunSheet({ run, zh, onReplay, onAgain, onRemember, onClose }: {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const refresh = () => savedRoutes.list(run).then(setList, () => {});
-  useEffect(() => { void runRecorder.route(run).then(setRoute); void refresh(); }, [run.kind, run.id, run.started_at]);
+  useEffect(() => { setRoute(runRecorder.route(run)); void refresh(); }, [run.kind, run.id, run.started_at]);
   const total = totalTime(run);
-  // This run's route; an earlier run of mine only when this one wasn't saved. A route still on the phone isn't saved yet.
-  const saved = list.find((r) => r.you && r.duration_s === total) ?? list.find((r) => r.you);
+  const saved = savedFrom(list, run);
   const act = async (what: () => Promise<void>, done: string) => {
     if (busy) return;
     setBusy(true); setNote("");
@@ -35,7 +34,7 @@ export function RunSheet({ run, zh, onReplay, onAgain, onRemember, onClose }: {
     catch { void haptics.warn(); setNote(t.failed); }
     finally { setBusy(false); }
   };
-  const save = () => act(async () => { await savedRoutes.save(run, route); await runRecorder.forget(run); setRoute([]); }, t.saved);
+  const save = () => act(async () => { await savedRoutes.save(run, route); runRecorder.forget(run); setRoute([]); }, t.saved);
   const remove = () => act(() => savedRoutes.remove(saved!.id), t.removed);
 
   return <Sheet visible title={zh ? run.name_zh : run.name_en} onClose={onClose}>
@@ -48,12 +47,12 @@ export function RunSheet({ run, zh, onReplay, onAgain, onRemember, onClose }: {
       {onRemember && <RememberButton onPress={onRemember} />}
       {!!list.length && <Btn quiet={!!onRemember} title={t.replay} disabled={busy} onPress={() => onReplay(list)} />}
       {onAgain && <Btn quiet title={t.again} disabled={busy} onPress={onAgain} />}
-      {route.length > 1 && <View style={{ gap: 6 }}>
+      {!saved && route.length > 1 && <View style={{ gap: 6 }}>
         <Btn quiet title={t.save} disabled={busy} onPress={() => void save()} />
         <Text style={{ fontFamily: sans, fontSize: 12, color: C.muted, textAlign: "center" }}>{t.seenBy[run.kind]}</Text>
       </View>}
       {!!note && <Text accessibilityRole="alert" style={{ fontFamily: sans, fontSize: 13, color: note === t.failed ? C.wax : C.blue, textAlign: "center" }}>{note}</Text>}
-      {!!saved && route.length < 2 && <Pressable accessibilityRole="button" disabled={busy} onPress={() => void remove()} hitSlop={10} style={{ alignSelf: "center", paddingVertical: 8 }}>
+      {!!saved && <Pressable accessibilityRole="button" disabled={busy} onPress={() => void remove()} hitSlop={10} style={{ alignSelf: "center", paddingVertical: 8 }}>
         <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax, textDecorationLine: "underline" }}>{t.remove}</Text>
       </Pressable>}
     </ScrollView>

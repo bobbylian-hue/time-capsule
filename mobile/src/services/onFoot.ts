@@ -1,7 +1,7 @@
 // Hunts on foot: the two styles (City Challenge, Orienteering), the punch card of a run, and its replay.
-// The route is kept on this phone while you play. It is only sent if you choose to save it for that run.
+// The route is only held in memory while the app is open: nothing is written on the phone, and it is only sent if you
+// choose to save it for that run.
 // The contract is Codex's Release 3 backend. Until it is live, development builds have one sample hunt.
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Hunt } from "./cityHunt";
 import { distanceMeters } from "./data";
 import { eventHunts } from "./groupEvent";
@@ -49,7 +49,7 @@ const seconds = (from: string, to: string) => Math.max(0, Math.round((Date.parse
 export const punchTime = (run: Run, stop: Stop) => run.started_at && stop.at ? seconds(run.started_at, stop.at) : null;
 export const totalTime = (run: Run) => run.started_at && run.finished_at ? seconds(run.started_at, run.finished_at) : null;
 
-// ---------- the route, kept on this phone ----------
+// ---------- the route, in memory until it is saved ----------
 /** Seconds since the start of the run, and where. */
 export type RoutePoint = { t: number; lat: number; lng: number };
 export const MAX_POINTS = 2000;
@@ -63,47 +63,34 @@ export function addPoint(route: RoutePoint[], p: RoutePoint): RoutePoint[] {
   return next.length <= MAX_POINTS ? next : next.filter((_, i) => i % 2 === 0 || i === next.length - 1);
 }
 const routes = new Map<string, RoutePoint[]>();
-const keyOf = (run: Pick<Run, "kind" | "id" | "started_at">) => `tc-run-route:${run.kind}:${run.id}:${run.started_at}`;
-const loading = new Map<string, Promise<RoutePoint[]>>();
-function load(key: string): Promise<RoutePoint[]> {
-  const have = routes.get(key);
-  if (have) return Promise.resolve(have);
-  let wait = loading.get(key);
-  if (!wait) {
-    wait = AsyncStorage.getItem(key).then((raw) => raw ? JSON.parse(raw) as RoutePoint[] : [], () => []).then((r) => { if (!routes.has(key)) routes.set(key, r); loading.delete(key); return routes.get(key)!; });
-    loading.set(key, wait);
-  }
-  return wait;
-}
+const keyOf = (run: Pick<Run, "kind" | "id" | "started_at">) => `${run.kind}:${run.id}:${run.started_at}`;
 export const runRecorder = {
   /** Called with every new position while a run is on. */
-  async add(run: Run, fix: { lat: number; lng: number; accuracy?: number | null; at?: number }): Promise<void> {
+  add(run: Run, fix: { lat: number; lng: number; accuracy?: number | null; at?: number }): void {
     if (!ON_FOOT_HUNT || !run.started_at || run.finished_at || (fix.accuracy ?? 0) > WORST_ACCURACY_M) return;
     const now = Date.now();
     if (run.ends_at && now > Date.parse(run.ends_at)) return;
     if (distanceMeters(run.area.lat, run.area.lng, fix.lat, fix.lng) > run.area.radius_m) return;
     const key = keyOf(run);
-    await load(key);
-    const before = routes.get(key)!;
+    const before = routes.get(key) ?? [];
     const after = addPoint(before, { t: Math.max(0, Math.round((now - Date.parse(run.started_at)) / 1000)), lat: +fix.lat.toFixed(5), lng: +fix.lng.toFixed(5) });
-    if (after === before) return;
     routes.set(key, after);
-    void AsyncStorage.setItem(key, JSON.stringify(after)).catch(() => {});
   },
-  route: (run: Run) => load(keyOf(run)),
-  /** Forgets the route on this phone: after it was saved, or when you don't want it. */
-  async forget(run: Run): Promise<void> {
-    routes.set(keyOf(run), []);
-    await AsyncStorage.removeItem(keyOf(run)).catch(() => {});
-  },
+  route: (run: Run): RoutePoint[] => routes.get(keyOf(run)) ?? [],
+  /** Once it is saved. */
+  forget(run: Run): void { routes.delete(keyOf(run)); },
 };
 
 // ---------- saved routes ----------
 /** A run someone chose to share. `punches` are seconds since its start. */
 export type SavedRoute = {
   id: string; user: string; name: string; avatar?: Record<string, unknown> | null; you: boolean; duration_s: number;
+  /** The start of the run it was saved from. */ started_at?: string | null;
   points: RoutePoint[]; punches: { quest_id: string; t: number }[];
 };
+/** My saved route of exactly this run, never an earlier one of mine. */
+export const savedFrom = (list: SavedRoute[], run: Pick<Run, "started_at">) =>
+  list.find((r) => r.you && !!r.started_at && !!run.started_at && Date.parse(r.started_at) === Date.parse(run.started_at));
 /** Mine first, then the fastest. */
 export const byTime = (list: SavedRoute[]) => [...list].sort((a, b) => Number(b.you) - Number(a.you) || a.duration_s - b.duration_s);
 /** Where a runner is `t` seconds in, on the line between two points. */
@@ -127,7 +114,7 @@ export const savedRoutes = {
   },
   async save(run: Run, points: RoutePoint[]): Promise<void> {
     if (ON_FOOT_HUNT_BACKEND) await rpc("hunt_route_save", { p_kind: run.kind, p_hunt: run.id, p_points: points });
-    else sample.routes.push({ id: `sample-route-me-${Date.now()}-${sample.routes.length}`, user: "me", name: "", you: true, points,
+    else sample.routes.push({ id: `sample-route-me-${Date.now()}-${sample.routes.length}`, user: "me", name: "", you: true, started_at: run.started_at, points,
       duration_s: totalTime(run) ?? points[points.length - 1]!.t, punches: run.stops.flatMap((s) => { const t = punchTime(run, s); return t == null ? [] : [{ quest_id: s.id, t }]; }) });
   },
   async remove(id: string): Promise<void> {
@@ -180,7 +167,8 @@ const CREW = () => runsOf(COURSES.civic, FOOT_SAMPLE_ID);
 export const PAST_SAMPLE_ID = "sample-on-foot-past";
 type Past = { id: string; name: string; code: string; hoursAgo: number; area: { lat: number; lng: number }; flags: Flag[]; routes: SavedRoute[]; took: number; punches: SavedRoute["punches"]; /** A City Challenge does these at its stops; without them it is orienteering. */ quests?: Quest["quest_type"][] };
 function finishedSample(h: Omit<Past, "flags" | "routes" | "took" | "punches">, course: Course, names: string[], quests?: Past["quests"]): Past {
-  const routes = runsOf(course, h.id);
+  const began = new Date(OPENED - h.hoursAgo * HOUR).toISOString();
+  const routes = runsOf(course, h.id).map((r) => ({ ...r, started_at: began }));
   return { ...h, quests, flags: flagsOf(course, names), routes, took: routes[0]!.duration_s, punches: routes[0]!.punches };
 }
 const PASTS: Past[] = [

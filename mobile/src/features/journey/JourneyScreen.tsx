@@ -369,11 +369,11 @@ export default function JourneyScreen() {
   // During a hunt the map is the hunt: Wayposts and Corrupted Capsules step aside, unless one of its quests catches them.
   const playingHere = huntReach != null || cityOn, catches = walked.some((ph) => guideStage(ph) === "playing" && ph.quests.some((w) => w.quest_type === "restore" || (w.quest_type === "catch" && !QUEST_DUNGEON)));
   const gamePins = useMemo(() => ON_FOOT_HUNT && playingHere ? allGamePins.filter((p) => p.kind === "landmark" || (p.kind === "corrupted" && catches)) : allGamePins, [allGamePins, playingHere, catches]);
-  // While a run is on, the route is kept on this phone; it is only sent if the player saves it afterwards.
+  // While a run is on, the route is held in memory; it is only sent if the player saves it afterwards.
   useEffect(() => {
     if (!ON_FOOT_HUNT || !fix) return;
-    for (const ph of walked) if (guideStage(ph) === "playing") void runRecorder.add(privateRunOf(ph), fix);
-    if (activeHunt?.checked_in_at && !activeHunt.finished_at) void runRecorder.add(cityRunOf(activeHunt), fix);
+    for (const ph of walked) if (guideStage(ph) === "playing") runRecorder.add(privateRunOf(ph), fix);
+    if (activeHunt?.checked_in_at && !activeHunt.finished_at) runRecorder.add(cityRunOf(activeHunt), fix);
   }, [fix?.lat, fix?.lng, walked, activeHunt]);
   const { pinQuestPins, findPinQuest, nextStop, refresh: refreshPinQuests, routeQuests, cityQuests } = usePinQuests(capsules, activeHunt, you);
   const { keeperMeters, questDot, huntPins } = useCityHuntPins(activeHunt, cityQuests, you);

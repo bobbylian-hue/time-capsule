@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 
 vi.stubGlobal("__DEV__", true);
-vi.mock("@react-native-async-storage/async-storage", () => { const m = new Map<string, string>(); return { default: {
-  getItem: async (k: string) => m.get(k) ?? null, setItem: async (k: string, v: string) => { m.set(k, v); }, removeItem: async (k: string) => { m.delete(k); } } }; });
+const setItem = vi.fn(async () => {});
+vi.mock("@react-native-async-storage/async-storage", () => ({ default: { getItem: async () => null, setItem, removeItem: async () => {} } }));
 vi.mock("./supabase", () => ({ supabase: { rpc: vi.fn(async () => { throw new Error("offline"); }), auth: { getSession: async () => ({ data: { session: null } }) } } }));
 
 const foot = await import("./onFoot");
@@ -15,7 +14,7 @@ const HERE = { lat: 25.0384, lng: 121.5634 };
 const run = (over: object = {}) => ({ kind: "private" as const, id: "h", name_zh: "", name_en: "", style: "challenge" as const, ordered: false, started_at: new Date(Date.now() - 60_000).toISOString(), ends_at: null, finished_at: null,
   area: { ...HERE, radius_m: 500 }, stops: [], ...over });
 
-describe("the route kept on the phone", () => {
+describe("the route of a run", () => {
   it("skips points that say nothing new", () => {
     const one = foot.addPoint([], { t: 0, ...HERE });
     expect(foot.addPoint(one, { t: 1, lat: HERE.lat + .001, lng: HERE.lng })).toBe(one);
@@ -28,18 +27,18 @@ describe("the route kept on the phone", () => {
     expect(r.length).toBeLessThanOrEqual(foot.MAX_POINTS);
     expect(r[0]!.t).toBe(0); expect(r[r.length - 1]!.t).toBe(4999 * 5);
   });
-  it("records only a running hunt, inside its area, with a usable position", async () => {
+  it("records only a running hunt, inside its area, with a usable position, and never writes it on the phone", () => {
     const r = run({ id: "rec" });
-    await foot.runRecorder.add(r, { ...HERE, accuracy: 200 });
-    await foot.runRecorder.add(r, { lat: 25.2, lng: 121.5, accuracy: 5 });
-    await foot.runRecorder.add({ ...r, finished_at: new Date().toISOString() }, { ...HERE, accuracy: 5 });
-    await foot.runRecorder.add({ ...r, ends_at: new Date(Date.now() - 1000).toISOString() }, { ...HERE, accuracy: 5 });
-    expect(await foot.runRecorder.route(r)).toHaveLength(0);
-    await foot.runRecorder.add(r, { ...HERE, accuracy: 5 });
-    expect(await foot.runRecorder.route(r)).toHaveLength(1);
-    await foot.runRecorder.forget(r);
-    expect(await foot.runRecorder.route(r)).toHaveLength(0);
-    expect(await AsyncStorage.getItem(`tc-run-route:private:rec:${r.started_at}`)).toBeNull();
+    foot.runRecorder.add(r, { ...HERE, accuracy: 200 });
+    foot.runRecorder.add(r, { lat: 25.2, lng: 121.5, accuracy: 5 });
+    foot.runRecorder.add({ ...r, finished_at: new Date().toISOString() }, { ...HERE, accuracy: 5 });
+    foot.runRecorder.add({ ...r, ends_at: new Date(Date.now() - 1000).toISOString() }, { ...HERE, accuracy: 5 });
+    expect(foot.runRecorder.route(r)).toHaveLength(0);
+    foot.runRecorder.add(r, { ...HERE, accuracy: 5 });
+    expect(foot.runRecorder.route(r)).toHaveLength(1);
+    foot.runRecorder.forget(r);
+    expect(foot.runRecorder.route(r)).toHaveLength(0);
+    expect(setItem).not.toHaveBeenCalled();
   });
 });
 
@@ -49,6 +48,13 @@ describe("replays", () => {
     expect(foot.routeAt(pts, 0)).toMatchObject({ lat: 0, lng: 0 });
     expect(foot.routeAt(pts, 15)).toMatchObject({ lat: .5, lng: 1 });
     expect(foot.routeAt(pts, 99)).toMatchObject({ lat: 1, lng: 2 });
+  });
+  it("finds only the route saved from this very run, not another of mine with the same time", () => {
+    const r = (id: string, you: boolean, started_at?: string) => ({ id, user: id, name: id, you, duration_s: 300, started_at, points: [], punches: [] });
+    const list = [r("old", true, "2026-12-01T08:00:00+00:00"), r("friend", false, "2026-12-02T08:00:00.000Z"), r("undated", true)];
+    expect(foot.savedFrom(list, { started_at: "2026-12-02T08:00:00.000Z" })).toBeUndefined();
+    expect(foot.savedFrom(list, { started_at: null })).toBeUndefined();
+    expect(foot.savedFrom([...list, r("this", true, "2026-12-02T08:00:00+00:00")], { started_at: "2026-12-02T08:00:00.000Z" })?.id).toBe("this");
   });
   it("lists my run first, then the fastest", () => {
     const r = (id: string, you: boolean, duration_s: number) => ({ id, user: id, name: id, you, duration_s, points: [], punches: [] });
