@@ -41,7 +41,7 @@ const strings = {
     nowDrops: "現在每次轉",
     nice: "太好了",
     item: (i: LevelItem) => {
-      const what = i.kind === "wax" ? `${count(i)} 顆蠟球` : i.kind === "gold" ? `${count(i)} 顆金蠟球` : `${i.vessel ? vesselName(i.vessel, "zh") : "這座城市的稀有容器"} ${count(i)} 份`;
+      const what = i.kind === "wax" ? `${count(i)} 顆蠟球` : i.kind === "gold" ? `${count(i)} 顆金蠟球` : `${i.vessel ? vesselName(i.vessel, "zh") : "這座城市的容器"} ${count(i)} 份`;
       return pct(i) ? `${pct(i)}% 機會：${what}` : what;
     },
     spin: "轉一下",
@@ -107,7 +107,7 @@ const strings = {
     nowDrops: "Each spin now",
     nice: "Nice",
     item: (i: LevelItem) => {
-      const what = i.kind === "wax" ? `${count(i)} wax ball${i.max === 1 ? "" : "s"}` : i.kind === "gold" ? `${count(i)} gold ball${i.max === 1 ? "" : "s"}` : `${count(i)} cop${i.max === 1 ? "y" : "ies"} of ${i.vessel ? vesselName(i.vessel, "en") : "the city's rare vessel"}`;
+      const what = i.kind === "wax" ? `${count(i)} wax ball${i.max === 1 ? "" : "s"}` : i.kind === "gold" ? `${count(i)} gold ball${i.max === 1 ? "" : "s"}` : `${count(i)} cop${i.max === 1 ? "y" : "ies"} of ${i.vessel ? vesselName(i.vessel, "en") : "one of the city's vessels"}`;
       return pct(i) ? `${pct(i)}% chance: ${what}` : what;
     },
     spin: "Spin",

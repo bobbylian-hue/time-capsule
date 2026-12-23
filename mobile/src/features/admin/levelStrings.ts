@@ -22,8 +22,8 @@ const strings = {
     remove: "移除",
     kind: { wax: "蠟球", gold: "金蠟球", vessel: "容器" },
     vessel: "哪一個容器",
-    cityRare: "城市的稀有破損膠囊容器",
-    cityRareShort: "城市稀有",
+    cityRare: "城市的破損膠囊容器",
+    cityRareShort: "城市容器",
     min: "最少", max: "最多", chance: "機會 %",
     saved: "已儲存。下一次轉盤就生效，可在活動紀錄復原。",
     problem: {
@@ -53,8 +53,8 @@ const strings = {
     remove: "Remove",
     kind: { wax: "Wax balls", gold: "Gold wax balls", vessel: "Vessel" },
     vessel: "Which vessel",
-    cityRare: "The city's rare Corrupted Capsule vessel",
-    cityRareShort: "City rare",
+    cityRare: "One of the city's Corrupted Capsule vessels",
+    cityRareShort: "City vessel",
     min: "At least", max: "At most", chance: "Chance %",
     saved: "Saved. It applies from the next spin and can be undone in Activity.",
     problem: {
