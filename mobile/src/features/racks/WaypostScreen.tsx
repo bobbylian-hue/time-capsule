@@ -29,6 +29,11 @@ import { RackCabinet, RackDoors } from "./RackCabinet";
 import { STICKERS } from "../../services/stickers";
 import { StickerBoard } from "../stickers/StickerBoard";
 import { useRackText } from "./strings";
+import { CoinIcon } from "../stickers/StickerBits";
+import { COINS, UNLIMITED_BALLS } from "../../services/waxBalls";
+
+type Drop = "wax" | "gold" | "coin";
+const DropIcon = ({ kind, size }: { kind: Drop; size: number }) => kind === "coin" ? <CoinIcon size={size} /> : <WaxBall kind={kind} size={size} />;
 
 const NATIVE = Platform.OS !== "web";
 const STAGGER = .09;
@@ -189,8 +194,8 @@ export function WaypostScreen({ waypost, meters, at, language, onState, onSpun, 
     router.push({ pathname: "/create", params: { to: PUBLIC_CAPSULE_RECIPIENT, waypost: waypost.id, waypostZh: waypost.name_zh, waypostEn: waypost.name_en } });
   };
 
-  const balls: ("wax" | "gold")[] = reward ? [...Array<"wax">(Math.min(reward.wax, 14)).fill("wax"), ...Array<"gold">(reward.gold).fill("gold")] : [];
-  const lines = reward ? [{ kind: "wax" as const, count: reward.wax }, ...(reward.gold ? [{ kind: "gold" as const, count: reward.gold }] : [])] : [];
+  const balls: Drop[] = !reward ? [] : UNLIMITED_BALLS ? Array<Drop>(COINS.spin).fill("coin") : [...Array<"wax">(Math.min(reward.wax, 14)).fill("wax"), ...Array<"gold">(reward.gold).fill("gold")];
+  const lines: { kind: Drop; count: number }[] = !reward ? [] : UNLIMITED_BALLS ? [{ kind: "coin", count: COINS.spin }] : [{ kind: "wax" as const, count: reward.wax }, ...(reward.gold ? [{ kind: "gold" as const, count: reward.gold }] : [])];
   const shelfWidth = Math.min(width - 28, 520);
 
   return <View style={[{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 40, backgroundColor: C.paper }, noWebSelect]}>
@@ -217,7 +222,7 @@ export function WaypostScreen({ waypost, meters, at, language, onState, onSpun, 
           transform: [{ translateX: tally.interpolate({ inputRange: [0, .08 + i * .06, 1], outputRange: [28, 0, 0] }) }],
         }}>
           <Text style={{ fontFamily: serif, fontSize: 22, color: C.ink }}>+{line.count}</Text>
-          <WaxBall kind={line.kind} size={32} />
+          <DropIcon kind={line.kind} size={32} />
         </Animated.View>)}
         {reward?.vessel && <Animated.View style={{ opacity: tally.interpolate({ inputRange: [0, .2, .85, 1], outputRange: [0, 1, 1, 0] }), flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Vessel kind={reward.vessel as never} size={34} />
@@ -234,7 +239,7 @@ export function WaypostScreen({ waypost, meters, at, language, onState, onSpun, 
               { translateX: rise.interpolate({ inputRange: [start, end], outputRange: [0, drift], extrapolate: "clamp" }) },
               { translateY: rise.interpolate({ inputRange: [start, end], outputRange: [20, -190], extrapolate: "clamp" }) },
             ],
-          }}><WaxBall kind={kind} size={38} /></Animated.View>;
+          }}><DropIcon kind={kind} size={38} /></Animated.View>;
         })}
       </SpinDisc>
       {!reward && <Text style={{ fontSize: 14, color: C.ink, backgroundColor: "rgba(246,248,251,.9)", paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.pill, overflow: "hidden" }}>{note || g("spinHint")}</Text>}
@@ -341,7 +346,9 @@ const box = { backgroundColor: C.white, borderWidth: 1, borderColor: C.line, bor
 
 function Drops({ items, muted }: { items: WaypostLevel["items"]; muted?: boolean }) {
   const r = useRackText();
-  return <View style={{ gap: 6 }}>{items.map((i, n) => <View key={n} style={{ flexDirection: "row", alignItems: "center", gap: 8, opacity: muted ? .65 : 1 }}>
+  return <View style={{ gap: 6 }}>{UNLIMITED_BALLS && <View style={{ flexDirection: "row", alignItems: "center", gap: 8, opacity: muted ? .65 : 1 }}>
+    <CoinIcon size={22} /><Text style={{ flex: 1, fontFamily: sans, fontSize: 13.5, color: C.ink }}>{r.coins(COINS.spin)}</Text>
+  </View>}{items.filter((i) => !UNLIMITED_BALLS || i.kind === "vessel").map((i, n) => <View key={n} style={{ flexDirection: "row", alignItems: "center", gap: 8, opacity: muted ? .65 : 1 }}>
     {i.kind === "vessel" ? <Vessel kind={(i.vessel ?? "bottle") as never} size={22} /> : <WaxBall kind={i.kind === "gold" ? "gold" : "wax"} size={22} />}
     <Text style={{ flex: 1, fontFamily: sans, fontSize: 13.5, color: C.ink }}>{r.item(i)}</Text>
   </View>)}</View>;

@@ -4,9 +4,11 @@
 import { supabase } from "./supabase";
 import {
   PrivateHuntError, byRank, errorCode, cleanCode, pickupRadius, totalPoints,
-  type GuideMode, type LeaderRow, type PrivateHuntQuestType, type PrivateHunt, type Quest,
+  type GuideMode, type LeaderRow, type PrivateHuntQuestType, type PlayMode, type PrivateHunt, type Quest,
 } from "./privateHunt";
+import { GROUP_EVENT_BACKEND } from "./groupEventFlag";
 import { GAME_ACTION_RADIUS_M } from "./game";
+import { ON_FOOT_HUNT_BACKEND } from "./onFootFlag";
 import type { QuestKind } from "./quests";
 import { landmarkNear, ROUTE_LIMITS, type PoolItem } from "./routes";
 
@@ -39,7 +41,15 @@ export type HuntDraft = {
   guide_mode: GuideMode; guide_lat: number | null; guide_lng: number | null;
   /** How close players must be to act on a quest pin or a fixed guide: PICKUP_RADIUS, 100 m unless set smaller. */
   pickup_radius_m: number;
+  /** From home or on foot, and when the event's group capsule opens (null: no capsule). */
+  play_mode: PlayMode; capsule_open_at: string | null;
+  /** On foot only: City Challenge, or Orienteering, which only has arrive quests. */
+  style: "challenge" | "orienteering";
 };
+/** What a From home hunt can ask: nothing that needs you to be there. */
+export const HOME_KINDS = ["arrive", "question", "price"] as const;
+const playsFromHome = (w: Pick<QuestDraft, "quest_type" | "arrive_check">) =>
+  w.quest_type === "puzzle" || ((HOME_KINDS as readonly string[]).includes(w.quest_type) && !(w.quest_type === "arrive" && w.arrive_check === "gps_qr"));
 /** One quest being edited. `answer` only ever travels organizer → server, never back to players. */
 export type QuestDraft = {
   id?: string; ordinal: number; name: string;
@@ -95,8 +105,9 @@ export const nextOrdinal = (quests: { ordinal: number }[]) =>
   quests.reduce((top, w) => Math.max(top, w.ordinal), 0) + 1;
 
 /** What still has to be filled in before a hunt can go out. Empty means it is ready. */
-export type Problem = "name" | "quests" | "window" | "pastEnd" | "tooManyQuests" | "guideArea";
-export function huntProblems(draft: HuntDraft, quests: Pick<QuestDraft, "location_lat" | "location_lng">[]): Problem[] {
+export type Problem = "name" | "quests" | "window" | "pastEnd" | "tooManyQuests" | "guideArea" | "homeQuests" | "capsuleDate" | "flagsOnly";
+type ProblemQuest = Pick<QuestDraft, "location_lat" | "location_lng"> & Partial<Pick<QuestDraft, "quest_type" | "arrive_check">>;
+export function huntProblems(draft: HuntDraft, quests: ProblemQuest[]): Problem[] {
   const problems: Problem[] = [];
   if (!draft.name.trim()) problems.push("name");
   if (!quests.length) problems.push("quests");
@@ -108,6 +119,10 @@ export function huntProblems(draft: HuntDraft, quests: Pick<QuestDraft, "locatio
   if (!Number.isFinite(end) || end <= new Date(draft.starts_at).getTime()) problems.push("window");
   // The server keeps an end that has already passed only on a hunt nobody can edit any more.
   else if (end <= Date.now()) problems.push("pastEnd");
+  if (draft.play_mode === "from_home" && quests.some((w) => w.quest_type && !playsFromHome({ quest_type: w.quest_type, arrive_check: w.arrive_check ?? "gps" }))) problems.push("homeQuests");
+  if (draft.play_mode === "on_foot" && draft.style === "orienteering" && quests.some((w) => w.quest_type && w.quest_type !== "arrive")) problems.push("flagsOnly");
+  // Memories are written after the hunt, so its capsule can only open later than the hunt ends.
+  if (draft.capsule_open_at && new Date(draft.capsule_open_at).getTime() <= end) problems.push("capsuleDate");
   return problems;
 }
 export type QuestProblem = "name" | "place" | "answer" | "choices" | "points" | "catches" | "pool" | "landmark";
@@ -139,7 +154,7 @@ export function questProblems(w: QuestDraft): QuestProblem[] {
   }
   return problems;
 }
-export const canPublish = (draft: HuntDraft, quests: Pick<QuestDraft, "location_lat" | "location_lng">[]) => huntProblems(draft, quests).length === 0;
+export const canPublish = (draft: HuntDraft, quests: ProblemQuest[]) => huntProblems(draft, quests).length === 0;
 /** A quest with a spot on the map. */
 export const hasSpot = (w: Pick<QuestDraft, "location_lat" | "location_lng">) => w.location_lat != null && w.location_lng != null;
 /** What goes to the server: a catch quest drops any spot, every other kind drops the catch count. */
@@ -176,6 +191,7 @@ export function blankDraft(): HuntDraft {
     time_limit_min: null,
     guide_mode: "near", guide_lat: null, guide_lng: null,
     pickup_radius_m: GAME_ACTION_RADIUS_M,
+    play_mode: "on_foot", capsule_open_at: null, style: "challenge",
   };
 }
 export function blankQuest(ordinal: number, at: { lat: number; lng: number } | null): QuestDraft {
@@ -193,6 +209,16 @@ type RpcResult = { data: unknown; error: { message?: string; code?: string } | n
 // Call through the client (never a detached supabase.rpc, which loses its `this`).
 const rpc = (fn: string, args?: Record<string, unknown>): Promise<RpcResult> =>
   (supabase as unknown as { rpc: (f: string, a?: Record<string, unknown>) => Promise<RpcResult> }).rpc(fn, args);
+/** Until the Release 2 and 3 backends are live, the server never sees these choices; development keeps them here. */
+type EventChoice = Pick<HuntDraft, "play_mode" | "capsule_open_at" | "style">;
+const sampleChoices = new Map<string, Partial<EventChoice>>();
+const forServer = (id: string | null, draft: HuntDraft): Partial<HuntDraft> => {
+  const sent: Partial<HuntDraft> = { ...draft }, kept: Partial<EventChoice> = {};
+  if (!GROUP_EVENT_BACKEND) { kept.play_mode = draft.play_mode; kept.capsule_open_at = draft.capsule_open_at; delete sent.play_mode; delete sent.capsule_open_at; }
+  if (!ON_FOOT_HUNT_BACKEND) { kept.style = draft.style; delete sent.style; }
+  if (id) sampleChoices.set(id, kept);
+  return sent;
+};
 const fail = (e: { message?: string } | null) => {
   if (!e) return;
   throw new PrivateHuntError(errorCode(e.message ?? ""));
@@ -243,14 +269,15 @@ export const organizer = {
     fail(error);
     const state = data as { draft: HuntDraft; quests: SavedQuest[]; status: HuntStatus; code: string | null; locked: boolean; role?: HuntRole };
     // Older servers keep no pickup circle: the hunt uses the normal map's.
-    return { ...state, draft: { ...state.draft, pickup_radius_m: pickupRadius(state.draft) }, quests: state.quests.map(questFromSaved) };
+    return { ...state, draft: { ...state.draft, pickup_radius_m: pickupRadius(state.draft),
+      play_mode: state.draft.play_mode ?? "on_foot", capsule_open_at: state.draft.capsule_open_at ?? null, style: state.draft.style ?? "challenge", ...sampleChoices.get(id) }, quests: state.quests.map(questFromSaved) };
   },
   async create(userId: string, draft: HuntDraft): Promise<string> {
-    const { data, error } = await rpc("private_hunt_create", { p_draft: draft });
+    const { data, error } = await rpc("private_hunt_create", { p_draft: forServer(null, draft) });
     fail(error); return (data as { id: string }).id;
   },
   async update(userId: string, id: string, draft: HuntDraft): Promise<void> {
-    const { error } = await rpc("private_hunt_update", { p_hunt: id, p_draft: draft });
+    const { error } = await rpc("private_hunt_update", { p_hunt: id, p_draft: forServer(id, draft) });
     fail(error); return;
   },
   async saveQuest(userId: string, id: string, w: QuestDraft): Promise<void> {

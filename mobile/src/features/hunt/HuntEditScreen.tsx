@@ -29,6 +29,11 @@ import { HUNT_QUESTS } from "../../services/cityHuntQuests";
 import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import type { QuestKind } from "../../services/quests";
 import type { PrivateHuntQuestType } from "../../services/questTypes";
+import { GROUP_EVENT } from "../../services/groupEventFlag";
+import { formatDate } from "../capsule/model";
+import { useEventText } from "./eventStrings";
+import { useOnFootText } from "./onFootStrings";
+import { ON_FOOT_HUNT, STYLES } from "../../services/onFoot";
 import { useOrganizerText, type OrganizerText } from "./organizerStrings";
 import { QuestQrCard } from "./QuestQrCard";
 import { QuestEditor } from "./QuestEditor";
@@ -44,6 +49,8 @@ type Section = "details" | "quests" | "share" | "review";
 
 export default function HuntEditScreen() {
   const o = useOrganizerText();
+  const e = useEventText();
+  const f = useOnFootText();
   const h = useHuntText();
   const q = useQuestText();
   const { language } = useLanguage();
@@ -64,7 +71,7 @@ export default function HuntEditScreen() {
   const [qrQuest, setQrQuest] = useState<QuestDraft | null>(null);
   // undefined until the first load finishes, so the empty state never flashes while players are still loading.
   const [review, setReview] = useState<Review | null | undefined>(undefined);
-  const [sheet, setSheet] = useState<"route" | "limit" | "start" | "end" | "guide" | null>(null);
+  const [sheet, setSheet] = useState<"route" | "limit" | "start" | "end" | "guide" | "capsule" | "capsuleDate" | null>(null);
   // The next tap on the quest map puts a fixed guide there.
   const [placingGuide, setPlacingGuide] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -76,13 +83,18 @@ export default function HuntEditScreen() {
   const [picking, setPicking] = useState(false);
   const [resetting, setResetting] = useState<{ user: string; name: string } | "all" | null>(null);
   const editRevision = useRef(0);
+  // Edits not on the server yet: waiting for the autosave, or held back until the times make sense.
+  const unsaved = useRef<HuntDraft | null>(null);
+  const held = useRef(false);
 
   const load = useCallback((revision = editRevision.current) => {
     if (!userId || !id) return;
     return organizer.get(userId, id)
       .then((s) => {
         if (editRevision.current !== revision) return;
-        setDraft(s.draft); setQuests(s.quests); setStatus(s.status); setCode(s.code); setLocked(!!s.locked); setRole(s.role ?? "owner");
+        // Saving a quest reloads the hunt, which must not wipe details still waiting to be saved.
+        if (!held.current && !unsaved.current) setDraft(s.draft);
+        setQuests(s.quests); setStatus(s.status); setCode(s.code); setLocked(!!s.locked); setRole(s.role ?? "owner");
       })
       .catch(() => { if (editRevision.current === revision) setToast(h.perr.unknown); });
   }, [userId, id]);
@@ -92,7 +104,6 @@ export default function HuntEditScreen() {
   // The draft saves itself a moment after you stop typing, so nothing is lost on the way out.
   // Leaving the screen saves whatever is still waiting.
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const unsaved = useRef<HuntDraft | null>(null);
   const saving = useRef<Promise<void>>(Promise.resolve());
   const flush = useRef<() => Promise<void>>(() => Promise.resolve());
   flush.current = () => {
@@ -123,7 +134,8 @@ export default function HuntEditScreen() {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     // The server refuses an end before the start, or one already past, so that save waits until the times make sense.
     const times = huntProblems(next, quests);
-    if (times.includes("window") || (!locked && times.includes("pastEnd"))) { unsaved.current = null; return; }
+    held.current = times.includes("window") || times.includes("capsuleDate") || (!locked && times.includes("pastEnd"));
+    if (held.current) { unsaved.current = null; return; }
     unsaved.current = next;
     saveTimer.current = setTimeout(() => void flush.current().catch(() => {}), 600);
   };
@@ -237,6 +249,9 @@ export default function HuntEditScreen() {
   const guide = draft.guide_mode === "fixed" && draft.guide_lat != null && draft.guide_lng != null ? { lat: draft.guide_lat, lng: draft.guide_lng } : null;
   const spots = quests.filter(hasSpot).map((q) => ({ lat: q.location_lat!, lng: q.location_lng! }));
   const area = huntArea(spots.length ? spots : guide ? [guide] : []);
+  const home = GROUP_EVENT && draft.play_mode === "from_home";
+  // The capsule opens a while after the hunt ends, at the same time of day.
+  const capsuleAfter = (months: number) => { const d = new Date(draft.ends_at); d.setMonth(d.getMonth() + months); return d.toISOString(); };
   const placeGuide = () => { setSheet(null); setSection("quests"); setQuestView("map"); setPlacingGuide(true); };
 
   return <Screen>
@@ -278,6 +293,16 @@ export default function HuntEditScreen() {
 
       {/* After the first join these no longer change; they stay visible but can't be opened. */}
       <View pointerEvents={locked ? "none" : "auto"} style={{ gap: spacing.md, opacity: locked ? .55 : 1 }}>
+      {GROUP_EVENT && <Field label={e.mode}>
+        <TwoWays options={[["from_home", e.play.from_home], ["on_foot", e.play.on_foot]] as const} value={draft.play_mode}
+          // From home has no walk to the Letter Keeper, so a spot for him no longer applies.
+          onChange={(m) => edit(m === "from_home" ? { play_mode: m, style: "challenge", guide_mode: "near", guide_lat: null, guide_lng: null } : { play_mode: m })} />
+        {problems.includes("homeQuests") && !locked && <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax }}>{o.problems.homeQuests}</Text>}
+      </Field>}
+      {ON_FOOT_HUNT && !home && <Field label={f.style}>
+        <TwoWays options={STYLES.map((v) => [v, f.styles[v]] as const)} value={draft.style} onChange={(style) => edit({ style })} />
+        {problems.includes("flagsOnly") && !locked && <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax }}>{o.problems.flagsOnly}</Text>}
+      </Field>}
       <Field label={o.startLabel2}>
         <PickerRow label={o.startLabel2} icon={<Glyph><ToolIcon kind="calendar" /></Glyph>}
           title={o.timeAt(dateText(draft.starts_at), timeText(draft.starts_at))} onPress={() => setSheet("start")} />
@@ -292,15 +317,20 @@ export default function HuntEditScreen() {
         title={o.route[draft.route_mode]} sub={o.routeSub[draft.route_mode]} onPress={() => setSheet("route")} />
       <PickerRow label={o.limitLabel} icon={<Glyph><ToolIcon kind="clock" /></Glyph>}
         title={draft.time_limit_min ? o.limitMinutes(draft.time_limit_min) : o.limitNone}
-        sub={o.limitSub} onPress={() => setSheet("limit")} />
-      <Field label={o.guideLabel}>
+        sub={home ? undefined : o.limitSub} onPress={() => setSheet("limit")} />
+      {GROUP_EVENT && <Field label={e.capsule}>
+        <PickerRow label={e.capsule} icon={<Glyph><ToolIcon kind="calendar" /></Glyph>}
+          title={draft.capsule_open_at ? e.capsuleOpens(formatDate(draft.capsule_open_at, language)) : e.capsuleNone} onPress={() => setSheet("capsule")} />
+        {problems.includes("capsuleDate") && !locked && <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax }}>{o.problems.capsuleDate}</Text>}
+      </Field>}
+      {!home && <Field label={o.guideLabel}>
         <PickerRow label={o.guideLabel} icon={<Image source={keeperPortrait} style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: C.brass }} />}
           title={o.guide[draft.guide_mode ?? "near"]} sub={o.guideSub[draft.guide_mode ?? "near"]} onPress={() => setSheet("guide")} />
-      </Field>
+      </Field>}
       </View>
-      <Text style={{ fontFamily: sans, fontSize: 12, lineHeight: 18, color: C.muted }}>{o.guideNote}</Text>
+      {!home && <Text style={{ fontFamily: sans, fontSize: 12, lineHeight: 18, color: C.muted }}>{o.guideNote}</Text>}
 
-      {PICKUP_RADIUS_EDIT && <Field label={o.pickupLabel}>
+      {PICKUP_RADIUS_EDIT && !home && <Field label={o.pickupLabel}>
         <PickupCircle value={draft.pickup_radius_m} disabled={locked || status === "closed"} quests={quests} guide={guide} you={you}
           avatar={profile?.avatar as Record<string, unknown> | null | undefined} label={o.pickupLabel} metres={o.pickupMetres}
           onChange={(r) => edit({ pickup_radius_m: r })} />
@@ -437,6 +467,16 @@ export default function HuntEditScreen() {
         icon={<Glyph><ToolIcon kind="clock" /></Glyph>}
         title={m ? o.limitMinutes(m) : o.limitNone} onPress={() => { edit({ time_limit_min: m }); setSheet(null); }} />)}
     </Sheet>
+    <Sheet open={sheet === "capsule"} title={e.capsule} onClose={() => setSheet(null)}>
+      <SheetOption selected={!draft.capsule_open_at} icon={<Glyph><ToolIcon kind="anywhere" /></Glyph>} title={e.capsuleNone} onPress={() => { edit({ capsule_open_at: null }); setSheet(null); }} />
+      {([["m1", 1], ["y1", 12], ["y5", 60]] as const).map(([key, months]) => <SheetOption key={key} selected={draft.capsule_open_at === capsuleAfter(months)} icon={<Glyph><ToolIcon kind="clock" /></Glyph>}
+        title={e.capsuleIn[key]} sub={formatDate(capsuleAfter(months), language)} onPress={() => { edit({ capsule_open_at: capsuleAfter(months) }); setSheet(null); }} />)}
+      <SheetOption selected={false} icon={<Glyph><ToolIcon kind="calendar" /></Glyph>} title={e.capsuleDate} onPress={() => { if (!draft.capsule_open_at) edit({ capsule_open_at: capsuleAfter(1) }); setSheet("capsuleDate"); }} />
+    </Sheet>
+    <Sheet open={sheet === "capsuleDate"} title={e.capsule} onClose={() => setSheet(null)}>
+      {!!draft.capsule_open_at && <WhenPicker language={language} value={draft.capsule_open_at} onChange={(v) => edit({ capsule_open_at: v })} o={o} />}
+      {problems.includes("capsuleDate") && <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax, paddingHorizontal: spacing.lg }}>{o.problems.capsuleDate}</Text>}
+    </Sheet>
     <Sheet open={sheet === "start"} title={o.startLabel2} onClose={() => setSheet(null)}>
       <WhenPicker language={language} value={draft.starts_at} onChange={setStart} o={o} />
     </Sheet>
@@ -471,7 +511,7 @@ export default function HuntEditScreen() {
       </ScrollView>
     </Sheet>
 
-    {!!editing && <QuestEditor huntId={id} eventName={draft.name} mapNumber={mapNumber(editing)} quest={editing} busy={busy}
+    {!!editing && <QuestEditor home={home} flags={ON_FOOT_HUNT && !home && draft.style === "orienteering"} huntId={id} eventName={draft.name} mapNumber={mapNumber(editing)} quest={editing} busy={busy}
       onClose={() => setEditing(null)} onSave={saveQuest}
       onDelete={editing.id ? () => deleteQuest(editing) : undefined} />}
   </Screen>;
@@ -552,5 +592,15 @@ function Note({ text }: { text: string }) {
   return <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: C.glass, borderRadius: radii.md, paddingHorizontal: spacing.md, paddingVertical: 10 }}>
     <ArtIcon name="lock" size={16} color={C.muted} />
     <Text style={{ flex: 1, fontFamily: sans, fontSize: 13, color: C.ink }}>{text}</Text>
+  </View>;
+}
+
+/** A choice between two ways, side by side. */
+function TwoWays<T extends string>({ options, value, onChange }: { options: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void }) {
+  return <View accessibilityRole="radiogroup" style={{ flexDirection: "row", gap: spacing.sm }}>
+    {options.map(([v, title]) => { const on = value === v; return <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => onChange(v)}
+      style={{ flex: 1, alignItems: "center", paddingVertical: 12, paddingHorizontal: 6, borderRadius: radii.md, backgroundColor: on ? C.glass : C.white, borderWidth: 1.5, borderColor: on ? C.blue : C.line }}>
+      <Text style={{ fontFamily: serif, fontSize: 15, color: on ? C.ink : C.muted }}>{title}</Text>
+    </Pressable>; })}
   </View>;
 }

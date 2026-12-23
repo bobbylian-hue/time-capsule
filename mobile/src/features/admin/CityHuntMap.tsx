@@ -1,6 +1,9 @@
 // A City Hunt on the admin city map (map builder R3, docs/design/map-builder.md "R3 City Hunts"). The city's other
 // places stay faint; the hunt shows its area circle, its Landmark, the Keeper and numbered quest pins. Everything
 // moves by dragging; the popup holds the Landmark, area and Keeper, quests and settings, with Save at its top right.
+import { UNLIMITED_BALLS } from "../../services/waxBalls";
+import { ON_FOOT_HUNT, STYLES } from "../../services/onFoot";
+import { useOnFootText } from "../hunt/onFootStrings";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -20,7 +23,7 @@ import { adminHuntLoop, allPoolPages, huntCity, type PoolEntry } from "../../ser
 import { distanceMeters } from "../../services/data";
 import { insideBorder, type MapNames } from "../../services/mapBuilder";
 import {
-  AREA_MAX_M, AREA_MIN_M, MAX_QUESTS, OPEN_DAILY, biggestDrop, cityHuntAdmin, draftOf, huntProblems, isOpenDaily, newHunt,
+  AREA_MAX_M, AREA_MIN_M, MAX_QUESTS, OPEN_DAILY, biggestDrop, cityHuntAdmin, draftOf, huntProblems, isOpenDaily, newHunt, withStyle,
   type AdminHuntQuest, type CityHunt, type CityHuntDraft, type HuntQuestType, type HuntStatus,
 } from "../../services/cityHuntAdmin";
 import { C, radii, sans, serif, spacing } from "../../theme";
@@ -60,6 +63,7 @@ export function CityHuntMap({ map, huntId }: { map: CityMap; huntId: string }) {
 
 function Editor({ map, hunt, onReload }: { map: CityMap; hunt: CityHunt | null; onReload: (h?: CityHunt) => void }) {
   const t = useCityHuntText();
+  const f = useOnFootText();
   const a = useAdminText();
   const { language } = useLanguage();
   const zh = language === "zh";
@@ -275,7 +279,7 @@ function Editor({ map, hunt, onReload }: { map: CityMap; hunt: CityHunt | null; 
               <View style={{ alignItems: "flex-start" }}><AButton small tone="ghost" title={a.ed.cancel} onPress={() => setPlacing(null)} /></View>
             </View>
           : <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignItems: "center" }}>
-              {ADDABLE.map((type) => <AButton key={type} small tone="ghost" title={`＋ ${t.type[type]}`}
+              {(ON_FOOT_HUNT && form.style === "orienteering" ? ADDABLE.filter((x) => x === "arrive") : ADDABLE).map((type) => <AButton key={type} small tone="ghost" title={`＋ ${t.type[type]}`}
                 onPress={() => setPlacing(type === "arrive" || type === "catch" ? { kind: "quest", type } : { kind: "pool", type: type as "question" | "price" })} />)}
             </View>)}
       </Section>
@@ -285,6 +289,12 @@ function Editor({ map, hunt, onReload }: { map: CityMap; hunt: CityHunt | null; 
           <Field style={{ flex: 1 }} label={t.nameZh} value={form.name_zh} editable={!ro} onChangeText={(name_zh) => set({ name_zh })} />
           <Field style={{ flex: 1 }} label={t.nameEn} value={form.name_en} editable={!ro} onChangeText={(name_en) => set({ name_en })} />
         </View>
+        {ON_FOOT_HUNT && <>
+          <Text style={{ fontFamily: sans, fontSize: 12, color: C.muted }}>{f.style}</Text>
+          <View pointerEvents={ro ? "none" : "auto"}><Choice value={form.style ?? "challenge"} onChange={(v) => setForm(withStyle(form, v, landmark))} options={STYLES.map((value) => ({ value, label: f.styles[value] }))} /></View>
+          <Text style={{ fontFamily: sans, fontSize: 12, color: C.muted }}>{f.route}</Text>
+          <View pointerEvents={ro ? "none" : "auto"}><Choice value={form.route_mode ?? "ordered"} onChange={(route_mode) => set({ route_mode })} options={(["any", "ordered"] as const).map((value) => ({ value, label: f.routes[value] }))} /></View>
+        </>}
         <Numbers form={form} ro={ro} onChange={set} />
         <Field label={t.openFrom} value={dateOnly(form.starts_at)} editable={!ro} placeholder="2026-12-03" inputMode="numeric"
           onChangeText={(v) => /^\d{4}-\d{2}-\d{2}$/.test(v) ? set({ starts_at: new Date(`${v}T00:00:00`).toISOString() }) : undefined} />
@@ -384,16 +394,18 @@ function Mini({ label, glyph, disabled, onPress }: { label: string; glyph: strin
 
 function Numbers({ form, ro, onChange }: { form: CityHuntDraft; ro: boolean; onChange: (p: Partial<CityHuntDraft>) => void }) {
   const t = useCityHuntText();
-  const row = (label: string, value: number, min: number, max: number, step: number, key: "time_limit_min" | "reward_xp" | "reward_gold" | "repeat_xp") =>
+  const f = useOnFootText();
+  const row = (label: string, value: number, min: number, max: number, step: number, key: "time_limit_min" | "reward_xp" | "reward_gold" | "repeat_xp" | "pickup_radius_m") =>
     <View key={key} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm }}>
       <Text style={{ fontFamily: sans, fontSize: 13, color: C.ink }}>{label}</Text>
       {ro ? <Text style={{ fontFamily: serif, fontSize: 15, color: C.ink }}>{value}</Text>
         : <Stepper label={label} value={value} min={min} max={max} step={step} onChange={(v) => onChange({ [key]: v } as Partial<CityHuntDraft>)} />}
     </View>;
   return <View style={{ gap: spacing.sm }}>
+    {ON_FOOT_HUNT && row(f.reach, form.pickup_radius_m ?? 100, 20, 100, 5, "pickup_radius_m")}
     {row(t.timeLimit, form.time_limit_min, 15, 180, 5, "time_limit_min")}
     {row(t.rewardXp, form.reward_xp, 0, 2000, 50, "reward_xp")}
-    {row(t.rewardGold, form.reward_gold, 0, 20, 1, "reward_gold")}
+    {!UNLIMITED_BALLS && row(t.rewardGold, form.reward_gold, 0, 20, 1, "reward_gold")}
     {row(t.repeatXp, form.repeat_xp, 0, 500, 10, "repeat_xp")}
   </View>;
 }

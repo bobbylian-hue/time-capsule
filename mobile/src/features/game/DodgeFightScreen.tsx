@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { ENDLESS, UNLIMITED_BALLS, UNLIMITED_BALLS_BACKEND } from "../../services/waxBalls";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated as RNAnimated, AppState, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
@@ -57,7 +58,9 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
   const reduced = useReducedMotion();
   const mode = home ? "home" : landmark ? "landmark" : "corrupted";
   const remote = !home && !capsule.id.startsWith("dev-");
-  const stock = { wax: state.wax_balls, gold: state.gold_balls };
+  // Until the server stops counting, a fight it checks still brings the balls it knows about.
+  const endless = UNLIMITED_BALLS_BACKEND || (UNLIMITED_BALLS && !remote);
+  const stock = endless ? ENDLESS : { wax: state.wax_balls, gold: state.gold_balls };
   const [attempts, setAttempts] = useState(() => remote ? capsule.attempts_left : mockLosses.get(capsule.id)?.left ?? capsule.attempts_left);
   const [arena, setArena] = useState({ width: 0, height: 0 });
   const [layout, setLayout] = useState({ width: 0, height: 0 });
@@ -262,7 +265,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
       const out = await dodgeFights.finish({ capsule, landmark }, current, reported, active.used, raid ? active.cards : undefined);
       if (!live.current) return;
       onState({ ...state, wax_balls: out.wax_balls, gold_balls: out.gold_balls });
-      active.stock = { wax: out.wax_balls, gold: out.gold_balls };
+      if (!endless) active.stock = { wax: out.wax_balls, gold: out.gold_balls };
       setAttempts(out.attempts_left);
       if (leaving.current) { onClose(false); return; }
       setSubmission("idle");
@@ -311,7 +314,7 @@ export function DodgeFightScreen({ capsule, landmark, home, avatar, state, onSta
       setAttempts(left);
     }
     if (leaving.current) {
-      onState({ ...state, wax_balls: active.stock.wax, gold_balls: active.stock.gold });
+      if (!endless) onState({ ...state, wax_balls: active.stock.wax, gold_balls: active.stock.gold });
       onClose(false);
     }
   };

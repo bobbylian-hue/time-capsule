@@ -170,6 +170,9 @@ const strings = {
       pastEnd: "結束時間已經過了，要選之後的時間",
       tooManyQuests: "任務太多了",
       guideArea: "守信人出現在玩家附近時，至少要有一個有地點的任務",
+      homeQuests: "在家玩只能用抵達、問題和猜價格，也不能要求掃 QR 碼",
+      capsuleDate: "團體膠囊要在活動結束之後才打開",
+      flagsOnly: "定向越野只能放抵達任務",
     } satisfies Record<Problem, string>,
     questProblemText: {
       name: "還沒取名字",
@@ -351,6 +354,9 @@ const strings = {
       pastEnd: "That end time has passed. Pick a later one",
       tooManyQuests: "Too many quests",
       guideArea: "With the Letter Keeper appearing near players, at least one quest needs a spot",
+      homeQuests: "From home only works with arrive, question and price quests, without a QR code",
+      capsuleDate: "The group capsule has to open after the hunt ends",
+      flagsOnly: "Orienteering only has arrive quests",
     } satisfies Record<Problem, string>,
     questProblemText: {
       name: "It needs a name",

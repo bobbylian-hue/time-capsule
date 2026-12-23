@@ -1,6 +1,6 @@
 // The lively bits of a hunt quest, ported from the colour-your-city demo (docs/design/demos/city-colour.html):
 // the Letter Keeper asking in a speech bubble, press-down answer buttons, the result bar, confetti, the arrival
-// stamp and reward boxes in the game's rarity colours. Every piece is still under Reduce Motion.
+// stamp and the reward cards. Every piece is still under Reduce Motion.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Image, type ImageSourcePropType, Pressable, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { characters, lightBurst } from "../../art/manifest";
@@ -10,14 +10,6 @@ import { useReducedMotion } from "../../useReducedMotion";
 
 // Right answers use the app's ink blue, as everywhere else in the game (Roy, 2026-12-11); wrong stays wax red.
 export const LESSON = { right: C.blue, rightBg: "#E4EDF8", rightDark: "#1F4468", waxBg: "#F8E3E8", waxDark: "#7A2238", blue2: "#5A8FD0", rest: "#E6EBF1" };
-/** The game's rarity boxes (grey, blue, yellow, orange), the same as loot and elites. */
-export const RARITY = {
-  grey: { bg: "#EEF0F3", line: "#A9B2BE" },
-  blue: { bg: "#E4EDF8", line: LESSON.blue2 },
-  yellow: { bg: "#FBF1D2", line: "#E0B43C" },
-  orange: { bg: "#FCEBDD", line: "#C27030" },
-};
-export type Rarity = keyof typeof RARITY;
 export type Mood = "idle" | "yay" | "sad";
 /** Prefer the screen's already-resolved Reduce Motion: the hook starts false until it hears back, too late for mount animations. */
 const useStill = (still?: boolean) => { const own = useReducedMotion(); return still ?? own; };
@@ -179,8 +171,10 @@ export function ArrivalStamp({ title, place, onDone, still }: { title: string; p
   </Animated.View>;
 }
 
-export type Reward = { key: string; rarity: Rarity; image?: ImageSourcePropType; icon?: React.ReactNode; name: string; sub: string };
-/** Rewards pop up one after another in rarity boxes. */
+export type Reward = { key: string; image?: ImageSourcePropType; icon?: React.ReactNode; name: string; sub: string };
+/** Every reward has the same card: cream with a brass edge underneath, as in the demo. */
+const CARD: ViewStyle = { borderRadius: 16, borderBottomWidth: 5, borderColor: C.brass, backgroundColor: "#FBF6EA" };
+/** Rewards pop up one after another, on as many rows as they need. */
 export function RewardBoxes({ items, still }: { items: Reward[]; still?: boolean }) {
   const reduced = useStill(still);
   // One value per reward, so a reward that arrives later (the streak, after the day refreshes) pops in on its own.
@@ -194,9 +188,8 @@ export function RewardBoxes({ items, still }: { items: Reward[]; still?: boolean
     Animated.stagger(180, waiting.map((p) => Animated.spring(p, { toValue: 1, friction: 5, tension: 140, useNativeDriver: true }))).start();
   }, [keys]);
   useEffect(() => { if (reduced) pops.forEach((p) => { p.stopAnimation(); p.setValue(1); }); }, [reduced]);
-  return <View style={{ flexDirection: "row", justifyContent: "center", gap: 10 }}>
-    {items.map((r, i) => <Animated.View key={r.key} accessibilityRole="text" accessibilityLabel={`${r.name} ${r.sub}`} style={{ width: 92, borderRadius: 14, borderWidth: 3, borderColor: RARITY[r.rarity].line,
-      backgroundColor: RARITY[r.rarity].bg, paddingVertical: 8, paddingHorizontal: 6, alignItems: "center",
+  return <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 10, maxWidth: 420 }}>
+    {items.map((r, i) => <Animated.View key={r.key} accessibilityRole="text" accessibilityLabel={`${r.name} ${r.sub}`} style={{ width: 92, ...CARD, paddingVertical: 8, paddingHorizontal: 6, alignItems: "center",
       opacity: pops[i], transform: [{ translateY: pops[i].interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }, { scale: pops[i].interpolate({ inputRange: [0, 1], outputRange: [.6, 1] }) }] }}>
       <View style={{ height: 52, alignItems: "center", justifyContent: "center" }}>
         {r.image ? <Image source={r.image} resizeMode="contain" style={{ width: 56, height: 48 }} accessibilityIgnoresInvertColors /> : r.icon}
@@ -212,7 +205,7 @@ const LID = require("../../../../public/art/vessels/vessel-treasure-chest-lid.we
 
 /**
  * The whole-screen reward from the city-colour demo: a navy night with turning light rays, a big brass title that
- * stamps in, confetti over everything, and the drops popping up in rarity boxes. With `chest`, a treasure chest
+ * stamps in, confetti over everything, and the drops popping up in cards. With `chest`, a treasure chest
  * shakes until you tap it; its lid flies off in a glow and the drops come out. Buttons appear once the drops land.
  */
 export function ChestReward({ small, title, items, chest, tapLabel, actions, still }: {

@@ -51,7 +51,7 @@ const BACKEND_CODES: Record<string, GroupErrorCode> = {
   group_not_found: "not_found", writer_not_found: "not_found",
   vessel_not_owned: "not_owned", unknown_vessel: "not_owned", no_copies: "no_copies",
 };
-const toError = (text: string) => new GroupError(Object.entries(BACKEND_CODES).find(([k]) => text.includes(k))?.[1] ?? "unknown");
+export const groupError = (text: string) => new GroupError(Object.entries(BACKEND_CODES).find(([k]) => text.includes(k))?.[1] ?? "unknown");
 
 export const everyone = (g: GroupCapsule) => g.recipient === null;
 export const writerOf = (g: GroupCapsule, me: string) => g.writers.find((w) => w.id === me);
@@ -169,8 +169,8 @@ const gone = (g: GroupCapsule) => { if (g.status !== "writing") throw new GroupE
 // committed in the same request.
 const rpc = async <T>(name: string, args: Record<string, unknown>): Promise<T> => {
   const { data, error } = await (supabase.rpc as any)(name, args);
-  if (error) throw toError(`${error.message ?? ""} ${error.hint ?? ""}`);
-  if (data && typeof data === "object" && "error" in data) throw toError(String((data as any).error));
+  if (error) throw groupError(`${error.message ?? ""} ${error.hint ?? ""}`);
+  if (data && typeof data === "object" && "error" in data) throw groupError(String((data as any).error));
   return data as T;
 };
 type Profile = GroupPerson;

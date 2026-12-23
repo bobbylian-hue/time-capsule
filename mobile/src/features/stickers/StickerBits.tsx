@@ -8,7 +8,8 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useReducedMotion } from "../../useReducedMotion";
 import { C, sans, serif } from "../../theme";
 import { Sticker } from "./Sticker";
-import { BOX, COIN, PACKS, type Foil } from "./stickerArt";
+import { CoinIcon } from "../../components/CoinIcon";
+import { BOX, PACKS, type Foil } from "./stickerArt";
 import { useStickerText } from "./strings";
 
 /** A sticker's own name; one we haven't named falls back to the vessel of the same id. */
@@ -17,7 +18,7 @@ export const useStickerName = () => {
   return (id: string) => s.names[id] ?? t(`shop.vessel.${id}`);
 };
 
-export const CoinIcon = ({ size = 16 }: { size?: number }) => <Image source={COIN} style={{ width: size, height: size }} resizeMode="contain" />;
+export { CoinIcon };
 
 /** Gold coins, top right of the Shop and the Waypost board. */
 export function CoinCount({ n }: { n: number | null }) {

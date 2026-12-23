@@ -1,8 +1,10 @@
 // The live map page, shared by web (iframe srcdoc) and phones (react-native-webview, works in Expo Go).
 // MapLibre GL + Protomaps vector tiles in the app's palette; falls back to tinted OSM raster tiles
 // when no PMTiles URL is configured (development only).
+import { CITY_CSS, cityJs } from "../../city/cityLayers";
 import { C } from "../../../theme";
 import { BUILDER_JS, BUILDER_LAYERS, S2_GEOMETRY } from "./builderScript";
+import { REPLAY_CSS, REPLAY_JS } from "./replayScript";
 import { MONUMENT_SEED, paintMonuments, type MonumentPaint } from "./monuments";
 
 export const MAPLIBRE = "https://unpkg.com/maplibre-gl@5.24.0/dist";
@@ -26,6 +28,7 @@ export const mapPalette = {
   building: "#E6E0D3", buildingTop: "#EEE9DE", road: "#FFFFFF", roadCase: "#D5DDE7", major: "#F1E2BF", label: C.blue, halo: "#F6F8FB",
 };
 
+const BUILDING_H = ["min", ["*", ["coalesce", ["get", "height"], 9], TOY_SCALE], TOY_MAX_M];
 function vectorStyle(pmtiles: string, builder = false) {
   return {
     version: 8,
@@ -40,7 +43,7 @@ function vectorStyle(pmtiles: string, builder = false) {
       { id: "waterline", type: "line", source: "base", "source-layer": "water", paint: { "line-color": mapPalette.waterLine, "line-width": 1.2 } },
       { id: "road-case", type: "line", source: "base", "source-layer": "roads", filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road", "minor_road"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": mapPalette.roadCase, "line-width": ["interpolate", ["linear"], ["zoom"], 13, 2, 17, 12, 19, 22] } },
       { id: "roads", type: "line", source: "base", "source-layer": "roads", filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road", "minor_road", "path"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["match", ["get", "kind"], ["highway", "major_road"], mapPalette.major, mapPalette.road], "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1, 17, ["match", ["get", "kind"], "path", 2, 9], 19, ["match", ["get", "kind"], "path", 4, 18]] } },
-      { id: "buildings", type: "fill-extrusion", source: "base", "source-layer": "buildings", minzoom: 15, filter: ["!", ["in", ["id"], ["literal", SEED_IDS]]], paint: { "fill-extrusion-color": mapPalette.building, "fill-extrusion-height": ["min", ["*", ["coalesce", ["get", "height"], 9], TOY_SCALE], TOY_MAX_M], "fill-extrusion-opacity": .82 } },
+      { id: "buildings", type: "fill-extrusion", source: "base", "source-layer": "buildings", minzoom: 15, filter: ["!", ["in", ["id"], ["literal", SEED_IDS]]], paint: { "fill-extrusion-color": mapPalette.building, "fill-extrusion-height": BUILDING_H, "fill-extrusion-opacity": .82 } },
       // Landmark buildings from the tiles, repainted in the monument blue.
       { id: "monument-tiles", type: "fill-extrusion", source: "base", "source-layer": "buildings", minzoom: 15, filter: ["in", ["id"], ["literal", SEED_IDS]], paint: { "fill-extrusion-base": ["*", ["coalesce", ["get", "min_height"], 0], tileMatch(SEED, 0, 0)], "fill-extrusion-height": ["*", ["coalesce", ["get", "height"], 9], tileMatch(SEED, 0, 0)], "fill-extrusion-color": tileMatch(SEED, 1, C.blue), "fill-extrusion-opacity": 1, "fill-extrusion-vertical-gradient": true } },
       ...(builder ? BUILDER_LAYERS : []),
@@ -59,7 +62,7 @@ function rasterStyle() {
 
 /** follow: false keeps the camera where it starts instead of following the player (the quest editor).
  * builder: the admin map builder's border, grid and map names (builderScript.ts). */
-export function mapHtml({ pmtiles, center, follow = true, cityWave = false, builder = false, reportBounds = false }: { pmtiles: string | null; center: { lat: number; lng: number }; follow?: boolean; cityWave?: boolean; builder?: boolean; reportBounds?: boolean }) {
+export function mapHtml({ pmtiles, center, follow = true, cityWave = false, city = false, builder = false, reportBounds = false }: { pmtiles: string | null; center: { lat: number; lng: number }; follow?: boolean; cityWave?: boolean; /** Can wear a player's city (cityLayers.ts) when the state brings one. */ city?: boolean; builder?: boolean; reportBounds?: boolean }) {
   const style = pmtiles ? vectorStyle(pmtiles, builder) : rasterStyle();
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="${MAPLIBRE}/maplibre-gl.css">
@@ -122,8 +125,6 @@ html,body,#map{margin:0;height:100%;width:100%;background:${C.paper};overflow:hi
 .pin .cracks{pointer-events:none}
 .pin.corrupted .v:not(.cracks){filter:saturate(.55) brightness(.84)}
 .pin.corrupted.done .pin-body{opacity:.4}
-.pin.corrupted.rare .disc{background:radial-gradient(${C.brass}AA,transparent 70%)}
-.pin.corrupted.uncommon .disc{background:radial-gradient(${C.lightBlue}99,transparent 70%)}
 /* F5 elites: the dungeon's colours (blue 1, yellow 2), a glow hugging the vessel that breathes over 3 s each way. */
 .pin.corrupted.elite1 .v:not(.cracks){--g:#57B5F6;animation:bob 3.6s ease-in-out infinite,eliteGlow 6s ease-in-out infinite}
 .pin.corrupted.elite2 .v:not(.cracks){--g:#FFD65C;animation:bob 3.6s ease-in-out infinite,eliteGlow 6s ease-in-out infinite}
@@ -187,6 +188,8 @@ html,body,#map{margin:0;height:100%;width:100%;background:${C.paper};overflow:hi
 .you .me.left{transform:scaleX(-1)}
 .you.fig .label{bottom:96px}
 .you .label{animation:labelIn .3s ease-out;position:absolute;left:50%;bottom:66px;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:600;letter-spacing:.04em;padding:5px 10px;border-radius:12px;background:${C.ink};color:${C.brass};box-shadow:0 2px 8px rgba(22,38,63,.3);cursor:pointer}
+.replaying .you:not(.runner){display:none}
+.you.runner .label{animation:none;background:var(--c);color:#fff}.you.runner .label:after{border-top-color:var(--c)}
 .you .label:after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:${C.ink}}
 /* Landmark: a floating seal badge with a four-point star, the same for every Landmark (on top of its monument when it has one), never a gem. Plum once beaten. */
 .pin.landmark{width:40px;height:44px;--lm:${C.lightBlue};--lm-hi:#C3DAF5;--lm-lo:${C.blue}}
@@ -239,7 +242,7 @@ html,body,#map{margin:0;height:100%;width:100%;background:${C.paper};overflow:hi
 @keyframes stepfade{to{opacity:0}}
 @media (prefers-reduced-motion: reduce){.pin.dropin .pin-body,.pin.quest .photo,.pin.quest .ring,.pin.quest .spark,.you.hopping .me,.you .me i.gait,.step{animation:none!important}}
 @media (prefers-reduced-motion: reduce){.pin .v,.pin .post,.pin .badge,.pin.quest .photo,.you .pulse,.pin.keeper .seal{animation:none}}
-</style></head><body><div id="map"></div>
+${REPLAY_CSS}${city ? CITY_CSS : ""}</style></head><body><div id="street"></div><div id="map"></div>
 <script>
 const send=m=>{const s=JSON.stringify(m);if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(s);else parent.postMessage({__tcmap:s},'*')};
 window.onerror=(e)=>send({type:'error',message:String(e)});
@@ -254,6 +257,7 @@ const pickupZoom=(lat,r=100)=>Math.log2(40075016.686*Math.cos(lat*Math.PI/180)*M
 const cameraPadding={top:80,bottom:160,left:0,right:0};
 const map=new maplibregl.Map({container:'map',style:${JSON.stringify(style)},center:[${center.lng},${center.lat}],zoom:pickupZoom(${center.lat}),padding:cameraPadding,pitch:40,maxPitch:70,bearing:0,attributionControl:{compact:true},localIdeographFontFamily:'"PingFang TC","Noto Sans TC",sans-serif'});
 window.__tcmapInstance=map;${builder ? BUILDER_JS : ""}
+${city && pmtiles ? cityJs(JSON.stringify(BUILDING_H)) : "const CITY=null;"}
 let follow=${follow},you=null,state={pins:[]},marks=new Map(),youMark=null,heading=0;
 // Wayposts are floating gems, clearly not buildings and clearly not capsules.
 const PADLOCK='<svg viewBox="0 0 10 10"><path d="M3 4.4V3a2 2 0 0 1 4 0v1.4" fill="none" stroke="#fff" stroke-width="1.3"/><rect x="1.8" y="4.3" width="6.4" height="4.9" rx="1" fill="#fff"/></svg>';
@@ -286,7 +290,10 @@ map.on('load',()=>{
   // Today's Hunt: the dotted trail the figure draws as it hops from pin to pin (blue: made by us).
   map.addSource('trail',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'trail',type:'line',source:'trail',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'${C.blue}','line-width':3.5,'line-dasharray':[1.2,1.6]}});
-  ${builder ? "builderLayers();" : ""}send({type:'ready'});render();rescale();
+  // Replays: one line per runner, drawn as far as they have walked.
+  map.addSource('runs',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'runs',type:'line',source:'runs',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','c'],'line-width':4,'line-opacity':.85}});
+  ${builder ? "builderLayers();" : ""}loaded=true;send({type:'ready'});render();rescale();inbox.splice(0).forEach(recv);
 });
 map.on('dragstart',()=>{if(follow){follow=false;send({type:'follow',follow:false})}});
 // Pin size follows the zoom: full size at the pickup zoom (never bigger), half per level out, at least 40%;
@@ -332,7 +339,7 @@ let TILE_OWNER=${JSON.stringify(SEED.owner)},monumentsNow=null,monGeo=${JSON.str
 function paintMonuments(p){const key=JSON.stringify(p);if(key===monumentsNow||!map.getSource('monuments'))return;monumentsNow=key;
   monGeo=p.geo;monR=new Map();map.getSource('monuments').setData(p.geo);TILE_OWNER=p.owner;const ids=Object.keys(p.tiles),nums=ids.map(Number);
   const match=(i,f)=>ids.length?['match',['id'],...ids.flatMap(id=>[Number(id),p.tiles[id][i]]),f]:f;
-  if(map.getLayer('buildings'))map.setFilter('buildings',['!',['in',['id'],['literal',nums]]]);
+  if(map.getLayer('buildings')){const f=['!',['in',['id'],['literal',nums]]];map.setFilter('buildings',f);if(CITY)CITY.filter(f)}
   if(map.getLayer('monument-tiles')){map.setFilter('monument-tiles',['in',['id'],['literal',nums]]);
     map.setPaintProperty('monument-tiles','fill-extrusion-base',['*',['coalesce',['get','min_height'],0],match(0,0)]);
     map.setPaintProperty('monument-tiles','fill-extrusion-height',['*',['coalesce',['get','height'],9],match(0,0)]);
@@ -432,6 +439,22 @@ function hop(to,ms0){if(!youMark)return;const from=youMark.getLngLat(),f={lat:fr
 function ping(id,kind){const m=marks.get(id);if(!m)return;const el=m.marker.getElement();
   if(kind==='burst'){const ph=el.querySelector('.photo');if(ph&&!ph.querySelector('.spark'))for(let i=0;i<8;i++){const s=document.createElement('div');s.className='spark';const a=i/8*Math.PI*2;s.style.setProperty('--sx',(Math.cos(a)*46).toFixed(0)+'px');s.style.setProperty('--sy',(Math.sin(a)*46).toFixed(0)+'px');ph.appendChild(s)}}
   el.classList.remove('arrive','burst','shake');void el.offsetWidth;el.classList.add(kind);setTimeout(()=>el.classList.remove(kind),900/speed)}
+// Replays (runs on foot): each runner's figure on the line it walked. replayScript.ts holds the clock and the street.
+let runs=[],runsDrawn=0;
+const runPoint=(p,t)=>{let i=p.findIndex(x=>x[0]>=t);if(i===0)return{lat:p[0][1],lng:p[0][2],i:0,go:false};if(i<0){const z=p[p.length-1];return{lat:z[1],lng:z[2],i:p.length,go:false}}
+  const a=p[i-1],b=p[i],k=(t-a[0])/Math.max(1,b[0]-a[0]);return{lat:a[1]+(b[1]-a[1])*k,lng:a[2]+(b[2]-a[2])*k,i,go:true,left:map.project([b[2],b[1]]).x<map.project([a[2],a[1]]).x}};
+function setRuns(list){runs.forEach(r=>r.mark.remove());runsDrawn=0;mapEl.classList.toggle('replaying',list.length>0);
+  runs=list.map(r=>{const el=document.createElement('div');el.className='you fig runner';el.style.setProperty('--c',r.color);
+    el.innerHTML='<div class="me drawn"><i class="stand" style="background-image:url('+r.figure+')"></i><i class="gait" style="background-image:url('+r.walk+')"></i></div><i class="face" style="background-image:url('+r.face+')"></i><div class="label"></div>';el.dataset.run=r.id;
+    el.querySelector('.label').textContent=r.name;
+    return{...r,mark:new maplibregl.Marker({element:el,rotationAlignment:'viewport',pitchAlignment:'viewport'}).setLngLat([r.points[0][2],r.points[0][1]]).addTo(map)}});
+}
+function drawRuns(t,play,all){const at=runs.map(r=>runPoint(r.points,t));
+  runs.forEach((r,n)=>{const p=at[n],el=r.mark.getElement();r.mark.setLngLat([p.lng,p.lat]);el.classList.toggle('walking',play&&p.go);if(p.go)el.querySelector('.me').classList.toggle('left',p.left)});
+  // The lines are heavier than the figures, so they follow ten times a second.
+  const now=performance.now();if(!all&&play&&now-runsDrawn<100)return;runsDrawn=now;const src=map.getSource('runs');
+  if(src)src.setData({type:'FeatureCollection',features:runs.map((r,n)=>({type:'Feature',properties:{c:r.color},geometry:{type:'LineString',coordinates:[...r.points.slice(0,Math.max(1,at[n].i)).map(x=>[x[2],x[1]]),[at[n].lng,at[n].lat]]}}))})}
+${REPLAY_JS}
 const walkTo=to=>{if(!you)return;walkFrom={lat:you.lat,lng:you.lng};walkAt={lat:to.lat,lng:to.lng};stroll(walkAt)};
 const walkHome=()=>{walkAt=null;walkFrom=null;stroll({lat:you.lat,lng:you.lng},()=>{walkLeft=null})};
 // The admin can receive over a thousand wave pins. At overview zoom, show one
@@ -457,6 +480,7 @@ function visiblePins(){
 if(${cityWave}){map.on('moveend',render);map.on('resize',render)}
 const figureHtml=()=>'<div class="me'+(state.walk?' drawn':'')+'"><i class="stand" style="background-image:url('+state.figure+')"></i>'+(state.walk?'<i class="gait" style="background-image:url('+state.walk+')"></i>':'')+'</div>';
 function render(){
+  if(CITY)CITY.set(state.city);
   if(you){
     if(!youMark){const el=document.createElement('div');el.className='you'+(state.figure?' fig':'');el.innerHTML='<div class="pulse"></div><div class="cone"></div>'+(state.figure?figureHtml():face(state.portrait));youMark=new maplibregl.Marker({element:el,rotationAlignment:'viewport',pitchAlignment:'viewport'}).setLngLat(shown()).addTo(map)}
     else if(!strolling)youMark.setLngLat(shown());
@@ -483,7 +507,7 @@ function render(){
       :p.kind==='quest'?'<div class="pin-body"><div class="disc"></div><div class="ring"></div><div class="photo">'+(p.frame?'<div class="win" style="background-image:url('+p.photo+')"></div><img class="fr" alt="" src="'+p.frame+'">':'<div class="drop"><div class="ph" style="background-image:url('+p.photo+')"></div></div>')+(p.done?'<div class="badge">'+glyphBadge('done')+'</div>':'')+'</div>'+(p.tag?'<div class="tag">'+p.tag+'</div>':'')+'</div>'
       :p.kind==='spot'?'<div class="pin-body"><div class="dot"></div>'+(p.tag?'<div class="tag">'+p.tag+'</div>':'')+'</div>'
       :p.kind==='waypost'?'<div class="pin-body"><div class="disc"></div>'+'<div class="post" style="background-image:url('+p.vessel+')"></div>'+(p.tag?'<div class="tag">'+p.tag+'</div>':'')+'</div>':'<div class="pin-body"><div class="disc"></div><img class="v" src="'+p.vessel+'">'+(p.kind==='corrupted'&&p.cracks?'<img class="v cracks" src="'+p.cracks+'">':'')+(p.portrait!==undefined&&(p.portrait||p.private)?'<div class="who">'+face(p.portrait)+(p.private?'<div class="lock">'+PADLOCK+'</div>':'')+'</div>':'')+(p.timer?'<div class="tag timer">'+HOURGLASS+p.timer+'</div>':p.tag?'<div class="tag">'+p.tag+'</div>':'')+'</div>';
-    const cls='pin '+(p.kind||'')+(p.near?' near':'')+(p.far?' far':'')+(p.selected?' sel':'')+(p.sealed?' sealed':'')+(p.rarity?' '+p.rarity:'')+(p.elite?' elite'+p.elite:'')+(p.done?' done':'')+(p.hunt?' hunt':'')+(p.lift?' top':'')+(p.private?' private':'')+(p.opened?' opened':'')+(p.locked?' locked':'')+(p.blue?' blue':'')+(p.draft?' draft':'')+(p.ghost?' ghost':'')+(p.edit?' edit':'');
+    const cls='pin '+(p.kind||'')+(p.near?' near':'')+(p.far?' far':'')+(p.selected?' sel':'')+(p.sealed?' sealed':'')+(p.elite?' elite'+p.elite:'')+(p.done?' done':'')+(p.hunt?' hunt':'')+(p.lift?' top':'')+(p.private?' private':'')+(p.opened?' opened':'')+(p.locked?' locked':'')+(p.blue?' blue':'')+(p.draft?' draft':'')+(p.ghost?' ghost':'')+(p.edit?' edit':'');
     let m=marks.get(p.id);
     if(!m){const el=document.createElement('div');el.addEventListener('click',ev=>{ev.stopPropagation();
         // Just dropped after a drag: not a tap. Placing a new place (admin map builder): a tap on a pin places it there.
@@ -515,13 +539,23 @@ function render(){
     if(m.lift!==(p.lift||0)){m.lift=p.lift||0;setLift(m)}
   }
 }
+// Anything that arrives before the map has loaded waits: half a map can't take new layers.
+let loaded=false;const inbox=[];
 function recv(m){
+  if(!loaded){inbox.push(m);return}
   ${builder ? "builderRecv(m);" : ""}
-  if(m.type==='state'){if(!window.__tcDragging)dropGhost();if(fan&&!fan.ids.every(id=>m.pins.some(p=>p.id===id)))fold();const moved=!you||!m.you||Math.abs(you.lat-m.you.lat)+Math.abs(you.lng-m.you.lng)>1e-6;if(walkFrom&&m.you&&metres(walkFrom,m.you)>10){you=m.you;walkHome()}you=m.you;state=m;heading=m.heading||heading;if(m.monuments)paintMonuments(m.monuments);render();rescale();if(follow&&you&&moved)map.easeTo({center:[you.lng,you.lat],duration:you?900:0,padding:cameraPadding})}
+  if(m.type==='state'){if(!window.__tcDragging)dropGhost();if(fan&&!fan.ids.every(id=>m.pins.some(p=>p.id===id)))fold();const moved=!you||!m.you||Math.abs(you.lat-m.you.lat)+Math.abs(you.lng-m.you.lng)>1e-6;if(walkFrom&&m.you&&metres(walkFrom,m.you)>10){you=m.you;walkHome()}you=m.you;state=m;heading=m.heading||heading;if(m.monuments)paintMonuments(m.monuments);render();rescale();if(follow&&you&&moved&&!RP.on())map.easeTo({center:[you.lng,you.lat],duration:you?900:0,padding:cameraPadding});RP.afterState(m)}
+  // While a replay plays, no other part of the screen moves the map (a late location, the city cards).
+  if(RP.on()&&['recenter','walk','hop','fit','city','cityView','cityReveal','focus'].includes(m.type))return;
   if(m.type==='recenter'&&you){follow=true;map.easeTo({center:[you.lng,you.lat],zoom:pickupZoom(you.lat,state.reach||100),pitch:40,bearing:0,duration:900,padding:cameraPadding})}
   if(m.type==='walk'&&you)walkTo({lat:m.lat,lng:m.lng});
   if(m.type==='hop')hop({lat:m.lat,lng:m.lng},m.ms);
   if(m.type==='ping')ping(m.id,m.kind);
+  if(m.type==='runs')RP.start(m);
+  if(m.type==='runsFit')RP.fit(m);
+  if(m.type==='runsWho')RP.follow(m.id);
+  if(m.type==='runsAt')RP.at(m);
+  if(m.type==='sport')RP.sport(m.stops,m.start,m.ordered,false);
   if(m.type==='speed'){speed=m.k||1;mapEl.style.setProperty('--k',String(speed))}
   if(m.type==='hopReset'){strollId++;strolling=false;hopAt=null;trail=[];setTrail([]);if(youMark)youMark.getElement().classList.remove('hopping');render()}
   if(m.type==='fit'&&m.points.length){follow=false;send({type:'follow',follow:false});
@@ -529,6 +563,8 @@ function recv(m){
     else{const b=new maplibregl.LngLatBounds();for(const p of m.points)b.extend([p.lng,p.lat]);if(m.padding)map.setPadding(m.padding);map.fitBounds(b,{padding:m.padding?0:{top:70,bottom:70,left:50,right:50},maxZoom:pickupZoom(m.points[0].lat,100)-1,pitch:m.pitch==null?map.getPitch():m.pitch,bearing:m.bearing==null?map.getBearing():m.bearing,duration:still?0:(m.ms||700)/speed})}}
   // The City Explorer: fly to a city and sit above its Landmark, clear of the city cards at the bottom.
   if(m.type==='city'){follow=false;send({type:'follow',follow:false});map.flyTo({center:[m.lng,m.lat],zoom:m.zoom??15.2,pitch:55,bearing:-14,padding:{top:80,bottom:300,left:0,right:0},duration:still?0:2600,essential:true})}
+  if(CITY&&m.type==='cityView'){follow=false;send({type:'follow',follow:false});CITY.view(900)}
+  if(CITY&&m.type==='cityReveal')CITY.reveal(m.level);
   if(m.type==='focus'){follow=false;send({type:'follow',follow:false});map.easeTo({center:[m.lng,m.lat],zoom:pickupZoom(m.lat,state.reach||100),duration:700})}
 }
 ${reportBounds ? "const report = () => {const b=map.getBounds();send({type:'viewport',south:b.getSouth(),north:b.getNorth(),west:b.getWest(),east:b.getEast()})};map.on('moveend',report);map.on('load',report);report();" : ""}

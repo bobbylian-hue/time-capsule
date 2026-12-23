@@ -25,7 +25,7 @@ export type PinDungeon = {
   finish: (attemptId: string, won: boolean) => Promise<QuestResult>;
 };
 
-export function QuestPlay({ quest, zh, meters, reach = GAME_ACTION_RADIUS_M, onAttempt, onStarted, onClose, dungeon }: {
+export function QuestPlay({ quest, zh, meters, reach = GAME_ACTION_RADIUS_M, onAttempt, onStarted, onClose, dungeon, punch }: {
   quest: Quest; zh: boolean;
   /** How far the player is from the pin; Infinity without a location. */
   meters: number;
@@ -38,6 +38,8 @@ export function QuestPlay({ quest, zh, meters, reach = GAME_ACTION_RADIUS_M, onA
   onClose: () => void;
   /** Given for a catch quest when the dungeon is on; otherwise the catch starts Corrupted Capsules at the pin. */
   dungeon?: PinDungeon;
+  /** Orienteering: the button's word, and the punch card under a reached flag. */
+  punch?: { label: string; card: React.ReactNode };
 }) {
   const q = useQuestText();
   const x = useExplorerText();
@@ -141,11 +143,12 @@ export function QuestPlay({ quest, zh, meters, reach = GAME_ACTION_RADIUS_M, onA
           <View style={[questCardStyle, { maxHeight: room }]}>
             <QuestScroll answered={!!result}><QuestCard quest={shown} zh={zh} result={result} picked={picked} wrong={wrong} marks={marks} text={text} busy={busy}
               catchCount={quest.catch_count ?? 3} caught={0} onText={setText} onChoose={(i) => void choose(i)} onGuess={() => void guess()} onCatch={() => void start()}
-              pin={{ away: quest.done ? null : away, onArrive: () => void arrive(), onStart: () => void start(), started }} /></QuestScroll>
+              pin={{ away: quest.done ? null : away, onArrive: () => void arrive(), arriveLabel: punch?.label, onStart: () => void start(), started }} /></QuestScroll>
             {result && <View style={{ gap: 6 }}>
               <Text style={{ fontFamily: serif, fontSize: 17, color: result.ok ? C.plum : C.ink }}>{result.ok ? (quest.type === "question" ? q.right : q.done) : q.done}{result.points ? ` · +${result.points}` : ""}</Text>
               {!result.ok && !!answerText(result) && <Text style={{ fontFamily: sans, fontSize: 14, color: C.ink }}>{q.answerWas(answerText(result))}</Text>}
             </View>}
+            {!!result && punch?.card}
             {!!note && <Text accessibilityRole="alert" style={{ fontFamily: sans, fontSize: 13, color: C.wax }}>{note}</Text>}
             <Btn quiet={!result && !started} title={q.done} onPress={onClose} />
           </View>

@@ -58,7 +58,6 @@ export const STICKER_ART: Record<string, ImageSourcePropType> = {
 export const stickerSource = (artKey: string): ImageSourcePropType | null =>
   STICKER_ART[artKey] ?? (vesselParts as Record<string, { assembled?: ImageSourcePropType } | undefined>)[artKey]?.assembled ?? null;
 
-export const COIN = require("../../../../public/art/coins/coin-gold.webp");
 export const BURST = require("../../../../public/art/fx/fx-light-burst.webp");
 export const PAPER = require("../../../../public/art/textures/paper-letter.webp");
 export const GEM = require("../../../../public/art/game/waypost-gem-blue.webp");

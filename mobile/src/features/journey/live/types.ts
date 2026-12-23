@@ -7,7 +7,7 @@ export type LivePin = { id: string; lat: number; lng: number; vessel: string; la
   /** Which map filter shows this pin, when not its kind's (a private hunt's guide is drawn as a Keeper but belongs to private hunts). */
   filterAs?: PinKind;
   /** Private-hunt quests (kind "quest"): which glyph the brass pin carries, and whether the route still locks it. */
-  quest?: PrivateHuntQuestType | QuestKind; locked?: boolean; /** The faceted pin frame (blue, brass or plum); without it the older code-drawn teardrop shows. */ frame?: string | null; /** A quest's picture: shown as a big round photo pin instead of the brass pin. */ photo?: string | null; mark?: string | null; figure?: string | null; lift?: number; rarity?: "common" | "uncommon" | "rare"; /** F5: a blue (1) or yellow (2) elite Corrupted Capsule glows. */ elite?: 1 | 2; done?: boolean;
+  quest?: PrivateHuntQuestType | QuestKind; locked?: boolean; /** The faceted pin frame (blue, brass or plum); without it the older code-drawn teardrop shows. */ frame?: string | null; /** A quest's picture: shown as a big round photo pin instead of the brass pin. */ photo?: string | null; mark?: string | null; figure?: string | null; lift?: number; /** F5: a blue (1) or yellow (2) elite Corrupted Capsule glows. */ elite?: 1 | 2; done?: boolean;
   /** A quest made by us (Today's Hunt, City Hunt): the blue quest pin instead of brass. */ blue?: boolean;
   /** Drops from the sky this many ms after it first appears (Today's Hunt). */ drop?: number; near?: boolean; far?: boolean; selected?: boolean; sealed?: boolean; private?: boolean; opened?: boolean; timer?: string;
   /** Admin map builder: not saved yet (see-through, dashed), and the faint old spot of a place being moved. */ draft?: boolean; ghost?: boolean;
@@ -22,7 +22,9 @@ export type LiveState = { you: { lat: number; lng: number } | null; heading?: nu
   /** Admin map search: where the found place is (a small wax-red dot). */
   mark?: { lat: number; lng: number } | null;
   /** Map builder R2: the Landmarks' monuments to draw (monuments.ts paintMonuments); without it the built-in three show. */
-  monuments?: import("./monuments").MonumentPaint };
+  monuments?: import("./monuments").MonumentPaint;
+  /** A player's city drawn over this map; without it the map keeps its usual colours. */
+  city?: import("../../city/cityLayers").CityPaint | null };
 /** walk: the player's figure strolls to a spot inside the pickup circle (a picture only; the real position and the server's checks never change). */
 export type LiveMapHandle = { recenter: () => void; focus: (lat: number, lng: number) => void; walk: (lat: number, lng: number) => void;
   /** Fly to another city and look around it from above its buildings (the City Explorer). */
@@ -56,7 +58,19 @@ export type MapMotion =
   | { type: "hop"; lat: number; lng: number; ms: number }
   | { type: "ping"; id: string; kind: "arrive" | "burst" | "shake" }
   | { type: "speed"; k: number }
-  | { type: "hopReset" };
+  /** Replays (replayScript.ts): the map beside the street as `who` sees it. No runs ends the replay. Points are [seconds, lat, lng]; hits are [index in stops, seconds]. */
+  | { type: "runs"; runs: { id: string; name: string; /** "Mei's view" */ view: string; color: string; figure: string | null; walk: string | null; /** Their portrait, which moves on the orienteering map. */ face: string | null; points: [number, number, number][]; hits: [number, number][] }[];
+      stops?: { n: number; lat: number; lng: number; /** Its quest pin in the street; without one, an orienteering flag. */ photo?: string | null; frame?: string | null }[]; who?: string; /** Drawn on an orienteering map. */ sport?: boolean; /** The controls are joined up in order. */ ordered?: boolean }
+  /** Frames the whole course, `bottom` px clear for the panel over the map. The page keeps it framed; moved away, it shows a button back. */
+  | { type: "runsFit"; points: { lat: number; lng: number }[]; top: number; bottom: number; label: string }
+  | { type: "runsWho"; id: string }
+  /** The moment to show, and how many seconds of the run pass per second while it plays. */
+  | { type: "runsAt"; t: number; play: boolean; rate?: number }
+  /** The orienteering map under a hunt you are playing. No stops brings the normal map back. */
+  | { type: "sport"; stops: { n: number; lat: number; lng: number; done?: boolean }[]; start?: { lat: number; lng: number } | null; ordered?: boolean }
+  | { type: "hopReset" }
+  /** Your city (cityLayers.ts): stand over it, shake a capsule about to rise, or let the whole city take its new level's look. */
+  | { type: "cityView" } | { type: "cityReveal"; level: number };
 export type LiveMapProps = {
   html: string;
   state: LiveState;

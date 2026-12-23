@@ -4,6 +4,7 @@
 import { ADMIN_SAMPLE, rpc } from "./admin";
 import { onSampleUndo, sampleLog } from "./adminSample";
 import { distanceMeters } from "./data";
+import { ON_FOOT_HUNT_BACKEND } from "./onFootFlag";
 
 /** Turn on once Codex's R3 functions are live. */
 export const MAP_BUILDER_R3_BACKEND = true;
@@ -32,6 +33,8 @@ export type CityHunt = {
   landmark_id: string; area: { lat: number; lng: number; radius_m: number };
   keeper: { lat: number; lng: number; spot_zh: string; spot_en: string };
   quests: AdminHuntQuest[]; funnel: HuntFunnel | null;
+  /** Release 3; older servers send none (a challenge, in any order, 100 m). */
+  style?: "challenge" | "orienteering"; route_mode?: "any" | "ordered"; pickup_radius_m?: number;
 };
 /** What Save sends: everything but the server's own fields. */
 export type CityHuntDraft = Omit<CityHunt, "id" | "region" | "status" | "was_live" | "funnel"> & { id: string | null };
@@ -43,7 +46,7 @@ export const OPEN_DAILY = "infinity";
 export const isOpenDaily = (endsAt: string) => endsAt === OPEN_DAILY || !Number.isFinite(Date.parse(endsAt)) || Date.parse(endsAt) > Date.parse("9000-01-01");
 
 /** The things Save can be refused for, checked here first so the form says why before asking the server. */
-export type HuntProblem = "no_landmark" | "outside_area" | "no_quests" | "too_many_quests" | "landmark_quest" | "names" | "pool";
+export type HuntProblem = "no_landmark" | "outside_area" | "no_quests" | "too_many_quests" | "landmark_quest" | "names" | "pool" | "flags_only";
 export function huntProblems(h: CityHuntDraft): HuntProblem[] {
   const out: HuntProblem[] = [];
   if (!h.landmark_id) out.push("no_landmark");
@@ -52,7 +55,9 @@ export function huntProblems(h: CityHuntDraft): HuntProblem[] {
   if (!inside(h.keeper) || h.quests.some((q) => !inside(q))) out.push("outside_area");
   if (!h.quests.length) out.push("no_quests");
   if (h.quests.length > MAX_QUESTS) out.push("too_many_quests");
-  if (h.quests.filter((q) => q.type === "landmark").length !== 1) out.push("landmark_quest");
+  // Orienteering is flags only, with no fight at the end; a challenge finishes on its one Landmark quest.
+  if (h.style === "orienteering") { if (h.quests.some((q) => q.type !== "arrive")) out.push("flags_only"); }
+  else if (h.quests.filter((q) => q.type === "landmark").length !== 1) out.push("landmark_quest");
   if (h.quests.some((q) => (q.type === "question" || q.type === "price") && !q.pool_id)) out.push("pool");
   return out;
 }
@@ -65,6 +70,15 @@ export function newHunt(landmark: { id: string; lat: number; lng: number; name_z
     keeper: { lat: landmark.lat - 0.0018, lng: landmark.lng, spot_zh: "", spot_en: "" },
     quests: [{ ordinal: 1, type: "landmark", lat: landmark.lat, lng: landmark.lng, name_zh: landmark.name_zh, name_en: landmark.name_en, pool_id: null, catch_count: null }],
   };
+}
+/** The hunt in the other style. Its Landmark quest becomes a flag at the same place, and comes back with the challenge. */
+export function withStyle(h: CityHuntDraft, style: "challenge" | "orienteering", landmark?: { id: string; lat: number; lng: number; name_zh: string; name_en: string }): CityHuntDraft {
+  if (style === "orienteering") return { ...h, style, quests: h.quests.map((q) => q.type === "landmark" ? { ...q, type: "arrive" } : q) };
+  if (!landmark || h.quests.some((q) => q.type === "landmark")) return { ...h, style };
+  const there = h.quests.findIndex((q) => q.type === "arrive" && q.lat === landmark.lat && q.lng === landmark.lng);
+  const quests = there >= 0 ? h.quests.map((q, i) => i === there ? { ...q, type: "landmark" as const } : q)
+    : [...h.quests, { ordinal: h.quests.length + 1, type: "landmark" as const, lat: landmark.lat, lng: landmark.lng, name_zh: landmark.name_zh, name_en: landmark.name_en, pool_id: null, catch_count: null }];
+  return { ...h, style, quests };
 }
 export const draftOf = (h: CityHunt): CityHuntDraft => {
   const { region: _r, status: _s, was_live: _w, funnel: _f, ...rest } = h;
@@ -82,7 +96,10 @@ export const cityHuntAdmin = {
   list: (region: string): Promise<CityHuntRow[]> => ADMIN_SAMPLE ? sample.list(region) : rpc("admin_city_hunts", { p_region: region }),
   get: (id: string): Promise<CityHunt> => ADMIN_SAMPLE ? sample.get(id) : rpc("admin_city_hunt", { p_id: id }),
   save: (region: string, h: CityHuntDraft, status: HuntStatus | null): Promise<CityHunt> => {
-    const { id, quests, ...hunt } = h;
+    const { id, quests, ...rest } = h;
+    const { style: _s, route_mode: _r, pickup_radius_m: _p, ...older } = rest;
+    // The server only learns the Release 3 choices once its functions take them.
+    const hunt = ON_FOOT_HUNT_BACKEND ? rest : older;
     return ADMIN_SAMPLE ? sample.save(region, h, status)
       : rpc("admin_city_hunt_save", { p_id: id, p_region: region, p_hunt: hunt, p_quests: quests.map((q, i) => ({ ...q, ordinal: i + 1, points: 0 })), p_status: status, p_note: null });
   },

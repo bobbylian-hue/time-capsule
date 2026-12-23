@@ -1,6 +1,7 @@
 // The shared quest object (docs/design/hunt-loop.md, "Contracts"): the same shape for City Hunt quests,
 // private hunt quests, route stops and Today's Hunt. Codex's HL-C3 backend returns it; HL-C4 and HL-C5 reuse it.
 
+import type { Lesson } from "./mandarin";
 import type { Colour } from "./stickers";
 
 export const QUEST_KINDS = ["arrive", "question", "price", "catch", "landmark"] as const;
@@ -17,6 +18,8 @@ export type Quest = {
   question?: QuestQuestion; price?: QuestPrice; catch_count?: number; landmark_id?: string;
   /** The sticker a question is about and its rarity; only sent while the sticker switch is on. */
   sticker?: string; sticker_colour?: Colour;
+  /** Today's Hunt in Taipei: a quick Mandarin question to answer before this quest's own. */
+  lesson?: Lesson;
 };
 
 /** Choice indexes start at 0. Today's Hunt sends caught for a catch from home. */
@@ -27,6 +30,8 @@ export type QuestResult = { ok: boolean; done: boolean; points: number; hint?: "
 
 /** What a quest attempt at a pin sends (City Hunt, private hunt, route): the quest, where you are, and the answer if it asks for one. */
 export type QuestAttempt = { quest_id: string; lat: number; lng: number; accuracy: number | null; answer?: QuestAnswer };
+/** The same from a private hunt played From home, which sends no position at all. */
+export type HomeAttempt = Omit<QuestAttempt, "lat" | "lng" | "accuracy"> & { lat: null; lng: null; accuracy: null };
 /** Errors every attempt RPC shares. A wrong answer is not one of them. */
 export const QUEST_ERRORS = ["too_far", "locked", "already_done", "time_up", "not_started", "closed", "not_joined", "bad_answer", "no_tries", "bad_rule"] as const;
 export type QuestErrorCode = (typeof QUEST_ERRORS)[number] | "unknown";

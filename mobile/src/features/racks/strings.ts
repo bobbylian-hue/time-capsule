@@ -34,14 +34,14 @@ const strings = {
     howGrow: "大家怎麼讓它長大",
     growNote: "每個人每轉一次，驛站就多 1 經驗。轉的人越多，升得越快。",
     youSpun: (s: number) => `你在這裡轉了 ${s} 次。等級不會下降。`,
-    eachSpin: "每次轉",
+    eachSpin: "每次轉", coins: (n: number) => `${n} 金幣`,
     nowTag: "現在",
     levelUp: (n: number) => `升到 Lv ${n}！`,
     levelUpLine: (name: string) => `${name}因為大家的轉盤和膠囊長大了。`,
     nowDrops: "現在每次轉",
     nice: "太好了",
     item: (i: LevelItem) => {
-      const what = i.kind === "wax" ? `${count(i)} 顆蠟球` : i.kind === "gold" ? `${count(i)} 顆金蠟球` : `${i.vessel ? vesselName(i.vessel, "zh") : "這座城市的稀有容器"} ${count(i)} 份`;
+      const what = i.kind === "wax" ? `${count(i)} 顆蠟球` : i.kind === "gold" ? `${count(i)} 顆金蠟球` : `${i.vessel ? vesselName(i.vessel, "zh") : "這座城市的容器"} ${count(i)} 份`;
       return pct(i) ? `${pct(i)}% 機會：${what}` : what;
     },
     spin: "轉一下",
@@ -101,13 +101,13 @@ const strings = {
     growNote: "Every spin by anyone adds 1 XP. The more people spin here, the faster it grows.",
     youSpun: (s: number) => `You've spun here ${s} time${s === 1 ? "" : "s"}. Levels never go down.`,
     eachSpin: "Each spin",
-    nowTag: "Now",
+    nowTag: "Now", coins: (n: number) => `${n} coins`,
     levelUp: (n: number) => `Level ${n}!`,
     levelUpLine: (name: string) => `${name} grew from everyone's spins and capsules.`,
     nowDrops: "Each spin now",
     nice: "Nice",
     item: (i: LevelItem) => {
-      const what = i.kind === "wax" ? `${count(i)} wax ball${i.max === 1 ? "" : "s"}` : i.kind === "gold" ? `${count(i)} gold ball${i.max === 1 ? "" : "s"}` : `${count(i)} cop${i.max === 1 ? "y" : "ies"} of ${i.vessel ? vesselName(i.vessel, "en") : "the city's rare vessel"}`;
+      const what = i.kind === "wax" ? `${count(i)} wax ball${i.max === 1 ? "" : "s"}` : i.kind === "gold" ? `${count(i)} gold ball${i.max === 1 ? "" : "s"}` : `${count(i)} cop${i.max === 1 ? "y" : "ies"} of ${i.vessel ? vesselName(i.vessel, "en") : "one of the city's vessels"}`;
       return pct(i) ? `${pct(i)}% chance: ${what}` : what;
     },
     spin: "Spin",

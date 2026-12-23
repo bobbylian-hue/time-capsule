@@ -15,7 +15,7 @@ export function useGamePins(nearby: Nearby, throwing: CorruptedCapsule | null, y
   const gamePins = useMemo<LivePin[]>(() => [
     // Only what's inside the pickup circle shows, so capsules never crowd the map.
     ...nearby.corrupted.filter((c) => c.id !== throwing?.id && metersTo(c.lat, c.lng) <= GAME_ACTION_RADIUS_M).map<LivePin>((c) => (
-      { id: `corrupted-${c.id}`, lat: c.lat, lng: c.lng, kind: "corrupted", vessel: vesselUri(c.vessel), cracks: assetUri(crackOverlays[c.vessel]) ?? undefined, rarity: c.rarity, elite: eliteTier(c) || undefined, near: true }
+      { id: `corrupted-${c.id}`, lat: c.lat, lng: c.lng, kind: "corrupted", vessel: vesselUri(c.vessel), cracks: assetUri(crackOverlays[c.vessel]) ?? undefined, elite: eliteTier(c) || undefined, near: true }
     )),
     ...nearby.wayposts.map<LivePin>((w) => {
       // A Landmark with a monument is the building itself: its seal floats on top, at the real spot.
