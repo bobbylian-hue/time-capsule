@@ -649,12 +649,14 @@ export type Database = {
           area_lat: number | null
           area_lng: number | null
           area_radius_m: number | null
+          capsule_open_at: string | null
           city_en: string | null
           city_zh: string | null
           cover: string | null
           description: string
           ends_at: string
           first_joined_at: string | null
+          group_capsule_id: string | null
           guide_lat: number | null
           guide_lng: number | null
           guide_mode: string
@@ -672,6 +674,7 @@ export type Database = {
           name_zh: string
           owner: string | null
           pickup_radius_m: number | null
+          play_mode: string
           repeat_xp: number
           reset_timezone: string | null
           reward_gold: number | null
@@ -686,12 +689,14 @@ export type Database = {
           area_lat?: number | null
           area_lng?: number | null
           area_radius_m?: number | null
+          capsule_open_at?: string | null
           city_en?: string | null
           city_zh?: string | null
           cover?: string | null
           description?: string
           ends_at: string
           first_joined_at?: string | null
+          group_capsule_id?: string | null
           guide_lat?: number | null
           guide_lng?: number | null
           guide_mode?: string
@@ -709,6 +714,7 @@ export type Database = {
           name_zh: string
           owner?: string | null
           pickup_radius_m?: number | null
+          play_mode?: string
           repeat_xp?: number
           reset_timezone?: string | null
           reward_gold?: number | null
@@ -722,12 +728,14 @@ export type Database = {
           area_lat?: number | null
           area_lng?: number | null
           area_radius_m?: number | null
+          capsule_open_at?: string | null
           city_en?: string | null
           city_zh?: string | null
           cover?: string | null
           description?: string
           ends_at?: string
           first_joined_at?: string | null
+          group_capsule_id?: string | null
           guide_lat?: number | null
           guide_lng?: number | null
           guide_mode?: string
@@ -745,6 +753,7 @@ export type Database = {
           name_zh?: string
           owner?: string | null
           pickup_radius_m?: number | null
+          play_mode?: string
           repeat_xp?: number
           reset_timezone?: string | null
           reward_gold?: number | null
@@ -2231,6 +2240,8 @@ export type Database = {
       private_hunt_join_code: { Args: { p_code: string }; Returns: Json }
       private_hunt_joined: { Args: Record<PropertyKey, never>; Returns: Json }
       private_hunt_leaderboard: { Args: { p_hunt: string }; Returns: Json }
+      private_hunt_lobby: { Args: { p_hunt: string }; Returns: Json }
+      private_hunt_memory: { Args: { p_hunt: string }; Returns: Json }
       private_hunt_organized: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -2269,10 +2280,10 @@ export type Database = {
       private_hunt_review: { Args: { p_hunt: string }; Returns: Json }
       private_hunt_start: {
         Args: {
-          p_accuracy: number
+          p_accuracy?: number
           p_hunt: string
-          p_lat: number
-          p_lng: number
+          p_lat?: number
+          p_lng?: number
         }
         Returns: Json
       }
