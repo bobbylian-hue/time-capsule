@@ -192,7 +192,7 @@ function CityMapView({ map, onChanged }: { map: CityMap; onChanged: () => void }
       draft: !fill.off.has(i), ghost: fill.off.has(i), selected: fill.focus === i, edit: true })) : []),
     ...(layers.wave ? map.wave.map<LivePin>((c) => ({
       id: `c:${c.spot}`, lat: c.lat, lng: c.lng, kind: "corrupted", vessel: vesselUri(c.vessel),
-      cracks: assetUri(crackOverlays[c.vessel]) ?? undefined, rarity: c.rarity, done: c.caught, selected: selected === `c:${c.spot}`,
+      cracks: assetUri(crackOverlays[c.vessel]) ?? undefined, done: c.caught, selected: selected === `c:${c.spot}`,
     })) : []),
     ...(layers.hunts ? [
       ...map.keepers.map<LivePin>((k) => ({ id: `k:${k.hunt}`, lat: k.lat, lng: k.lng, kind: "keeper", vessel: "", portrait: assetUri(keeperPortrait), figure: assetUri(characters.keeper) })),

@@ -410,17 +410,16 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
       </SafeAreaView>
     </KeyboardAvoidingView>
     {phase === "card" && quest?.type === "catch" && result?.ok && restored && <ChestReward still={reduced} small={t.dunSmall} title={t.dunTitle}
-      items={[...restored.map((v, i) => ({ key: `restored-${i}`, rarity: (["grey", "blue", "yellow"] as const)[Math.min(i, 2)],
-        image: (vesselParts as Record<string, { assembled?: ImageSourcePropType }>)[v]?.assembled ?? gameArt.ball.wax, name: t.rewardRestored, sub: t.stage(i + 1) })),
-        { key: "points", rarity: "orange" as const, icon: <Text style={{ fontFamily: serif, fontSize: 26, color: C.plum }}>+{result.points}</Text>, name: t.rewardPoints, sub: t.points(result.points) }]}
+      items={[...restored.map((v, i) => ({ key: `restored-${i}`, image: (vesselParts as Record<string, { assembled?: ImageSourcePropType }>)[v]?.assembled ?? gameArt.ball.wax, name: t.rewardRestored, sub: t.stage(i + 1) })),
+        { key: "points", icon: <Text style={{ fontFamily: serif, fontSize: 26, color: C.plum }}>+{result.points}</Text>, name: t.rewardPoints, sub: t.points(result.points) }]}
       actions={[{ label: last ? t.result : t.next, onPress: () => { setRestored(null); if (day) void next(day); } }]} />}
     {phase === "finale" && day && chest && <ChestReward chest still={reduced} small={t.chestSmall} title={t.chestTitle} tapLabel={t.tapChest}
       items={[
-        UNLIMITED_BALLS ? { key: "coins", rarity: "grey", icon: <CoinIcon size={46} />, name: t.rewardCoins, sub: `×${COINS.todaysHunt}` }
-          : { key: "wax", rarity: "grey", image: gameArt.ball.wax, name: t.rewardWax, sub: `×${TODAYS_HUNT_REWARD}` },
-        ...(cityGame ? huntCopies(cityGame.city).map((v) => ({ key: v, rarity: "yellow" as const, image: (vesselParts as Record<string, { assembled?: ImageSourcePropType }>)[v]?.assembled ?? gameArt.ball.wax, name: nameOf(v), sub: `×${HUNT_COPIES}` })) : []),
-        { key: "score", rarity: "blue", icon: <Text style={{ fontFamily: serif, fontSize: 26, color: C.blue }}>{score}</Text>, name: t.rewardScore, sub: t.score(score) },
-        ...(day.streak > 0 ? [{ key: "streak", rarity: "yellow" as const, icon: <Text style={{ fontSize: 34 }}>🔥</Text>, name: t.rewardStreak, sub: t.days(day.streak) }] : []),
+        UNLIMITED_BALLS ? { key: "coins", icon: <CoinIcon size={46} />, name: t.rewardCoins, sub: `×${COINS.todaysHunt}` }
+          : { key: "wax", image: gameArt.ball.wax, name: t.rewardWax, sub: `×${TODAYS_HUNT_REWARD}` },
+        ...(cityGame ? huntCopies(cityGame.city).map((v) => ({ key: v, image: (vesselParts as Record<string, { assembled?: ImageSourcePropType }>)[v]?.assembled ?? gameArt.ball.wax, name: nameOf(v), sub: `×${HUNT_COPIES}` })) : []),
+        { key: "score", icon: <Text style={{ fontFamily: serif, fontSize: 26, color: C.blue }}>{score}</Text>, name: t.rewardScore, sub: t.score(score) },
+        ...(day.streak > 0 ? [{ key: "streak", icon: <Text style={{ fontSize: 34 }}>🔥</Text>, name: t.rewardStreak, sub: t.days(day.streak) }] : []),
       ]} actions={[{ label: t.collect, onPress: collect }]} />}
     {arriving != null && <ArrivalStamp title={t.arrived} place={arriving} onDone={() => arrived.current()} still={reduced} />}
     <Confetti shot={shot} width={width} still={reduced} />
