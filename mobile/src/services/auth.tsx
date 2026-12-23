@@ -14,6 +14,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { isAuthSessionMissingError, type Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { invites, profiles, Profile } from "./data";
+import { rememberHunt } from "./huntLink";
 import { setTestLocationForUser, setTestWalk } from "../features/journey/location";
 WebBrowser.maybeCompleteAuthSession();
 export const redirectUri = () =>
@@ -51,6 +52,8 @@ async function processAuthUrl(url: string) {
   const parsed = new URL(url);
   const invite = parsed.searchParams.get("invite");
   if (invite) await AsyncStorage.setItem("tc-invite", invite);
+  const hunt = parsed.searchParams.get("hunt");
+  if (hunt && parsed.pathname.length <= 1) await rememberHunt(hunt);
   const fragment = new URLSearchParams(parsed.hash.replace(/^#/, ""));
   const code = parsed.searchParams.get("code");
   const access = fragment.get("access_token");

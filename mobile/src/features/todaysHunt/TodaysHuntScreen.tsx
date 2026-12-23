@@ -1,32 +1,43 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, type ImageSourcePropType, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Image, type ImageSourcePropType, KeyboardAvoidingView, Platform, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { gameArt, vesselParts } from "../../art/manifest";
 import { ArtIcon } from "../../components/ArtIcon";
 import { Avatar } from "../../components/Avatar";
 import { haptics } from "../../components/haptics";
 import { useAuth } from "../../services/auth";
+import { huntLink, inviteCode } from "../../services/huntLink";
+import { lessonDue, mandarin } from "../../services/mandarin";
 import { localPriceText, localText, parseGuess, usdText, type ExplorerCity, type GuessMark } from "../../services/cityPuzzle";
 import { type CorruptedCapsule, type GameState } from "../../services/game";
 import { guessHint, type Quest, type QuestResult } from "../../services/quests";
-import { HOME_CATCH_VESSELS, todaysHunt, TODAYS_HUNT_REWARD, TODAYS_HUNT_SAMPLE, TodaysHuntError, type HuntFriend, type TodaysHunt } from "../../services/todaysHunt";
+import { clockText } from "../../services/huntClock";
+import { HOME_CATCH_VESSELS, ranked, todaysHunt, TODAYS_HUNT_REWARD, TodaysHuntError, type BoardRow, type TodaysHunt } from "../../services/todaysHunt";
 import { C, radii, sans, serif, shadows, spacing } from "../../theme";
 import { useReducedMotion } from "../../useReducedMotion";
 import { useExplorerText } from "../explorer/strings";
 import { DodgeFightScreen } from "../game/DodgeFightScreen";
 import { DUNGEON_LIVES, DUNGEON_STAGES, dungeonStage, FIGHT_DUNGEON, livesIntoStage, pickAfter, stageHasGates } from "../game/dungeon";
 import { cardLevel, type Cards, type Enemy } from "../game/dodgeFightRules";
-import { questImageSource, questImageUri } from "../hunt/questImage";
+import { questImageUri } from "../hunt/questImage";
 import { Btn, Chip } from "../journey/JourneyControls";
 import type { LiveMapHandle, LivePin } from "../journey/live/types";
 import { useTodaysHuntText } from "./strings";
+import { useNameOf } from "../city/Capsules";
+import { HUNT_COPIES, huntCopies } from "../../services/cityLevels";
+import { CoinChip, type CityGame } from "../city/useCityGame";
+import { CoinIcon } from "../../components/CoinIcon";
+import { COINS, UNLIMITED_BALLS } from "../../services/waxBalls";
+import { shareText } from "../../components/shareText";
+import { hopMs } from "../journey/live/hop";
+import { LessonCard } from "../quests/LessonCard";
 import { questPinFace } from "../quests/questArt";
 import { QuestCard, QuestScroll, questCardStyle as card, useQuestCardRoom } from "../quests/QuestCard";
 import { ArrivalStamp, ChestReward, Combo, Confetti, ResultBar, type Mood } from "../quests/LessonFx";
 
 type Spot = { lat: number; lng: number };
 /** What Today's Hunt puts on the Journey map: its three blue quest pins and where the figure stands. */
-export type HuntMap = { pins: LivePin[]; you: Spot };
+export type HuntMap = { pins: LivePin[]; you: Spot; /** The hunt is over and your city stands where it was played. */ city?: boolean };
 type Phase = "loading" | "moving" | "card" | "catch" | "finale" | "empty";
 
 const spot = (q: Quest): Spot => ({ lat: q.location_lat, lng: q.location_lng });
@@ -38,18 +49,19 @@ const FALLBACK_STATE: GameState = { xp: 0, level: 1, xp_to_next: 0, wax_balls: 0
  * along a trail to each one, its quest card flips up, the pin turns purple, and a treasure chest opens at the end.
  * Played from anywhere; nothing here checks location.
  */
-export function TodaysHuntScreen({ city, language, map, gameState, onState, onMap, onFinish, onClose }: {
+export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onState, onMap, onFinish, onClose }: {
   city: ExplorerCity; language: "zh" | "en"; map: React.RefObject<LiveMapHandle | null>; gameState: GameState | null;
+  /** The city these coins rebuild; without it the hunt pays no copies. */ cityGame?: CityGame | null;
   onState: (s: GameState) => void; onMap: (m: HuntMap | null) => void;
   /** The day just finished: the server paid its wax balls, so the game state needs a refresh. */
   onFinish: () => void; onClose: () => void;
 }) {
   const t = useTodaysHuntText();
+  const nameOf = useNameOf();
   const x = useExplorerText();
   const zh = language === "zh";
   const reduced = useReducedMotion();
   const { profile, session } = useAuth();
-  const isMe = (f: HuntFriend) => f.user.id === session?.user.id || (TODAYS_HUNT_SAMPLE && f.user.id === "me");
   const { height, width } = useWindowDimensions();
   const room = useQuestCardRoom();
   const [day, setDay] = useState<TodaysHunt | null>(null);
@@ -66,7 +78,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [fast, setFast] = useState(false);
-  const [friends, setFriends] = useState<HuntFriend[] | null>(null);
+  const [rows, setRows] = useState<BoardRow[] | null>(null);
   // F2: with the dungeon on, `run` holds the 3 stages' line-ups and `lives` carries over between them.
   // F3: `cards` are the run's skill cards, picked after stages 1 and 2 and lost when the run ends.
   const [catching, setCatching] = useState<{ n: number; caught: number; results: boolean[]; lives?: number; run?: Enemy[][]; cards?: Cards }>({ n: 0, caught: 0, results: [] });
@@ -86,7 +98,6 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
   const flip = useRef(new Animated.Value(0)).current;
   const shake = useRef(new Animated.Value(0)).current;
   const fly = useRef(new Animated.Value(0)).current;
-  const stamp = useRef(new Animated.Value(0)).current;
 
   useEffect(() => { if (!note) return; const id = setTimeout(() => setNote(""), 2400); return () => clearTimeout(id); }, [note]);
   const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, reduced ? 0 : ms / speed.current));
@@ -114,6 +125,8 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
     setDay(d);
     setScore(d.score);
     if (!d.quests.length) { setPhase("empty"); return; }
+    // The leaderboard's clock. A lost call only means no time today, so it never holds up the hunt.
+    if (!d.finished) void todaysHunt.start(city.id).catch(() => {});
     // A day already under way starts where the last finished quest was.
     const lastDone = [...d.quests].reverse().find((q) => q.done);
     start.current = lastDone ? spot(lastDone) : { lat: city.lat, lng: city.lng };
@@ -132,10 +145,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
     setPhase("moving");
     setActive(null); setResult(null); setRestored(null); setPicked(null); setMarks([]); setText(""); setMood("idle");
     // The figure hops along the trail it draws; the camera turns toward the pin.
-    // Walk time follows the distance, like the demo: short hops are quick, far pins take up to 3 seconds.
-    const from = start.current ?? { lat: city.lat, lng: city.lng };
-    const metres = Math.hypot((q.location_lat - from.lat) * 111_320, (q.location_lng - from.lng) * 111_320 * Math.cos(from.lat * Math.PI / 180));
-    const walk = Math.round(Math.min(3000, Math.max(1100, metres * 2.2)));
+    const walk = hopMs(start.current ?? { lat: city.lat, lng: city.lng }, spot(q));
     map.current?.motion({ type: "hop", lat: q.location_lat, lng: q.location_lng, ms: walk });
     await wait(walk + 100);
     if (!alive.current) return;
@@ -154,21 +164,55 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
     await run(Animated.timing(flip, { toValue: 1, duration: ms(520), easing: Easing.out(Easing.back(1.4)), useNativeDriver: true }));
   };
 
+  // The hunt's pins step aside and the city it was played in stands there, ready for its coins.
+  const showCity = () => {
+    map.current?.motion({ type: "hopReset" });
+    onMap({ pins: [], you: start.current, city: true });
+    map.current?.motion({ type: "cityView" });
+  };
+  const collect = () => { void haptics.tap(); setChest(false); if (cityGame) { cityGame.collected(); showCity(); } };
   const finale = async (d: TodaysHunt, fresh = false) => {
     setPhase("finale");
     setChest(fresh);
     setActive(null);
+    if (cityGame && !fresh) showCity();
     // Pull back to show the whole trail, then the day's result pops up (the chest covers it the first time).
-    map.current?.fit(everything(d), { padding: { top: 120, bottom: Math.round(height * .5), left: 50, right: 50 }, pitch: 30, bearing: 0, ms: 1400 });
-    void todaysHunt.friends(city.id).then((f) => { if (alive.current) setFriends(f); }).catch(() => {});
-    stamp.setValue(0);
-    await wait(700);
+    else map.current?.fit(everything(d), { padding: { top: 120, bottom: Math.round(height * .5), left: 50, right: 50 }, pitch: 30, bearing: 0, ms: 1400 });
+    void todaysHunt.board(city.id, { id: session?.user.id ?? "me", score: Math.max(d.score, score), finished: true }).then((r) => { if (alive.current) setRows(r); }).catch(() => {});
+    await wait(1100);
     if (!alive.current) return;
-    await run(Animated.timing(stamp, { toValue: 1, duration: ms(420), easing: Easing.in(Easing.cubic), useNativeDriver: true }));
     void haptics.success();
   };
 
   const quest = day && active !== null ? day.quests[active] : null;
+  // Everyone in the city today, best first. You are on it even before the others have loaded.
+  const board = rows ?? ranked([{ name: "", avatar: null, score, finished: true, you: true, time_s: null }]);
+  const mine = board.find((r) => r.you);
+  const boardRow = (r: BoardRow, key: string) => <View key={key} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 8, borderRadius: 14, backgroundColor: r.you ? "#E8F0F8" : undefined }}>
+    <Text style={{ minWidth: 24, fontFamily: serif, fontSize: 17, color: r.rank === 1 ? C.brass : C.muted, textAlign: "center" }}>{r.rank}</Text>
+    <Avatar avatar={r.you ? profile?.avatar as Record<string, unknown> | null : r.avatar} size={36} />
+    <Text numberOfLines={1} style={{ flex: 1, fontFamily: sans, fontSize: 16, color: C.ink, fontWeight: r.you ? "600" : "400" }}>{r.you ? t.you : r.name}</Text>
+    {r.time_s !== null && <Text style={{ fontFamily: sans, fontSize: 13, color: C.muted, fontVariant: ["tabular-nums"] }}>{clockText(r.time_s)}</Text>}
+    <Text style={{ minWidth: 58, fontFamily: serif, fontSize: 18, color: r.finished ? C.ink : C.muted, textAlign: "right" }}>{t.score(r.score)}</Text>
+  </View>;
+
+  // Pins 1 and 2 in Taipei ask a quick Mandarin question first; it gives no points and never blocks the day.
+  const lesson = lessonDue(quest);
+  const lessonDone = async () => {
+    if (!quest || !lesson) return;
+    setBusy(true);
+    // If saving fails, play goes on; the word is simply not counted as learned today.
+    await mandarin.done(city.id, quest.ordinal, lesson).catch(() => setNote(x.error));
+    setBusy(false);
+    if (!alive.current) return;
+    setDay((d) => d && { ...d, quests: d.quests.map((q) => q.quest_id === quest.quest_id && q.lesson ? { ...q, lesson: { ...q.lesson, done: true } } : q) });
+    flip.setValue(0);
+    await run(Animated.timing(flip, { toValue: 1, duration: ms(360), easing: Easing.out(Easing.back(1.4)), useNativeDriver: true }));
+  };
+  const share = async () => {
+    const code = session ? await inviteCode(session.user.id).catch(() => null) : null;
+    if (await shareText(t.shareText(cityName, score), huntLink(city.id, code))) setNote(t.copied);
+  };
 
   // A finished quest: the pin bursts into purple (or shakes first on a miss) and the points fly to the score.
   const settle = async (q: Quest, out: QuestResult) => {
@@ -310,9 +354,9 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
         </View>
         <View style={{ flex: 1 }} pointerEvents="none" />
         <Combo n={combo} label={t.combo(combo)} />
-        <View accessibilityRole="text" accessibilityLabel={t.score(score)} style={{ height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: C.blue, justifyContent: "center", ...shadows.card }}>
+        {phase === "finale" && cityGame ? <CoinChip coins={cityGame.city.coins ?? 0} /> : <View accessibilityRole="text" accessibilityLabel={t.score(score)} style={{ height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: C.blue, justifyContent: "center", ...shadows.card }}>
           <Text style={{ fontFamily: serif, fontSize: 16, color: C.white }}>{t.score(score)}</Text>
-        </View>
+        </View>}
       </View>
       {(phase === "loading" || phase === "moving") && !reduced && <View pointerEvents="box-none" style={{ alignItems: "flex-end", paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>
         <Chip onPress={toggleSpeed} label={t.speed} active={fast}>
@@ -330,7 +374,8 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} pointerEvents="box-none">
       <SafeAreaView edges={["bottom"]} pointerEvents="box-none" style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.md }}>
         {phase === "card" && quest && <Animated.View style={[card, cardStyle, { maxHeight: room }]}>
-          <QuestScroll key={`ask-${quest.quest_id}`} answered={!!result}><QuestCard quest={quest} zh={zh} result={result} picked={picked} marks={marks} text={text} busy={busy} catchCount={catchCount}
+          {lesson ? <LessonCard key={lesson.lesson_id} lesson={lesson} zh={zh} still={reduced} busy={busy} onRight={() => void lessonDone()} onMiss={() => void shakeCard()}
+            tag={`${quest.ordinal} · ${t.mandarin} · ${zh ? quest.name_zh : quest.name_en}`} /> : <QuestScroll key={`ask-${quest.quest_id}`} answered={!!result}><QuestCard quest={quest} zh={zh} result={result} picked={picked} marks={marks} text={text} busy={busy} catchCount={catchCount}
             caught={catching.caught} mood={mood} onText={setText} onChoose={choose} onGuess={guess} onCatch={() => {
               const vessels = HOME_CATCH_VESSELS[city.id] ?? HOME_CATCH_VESSELS.taipei;
               stageCards.current = {};
@@ -338,35 +383,23 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
                 ? { n: 0, caught: 0, results: [], lives: DUNGEON_LIVES, run: Array.from({ length: DUNGEON_STAGES }, (_, i) => dungeonStage(i, vessels, Math.random)) }
                 : { n: 0, caught: 0, results: [] });
               setPhase("catch");
-            }} /></QuestScroll>
+            }} /></QuestScroll>}
           {result && <ResultBar key={quest.quest_id} ok={result.ok} title={result.ok ? t.cheers[(quest.ordinal - 1) % t.cheers.length] : t.wrong}
             sub={[t.points(result.points), !(result.ok && quest.type === "question") && answerText(quest, result) ? t.answerWas(answerText(quest, result)) : ""].filter(Boolean).join(" · ")}
             action={last ? t.result : t.next} still={reduced} onPress={() => { if (day) void next(day); }} />}
         </Animated.View>}
 
         {phase === "finale" && day && <View style={[card, { gap: 12 }]}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-            <Animated.View style={{ opacity: stamp, transform: [{ scale: stamp.interpolate({ inputRange: [0, 1], outputRange: [1.8, 1] }) }] }}>
-              <Image source={vesselParts["treasure-chest"].assembled} resizeMode="contain" style={{ width: 84, height: 72 }} accessibilityIgnoresInvertColors />
-            </Animated.View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontFamily: serif, fontSize: 20, color: C.ink }}>{t.doneTitle}</Text>
-              <Text style={{ fontFamily: serif, fontSize: 26, color: C.plum }}>{t.score(score)}</Text>
-            </View>
+          <Text accessibilityRole="header" style={{ fontFamily: serif, fontSize: 20, color: C.ink }}>{t.board}</Text>
+          <ScrollView style={{ maxHeight: 264, marginHorizontal: -8 }}>
+            {board.map((r, i) => boardRow(r, String(i)))}
+          </ScrollView>
+          {/* Further down than the list shows at first: your own line stays in sight below it. */}
+          {!!mine && board.indexOf(mine) >= 5 && <View style={{ marginHorizontal: -8 }}>{boardRow(mine, "you")}</View>}
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <Btn flex quiet title={t.close} onPress={close} />
+            <Btn flex title={t.share} onPress={() => void share()} />
           </View>
-          {!!friends?.length && <View style={{ gap: 6, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10 }}>
-            <Text style={{ fontFamily: sans, fontSize: 12, color: C.muted }}>{t.friends}</Text>
-            <ScrollView style={{ maxHeight: 170 }} contentContainerStyle={{ gap: 6 }}>
-              {friends.map((f, i) => <View key={f.user.id} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <Text style={{ width: 16, fontFamily: serif, fontSize: 14, color: C.muted, textAlign: "right" }}>{i + 1}</Text>
-                <Avatar avatar={isMe(f) ? profile?.avatar as Record<string, unknown> | null : f.user.avatar} size={28} />
-                <Text numberOfLines={1} style={{ flex: 1, fontFamily: sans, fontSize: 14, color: C.ink, fontWeight: isMe(f) ? "600" : "400" }}>{isMe(f) ? t.you : f.user.name}</Text>
-                <Text style={{ fontFamily: serif, fontSize: 15, color: f.finished ? C.ink : C.muted }}>{t.score(f.score)}</Text>
-              </View>)}
-            </ScrollView>
-          </View>}
-          <Text style={{ fontFamily: sans, fontSize: 13, color: C.muted }}>{t.tomorrow}</Text>
-          <Btn title={t.close} onPress={close} />
         </View>}
 
         {phase === "empty" && <View style={[card, { gap: 10 }]}>
@@ -383,10 +416,12 @@ export function TodaysHuntScreen({ city, language, map, gameState, onState, onMa
       actions={[{ label: last ? t.result : t.next, onPress: () => { setRestored(null); if (day) void next(day); } }]} />}
     {phase === "finale" && day && chest && <ChestReward chest still={reduced} small={t.chestSmall} title={t.chestTitle} tapLabel={t.tapChest}
       items={[
-        { key: "wax", rarity: "grey", image: gameArt.ball.wax, name: t.rewardWax, sub: `×${TODAYS_HUNT_REWARD}` },
+        UNLIMITED_BALLS ? { key: "coins", rarity: "grey", icon: <CoinIcon size={46} />, name: t.rewardCoins, sub: `×${COINS.todaysHunt}` }
+          : { key: "wax", rarity: "grey", image: gameArt.ball.wax, name: t.rewardWax, sub: `×${TODAYS_HUNT_REWARD}` },
+        ...(cityGame ? huntCopies(cityGame.city).map((v) => ({ key: v, rarity: "yellow" as const, image: (vesselParts as Record<string, { assembled?: ImageSourcePropType }>)[v]?.assembled ?? gameArt.ball.wax, name: nameOf(v), sub: `×${HUNT_COPIES}` })) : []),
         { key: "score", rarity: "blue", icon: <Text style={{ fontFamily: serif, fontSize: 26, color: C.blue }}>{score}</Text>, name: t.rewardScore, sub: t.score(score) },
         ...(day.streak > 0 ? [{ key: "streak", rarity: "yellow" as const, icon: <Text style={{ fontSize: 34 }}>🔥</Text>, name: t.rewardStreak, sub: t.days(day.streak) }] : []),
-      ]} actions={[{ label: t.collect, onPress: () => { void haptics.tap(); setChest(false); } }]} />}
+      ]} actions={[{ label: t.collect, onPress: collect }]} />}
     {arriving != null && <ArrivalStamp title={t.arrived} place={arriving} onDone={() => arrived.current()} still={reduced} />}
     <Confetti shot={shot} width={width} still={reduced} />
   </View>;

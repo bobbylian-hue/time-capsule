@@ -55,6 +55,7 @@ const strings = {
       too_many_quests: "最多 12 個任務。",
       landmark_quest: "地標任務要剛好一個。",
       pool: "問答和猜價格任務要從題庫選題目。",
+      flags_only: "定向越野只能放抵達任務。",
     } as Record<HuntProblem, string>,
     error: {
       live_overlap: "這個城市同一段時間已經有上線的城市定向。",
@@ -114,6 +115,7 @@ const strings = {
       too_many_quests: "12 quests at most.",
       landmark_quest: "There must be exactly one landmark quest.",
       pool: "Question and price quests need a question from the bank.",
+      flags_only: "Orienteering only has arrive quests.",
     } as Record<HuntProblem, string>,
     error: {
       live_overlap: "Another City Hunt in this city is live on the same dates.",

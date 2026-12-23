@@ -34,7 +34,7 @@ export function QuestScroll({ answered, children }: { answered: boolean; childre
 }
 
 /** At the pin: how far away the player is (null when close enough), and the actions only a pin has. */
-export type PinPlay = { away: string | null; onArrive: () => void; onStart: () => void; started: boolean };
+export type PinPlay = { away: string | null; onArrive: () => void; /** Orienteering says "Punch" instead of the usual check-in. */ arriveLabel?: string; onStart: () => void; started: boolean };
 
 export function QuestCard({ quest, zh, result, picked, wrong = [], marks, text, busy, catchCount, caught, onText, onChoose, onGuess, onCatch, pin, mood = "idle" }: {
   quest: Quest; zh: boolean; result: QuestResult | null; picked: number | null; marks: GuessMark[]; text: string; busy: boolean; catchCount: number; caught: number;
@@ -138,7 +138,7 @@ export function QuestCard({ quest, zh, result, picked, wrong = [], marks, text, 
     {head}
     <Text style={{ fontFamily: sans, fontSize: 14, lineHeight: 21, color: C.ink }}>{q.sub.arrive}</Text>
     {awayLine}
-    {!result && action(q.youAreHere, pin.onArrive)}
+    {!result && action(pin.arriveLabel ?? q.youAreHere, pin.onArrive)}
   </>;
 
   if (pin && (quest.type === "catch" || quest.type === "landmark")) {

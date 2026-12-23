@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { UNLIMITED_BALLS } from "../../services/waxBalls";
 import { Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { gameArt } from "../../art/manifest";
@@ -93,10 +94,10 @@ export function PriceGuessScreen({ city, puzzle, streak, language, onResult, onC
                 : <Pressable accessibilityRole="link" disabled={!isLink(puzzle.answer.source)} onPress={() => void Linking.openURL(puzzle.answer!.source)} hitSlop={6}>
                   <Text style={{ fontFamily: sans, fontSize: 12, color: isLink(puzzle.answer.source) ? C.blue : C.muted }}>{s.source(siteName(puzzle.answer.source), puzzle.answer.checked_on)}</Text>
                 </Pressable>}
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10 }}>
-                <Image source={gameArt.ball.wax} style={{ width: 30, height: 30 }} />
-                <Text style={{ flex: 1, fontFamily: serif, fontSize: 15, color: C.ink }}>{[puzzle.reward ? s.reward(puzzle.reward) : "", streak > 0 ? s.streak(streak) : ""].filter(Boolean).join(" · ")}</Text>
-              </View>
+              {(!UNLIMITED_BALLS || streak > 0) && <View style={{ flexDirection: "row", alignItems: "center", gap: 8, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10 }}>
+                {!UNLIMITED_BALLS && <Image source={gameArt.ball.wax} style={{ width: 30, height: 30 }} />}
+                <Text style={{ flex: 1, fontFamily: serif, fontSize: 15, color: C.ink }}>{[puzzle.reward && !UNLIMITED_BALLS ? s.reward(puzzle.reward) : "", streak > 0 ? s.streak(streak) : ""].filter(Boolean).join(" · ")}</Text>
+              </View>}
             </View>
             <View style={{ flexDirection: "row", gap: 8 }}>
               <Btn flex quiet title={s.share} onPress={() => void share()} />

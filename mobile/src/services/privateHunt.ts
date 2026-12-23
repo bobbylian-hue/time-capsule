@@ -10,7 +10,7 @@ import { privateRun, runClock } from "./huntClock";
 
 import type { PrivateHuntQuestType } from "./questTypes";
 import { QuestError } from "./cityHuntQuests";
-import { QUEST_ERRORS, type Quest as SharedQuest, type QuestAttempt, type QuestKind, type QuestResult as SharedResult } from "./quests";
+import { QUEST_ERRORS, type HomeAttempt, type Quest as SharedQuest, type QuestAttempt, type QuestKind, type QuestResult as SharedResult } from "./quests";
 export type { PrivateHuntQuestType } from "./questTypes";
 export type Quest = {
   /** A catch quest has no spot: it counts Corrupted Capsules caught anywhere in the hunt area. */
@@ -41,6 +41,12 @@ export type PrivateHunt = {
    * beside whoever is inside the hunt area. The run starts when you talk to the guide, who also gives the reward.
    */
   guide_mode?: GuideMode; guide_lat?: number | null; guide_lng?: number | null;
+  /** From home: no location anywhere, and your figure jumps from pin to pin. Older servers send none (on foot). */
+  play_mode?: PlayMode;
+  /** On foot: City Challenge (do the quest there) or Orienteering (punch the flag and move on). Older servers send none (challenge). */
+  style?: "challenge" | "orienteering";
+  /** When the event's group capsule opens, or null for none; its id exists once someone has added a memory. */
+  capsule_open_at?: string | null; group_capsule_id?: string | null;
   /** How close a player must be to act on this hunt's quest pins and fixed guide; older servers send none (100 m). */
   pickup_radius_m?: number | null;
   /** When I talked to the guide; null until then. */
@@ -58,6 +64,8 @@ export type PrivateHunt = {
   preview?: boolean;
 };
 export type GuideMode = "fixed" | "near";
+export type PlayMode = "on_foot" | "from_home";
+export const fromHome = (h: Pick<PrivateHunt, "play_mode">) => h.play_mode === "from_home";
 /** `avatar` is the player's profile avatar record, the same shape the Avatar component takes. */
 export type LeaderRow = { user: string; name: string; avatar?: Record<string, unknown> | null; points: number; duration_s?: number | null; you?: boolean };
 export type QuestResult = { hunt: PrivateHunt; points_gained: number; tries_left: number; wait_s: number };
@@ -307,8 +315,8 @@ export const privateHunt = {
   /** Talk to the guide: the run's clock starts now. Asking again never restarts or extends it. */
   async start(h: PrivateHunt, at: Coords | null): Promise<PrivateHunt> {
     if (!h.preview) {
-      if (!at) throw new PrivateHuntError("too_far");
-      const { data, error } = await rpc("private_hunt_start", { p_hunt: h.id, p_lat: at.lat, p_lng: at.lng, p_accuracy: at.accuracy ?? 10 });
+      if (!at && !fromHome(h)) throw new PrivateHuntError("too_far");
+      const { data, error } = await rpc("private_hunt_start", { p_hunt: h.id, p_lat: at?.lat ?? null, p_lng: at?.lng ?? null, p_accuracy: at ? at.accuracy ?? 10 : null });
       fail(error); return data as PrivateHunt;
     }
     if (!demo.joined_at) throw new PrivateHuntError("not_joined");
@@ -334,7 +342,7 @@ export const privateHunt = {
     return demoOrThrow();
   },
   /** Answer or start a question, price, catch or Landmark quest at its pin (the shared attempt). */
-  async attempt(payload: QuestAttempt): Promise<SharedResult> {
+  async attempt(payload: QuestAttempt | HomeAttempt): Promise<SharedResult> {
     const { data, error } = await rpc("private_hunt_quest_attempt", { payload });
     if (error) throw new QuestError(QUEST_ERRORS.find((c) => error.message?.includes(c)) ?? "unknown");
     return data as SharedResult;
@@ -346,9 +354,9 @@ export const privateHunt = {
    */
   async complete(h: PrivateHunt, w: Quest, at: Coords | null, answer?: string, qr?: string): Promise<QuestResult> {
     if (!h.preview) {
-      if (!at) throw new PrivateHuntError("too_far");
+      if (!at && !fromHome(h)) throw new PrivateHuntError("too_far");
       const { data, error } = await rpc("private_hunt_quest_complete", {
-        p_quest: w.id, p_lat: at.lat, p_lng: at.lng, p_accuracy: at.accuracy ?? 10, p_answer: answer ?? null, p_qr: qr ?? null,
+        p_quest: w.id, p_lat: at?.lat ?? null, p_lng: at?.lng ?? null, p_accuracy: at ? at.accuracy ?? 10 : null, p_answer: answer ?? null, p_qr: qr ?? null,
       });
       fail(error); return data as QuestResult;
     }

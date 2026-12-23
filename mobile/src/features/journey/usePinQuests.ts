@@ -1,7 +1,7 @@
 // Quest pins played at the pin on Journey: the stops of routes on capsules sent to me (brass) and, after the
 // Keeper check-in, the open City Hunt's quests (blue). Both use the shared quest object and quest card.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Hunt } from "../../services/cityHunt";
+import { cityReach, type Hunt } from "../../services/cityHunt";
 import type { PrivateHunt } from "../../services/privateHunt";
 import { cityHuntQuests, HUNT_QUESTS } from "../../services/cityHuntQuests";
 import type { Tables } from "../../services/database.types";
@@ -37,7 +37,7 @@ export function usePinQuests(capsules: Tables<"capsules">[], activeHunt: Hunt | 
   useEffect(() => onRouteChange(() => void loadRoutes()), [loadRoutes]);
   const refresh = useCallback(() => { void loadRoutes(); void loadCity(); }, [loadRoutes, loadCity]);
 
-  const near = (q: Quest) => !!you && distanceMeters(you.lat, you.lng, q.location_lat, q.location_lng) <= GAME_ACTION_RADIUS_M;
+  const near = (q: Quest, reach = GAME_ACTION_RADIUS_M) => !!you && distanceMeters(you.lat, you.lng, q.location_lat, q.location_lng) <= reach;
   const pinQuestPins = useMemo<LivePin[]>(() => [
     ...Object.entries(routeQuests).flatMap(([capsuleId, qs]) => qs.map<LivePin>((q) => ({
       id: `route-${capsuleId}-${q.quest_id}`, lat: q.location_lat, lng: q.location_lng, kind: "quest", vessel: "",
@@ -46,7 +46,7 @@ export function usePinQuests(capsules: Tables<"capsules">[], activeHunt: Hunt | 
     }))),
     ...cityQuests.map<LivePin>((q) => ({
       id: `cityq-${q.quest_id}`, lat: q.location_lat, lng: q.location_lng, kind: "quest", vessel: "", blue: true,
-      quest: q.type, done: q.done, locked: q.locked, near: near(q), tag: q.done ? undefined : String(q.ordinal),
+      quest: q.type, done: q.done, locked: q.locked, near: near(q, activeHunt ? cityReach(activeHunt) : undefined), tag: q.done ? undefined : String(q.ordinal),
       ...questPinFace(q.type, "blue", q.done, null),
     })),
   ], [routeQuests, cityQuests, you?.lat, you?.lng]);

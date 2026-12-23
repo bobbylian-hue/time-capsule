@@ -6,7 +6,7 @@ import { Image, Modal, Pressable, ScrollView, Text, TextInput, View } from "reac
 import { ArtIcon } from "../../components/ArtIcon";
 import { useForegroundLocation } from "../journey/location";
 import { searchPlaces, type PointPlace } from "../../services/places";
-import { LIMITS, hasSpot, questProblems, type QuestDraft } from "../../services/privateHuntOrganizer";
+import { HOME_KINDS, LIMITS, hasSpot, questProblems, type QuestDraft } from "../../services/privateHuntOrganizer";
 import { HUNT_QUESTS } from "../../services/cityHuntQuests";
 import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import type { QuestKind } from "../../services/quests";
@@ -39,7 +39,11 @@ const opened = (w: QuestDraft): QuestDraft => !HUNT_QUESTS ? w
   : { ...w, quest_type: questKindOf(w.quest_type) };
 const input = { fontFamily: sans, fontSize: 15, color: C.ink, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: radii.md, paddingHorizontal: 14, paddingVertical: 12 } as const;
 
-export function QuestEditor({ huntId, eventName, mapNumber, quest, busy, onClose, onSave, onDelete }: {
+export function QuestEditor({ home, flags, huntId, eventName, mapNumber, quest, busy, onClose, onSave, onDelete }: {
+  /** Played From home: only the kinds that need nobody there, and no on-site check. */
+  home?: boolean;
+  /** Orienteering: every quest is a flag to reach. */
+  flags?: boolean;
   huntId: string; eventName: string; mapNumber: number; quest: QuestDraft; busy: boolean;
   onClose: () => void; onSave: (w: QuestDraft) => void; onDelete?: () => void;
 }) {
@@ -139,7 +143,7 @@ export function QuestEditor({ huntId, eventName, mapNumber, quest, busy, onClose
             <QuestQrCard eventName={eventName} name={quest.name || o.unnamedSpot} ordinal={mapNumber}
               lat={quest.location_lat} lng={quest.location_lng} token={quest.qr_token} />}
           <Label text={typed ? o.questLabel : o.chooseType} />
-          {HUNT_QUESTS ? <QuestTypeChips value={typed ? kind as QuestKind : null} onChange={choose}
+          {HUNT_QUESTS ? <QuestTypeChips kinds={home ? HOME_KINDS : flags ? ["arrive"] : undefined} value={typed ? kind as QuestKind : null} onChange={choose}
             off={(k) => k === "landmark" && placed && !landmarkNear(w.location_lat!, w.location_lng!) && kind !== "landmark"} />
           : <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             {TYPES.map((kind) => {
@@ -215,7 +219,7 @@ export function QuestEditor({ huntId, eventName, mapNumber, quest, busy, onClose
           </ScrollView>
           <Text style={{ fontFamily: sans, fontSize: 12, lineHeight: 18, color: pictureError ? C.wax : C.muted }}>{pictureError || (catching || HUNT_QUESTS ? o.pictureSubCatch : o.pictureSub)}</Text>
 
-          {w.quest_type === "arrive" && <>
+          {w.quest_type === "arrive" && (!home || w.arrive_check === "gps_qr") && <>
             <Label text={o.arriveCheckLabel} />
             <View style={{ flexDirection: "row", gap: spacing.sm }}>
               {(["gps", "gps_qr"] as const).map((kind) => {

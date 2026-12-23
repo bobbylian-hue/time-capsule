@@ -7,6 +7,6 @@ export function goBack() {
 }
 
 /** Back to Journey, the home screen, with what it should show (a route to walk). Pops back to it when it is already underneath. */
-export function goHome(params?: { route?: string; huntCode?: string }) {
+export function goHome(params?: { route?: string; huntCode?: string; hunt?: string }) {
   router.dismissTo({ pathname: "/", params });
 }

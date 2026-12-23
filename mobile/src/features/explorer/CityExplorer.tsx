@@ -3,10 +3,15 @@ import { Image, Platform, Pressable, ScrollView, Text, useWindowDimensions, View
 import { SafeAreaView } from "react-native-safe-area-context";
 import { gameArt } from "../../art/manifest";
 import { ArtIcon } from "../../components/ArtIcon";
+import { FlameIcon } from "../../components/FlameIcon";
 import { haptics } from "../../components/haptics";
 import { CITIES, type CityPuzzle, type ExplorerCity, type PuzzleDay } from "../../services/cityPuzzle";
 import { C, radii, sans, serif, shadows, spacing } from "../../theme";
 import { Chip } from "../journey/JourneyControls";
+import { cityLevel } from "../../services/cityLevels";
+import { CapsuleRow, ROW_HEIGHT } from "../city/Capsules";
+import { LevelBadge, type CityGame } from "../city/useCityGame";
+import { useCityText } from "../city/cityStrings";
 import { useTodaysHuntText } from "../todaysHunt/strings";
 import { useExplorerText } from "./strings";
 
@@ -16,11 +21,12 @@ export type HuntDays = Record<string, { score: number; finished: boolean; streak
 const GAP = 12;
 
 /** Over the Journey map: swipe a city card and the map flies there; the button below starts that city's daily puzzle. */
-export function CityExplorer({ cities = CITIES, day, hunt, index, onIndex, balls, language, onClose, onPlay, header, footer }: {
+export function CityExplorer({ cities = CITIES, day, hunt, index, onIndex, balls, language, onClose, onPlay, header, footer, cityGame }: {
   cities?: ExplorerCity[]; day: PuzzleDay | null; index: number; onIndex: (i: number) => void; balls: number | null; language: "zh" | "en";
   /** Today's Hunt replaces the daily price card: the button plays the city's hunt instead. */
   hunt?: HuntDays | null;
   onClose: () => void; onPlay: (city: ExplorerCity) => void;
+  /** Your own city: its six capsules stand on top of its card. */ cityGame?: (city: string) => CityGame | null;
   /** On the home screen the shared top bar and dock replace the back button and title. */
   header?: React.ReactNode; footer?: React.ReactNode;
 }) {
@@ -66,7 +72,7 @@ export function CityExplorer({ cities = CITIES, day, hunt, index, onIndex, balls
           const next = Math.max(0, Math.min(cities.length - 1, Math.round(e.nativeEvent.contentOffset.x / STEP)));
           if (next !== shown.current) { shown.current = next; void haptics.page(); onIndex(next); }
         }}>
-        {cities.map((c, i) => <CityCard key={c.id} city={c} puzzle={puzzleOf(c)} hunt={hunt ? hunt[c.id] ?? null : undefined} streak={hunt ? hunt[c.id]?.streak ?? 0 : day?.streak ?? 0} width={W} active={i === index} language={language} onPress={() => go(i)} />)}
+        {cities.map((c, i) => <CityCard key={c.id} city={c} game={cityGame?.(c.id) ?? null} puzzle={puzzleOf(c)} hunt={hunt ? hunt[c.id] ?? null : undefined} streak={hunt ? hunt[c.id]?.streak ?? 0 : day?.streak ?? 0} width={W} active={i === index} language={language} onPress={() => go(i)} />)}
       </ScrollView>
       <View accessibilityElementsHidden pointerEvents="none" style={{ flexDirection: "row", justifyContent: "center", gap: 6 }}>
         {cities.map((c, i) => <View key={c.id} style={{ width: i === index ? 14 : 6, height: 6, borderRadius: 3, backgroundColor: i === index ? C.ink : C.line }} />)}
@@ -91,41 +97,31 @@ export function CityExplorer({ cities = CITIES, day, hunt, index, onIndex, balls
   </View>;
 }
 
-function CityCard({ city, puzzle, hunt, streak, width, active, language, onPress }: {
-  city: ExplorerCity; puzzle: CityPuzzle | null; hunt?: HuntDays[string] | null; streak: number; width: number; active: boolean; language: "zh" | "en"; onPress: () => void;
+function CityCard({ city, game, puzzle, hunt, streak, width, active, language, onPress }: {
+  city: ExplorerCity; game?: CityGame | null; puzzle: CityPuzzle | null; hunt?: HuntDays[string] | null; streak: number; width: number; active: boolean; language: "zh" | "en"; onPress: () => void;
 }) {
   const s = useExplorerText();
   const t = useTodaysHuntText();
   const zh = language === "zh";
+  const x = useCityText();
+  // Today's result, once there is one.
+  const done = !city.playable ? null : hunt !== undefined ? hunt?.finished ? t.tags(hunt.score) : null : puzzle?.done ? puzzle.won ? s.doneWin(puzzle.guesses.length) : s.doneLose : null;
   const landmark = (zh ? city.landmark_zh : city.landmark_en)?.trim();
-  return <Pressable accessibilityRole="button" accessibilityLabel={zh ? city.name_zh : city.name_en} onPress={onPress}
-    style={{ ...(Platform.OS === "web" ? { scrollSnapAlign: "center" } as object : null), width, minHeight: 150, gap: 8, backgroundColor: city.playable ? "rgba(255,255,255,.97)" : "rgba(251,252,253,.95)", borderRadius: 20, borderWidth: 1.5, borderColor: active ? "#5B6474" : C.line, padding: 18, opacity: active ? 1 : .7, ...shadows.card }}>
-    <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: spacing.sm }}>
-      <Text style={{ fontFamily: serif, fontSize: 28, lineHeight: 36, color: city.playable ? C.ink : C.muted }}>{zh ? city.name_zh : city.name_en}</Text>
-      {city.staffOnly && <Chip label={s.staffOnly}><Text style={{ fontFamily: sans, color: C.blue }}>{s.staffOnly}</Text></Chip>}
-      {city.playable && streak > 0 && <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.wax }} />
-        <Text style={{ fontFamily: sans, fontSize: 12, color: C.plum }}>{s.streak(streak)}</Text>
+  const line = [landmark, city.playable && (done ?? (hunt !== undefined ? t.today : s.today)), city.staffOnly && s.staffOnly].filter(Boolean).join(" · ");
+  return <View style={{ ...(Platform.OS === "web" ? { scrollSnapAlign: "center" } as object : null), width, justifyContent: "flex-end", gap: 10 }}>
+  {!!game && <View style={{ height: ROW_HEIGHT }}>{active && <CapsuleRow city={game.city} game={game} />}</View>}
+  <Pressable accessibilityRole="button" accessibilityLabel={[zh ? city.name_zh : city.name_en, !!game && x.level(cityLevel(game.city)), city.playable && streak > 0 && s.streak(streak), line].filter(Boolean).join(", ")} onPress={onPress}
+    style={{ width, backgroundColor: "#FFFDF8", borderRadius: 22, borderWidth: 1, borderColor: "#E6DCC6", paddingVertical: 16, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", gap: 14, opacity: active ? 1 : .7, ...shadows.card }}>
+    {!!game && <LevelBadge large level={cityLevel(game.city)} />}
+    <View style={{ flex: 1, gap: 2 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: serif, fontSize: 31, lineHeight: 40, color: city.playable ? C.ink : C.muted }}>{zh ? city.name_zh : city.name_en}</Text>
+      {city.playable && streak > 0 && <View accessible accessibilityLabel={s.streak(streak)} style={{ flexDirection: "row", alignItems: "center", gap: 3, marginLeft: 2 }}>
+        <FlameIcon size={26} /><Text style={{ fontFamily: serif, fontWeight: "700", fontSize: 20, lineHeight: 28, color: C.ink }}>{streak}</Text>
       </View>}
     </View>
-    {(!city.playable || (zh ? city.known_zh : city.known_en)) && <Text style={{ fontFamily: sans, fontSize: 13.5, lineHeight: 20, color: C.muted }}>{city.playable ? s.known((zh ? city.known_zh : city.known_en)!) : s.soonLine}</Text>}
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: "auto" }}>
-      {city.playable ? <>
-        {!!landmark && <Tag text={s.landmark(landmark)} />}
-        {hunt !== undefined ? hunt?.finished ? <>
-          <Tag text={t.tags(hunt.score)} done />
-          <Tag text={t.tomorrow} />
-        </> : <Tag text={t.today} /> : puzzle?.done ? <>
-          <Tag text={puzzle.won ? s.doneWin(puzzle.guesses.length) : s.doneLose} done />
-          <Tag text={s.tomorrow} />
-        </> : <Tag text={s.today} />}
-      </> : <Tag text={s.soon} />}
+    <Text numberOfLines={1} style={{ fontFamily: sans, fontSize: 14, lineHeight: 20, color: C.muted }}>{line}</Text>
     </View>
-  </Pressable>;
-}
-
-function Tag({ text, done }: { text: string; done?: boolean }) {
-  return <View style={{ borderRadius: radii.pill, borderWidth: 1, borderColor: done ? C.brass : C.line, backgroundColor: done ? "#FBF4E6" : C.paper, paddingHorizontal: 9, paddingVertical: 3 }}>
-    <Text style={{ fontFamily: sans, fontSize: 12, color: done ? C.plum : C.ink }}>{text}</Text>
+  </Pressable>
   </View>;
 }

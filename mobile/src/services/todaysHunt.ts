@@ -2,6 +2,7 @@
 // around its Landmark, played from anywhere. The contract is Codex's HL-C4 backend. Until it ships,
 // development builds play a sample kept in memory; production keeps the daily price card.
 import { CITIES, judge } from "./cityPuzzle";
+import { mandarin } from "./mandarin";
 import type { Quest, QuestAnswer, QuestResult } from "./quests";
 import { supabase } from "./supabase";
 
@@ -10,6 +11,9 @@ export const TODAYS_HUNT_BACKEND = true;
 export const TODAYS_HUNT_SAMPLE = !TODAYS_HUNT_BACKEND && typeof __DEV__ !== "undefined" && __DEV__;
 /** Today's Hunt replaces the daily price card in the City Explorer wherever this is on. */
 export const TODAYS_HUNT = TODAYS_HUNT_BACKEND || TODAYS_HUNT_SAMPLE;
+/** Everyone's scores and times for the day. Switch on when `todays_hunt_board` and `todays_hunt_start` are applied; until then a release shows you and your friends. */
+export const HUNT_BOARD_BACKEND = false;
+const HUNT_BOARD_SAMPLE = !HUNT_BOARD_BACKEND && typeof __DEV__ !== "undefined" && __DEV__;
 /** A finished day pays this many wax balls, once. */
 export const TODAYS_HUNT_REWARD = 3;
 export const RIGHT_POINTS = 10;
@@ -27,6 +31,17 @@ export const CITY_STAMP: Record<string, string> = { taipei: "taipei101", hongkon
 export type TodaysHunt = { date: string; quests: Quest[]; score: number; finished: boolean; streak: number; missing_types?: string[] };
 /** The caller is always on the board; the app finds them by user id. */
 export type HuntFriend = { user: { id: string; name: string; avatar: Record<string, unknown> | null }; score: number; finished: boolean; streak: number };
+/** One line of the city's leaderboard. Everyone in the city can read it, so it carries no user id. */
+export type BoardRow = { rank: number; name: string; avatar: Record<string, unknown> | null; score: number; finished: boolean; you: boolean;
+  /** From opening the hunt to its last quest. Null until finished, or when it wasn't timed. */
+  time_s: number | null };
+/** Best score first, then the faster time; no time comes last. Only the same score in the same time shares a rank. */
+export function ranked(rows: Omit<BoardRow, "rank">[]): BoardRow[] {
+  const time = (r: Omit<BoardRow, "rank">) => r.time_s ?? Number.MAX_SAFE_INTEGER;
+  const order = (a: Omit<BoardRow, "rank">, b: Omit<BoardRow, "rank">) => b.score - a.score || time(a) - time(b);
+  const best = [...rows].sort(order);
+  return best.map((r) => ({ ...r, rank: best.findIndex((x) => !order(x, r)) + 1 }));
+}
 /** hunt_unavailable: the city has no day scheduled (too few located pool places, or a missing quest). */
 export type TodaysHuntErrorCode = "hunt_unavailable" | "bad_city" | "bad_ordinal" | "bad_answer" | "already_done" | "unknown";
 export class TodaysHuntError extends Error { constructor(public code: TodaysHuntErrorCode) { super(code); } }
@@ -40,20 +55,40 @@ const call = async <T>(fn: string, args: Record<string, unknown>): Promise<T> =>
 
 export const todaysHunt = {
   async today(city: string): Promise<TodaysHunt> {
-    if (TODAYS_HUNT_BACKEND) return call<TodaysHunt>("todays_hunt", { p_city: city });
-    return sample.today(city);
+    const day = TODAYS_HUNT_BACKEND ? await call<TodaysHunt>("todays_hunt", { p_city: city }) : await sample.today(city);
+    return { ...day, quests: mandarin.withSample(city, day.quests) };
   },
   /** No location: Today's Hunt is played from anywhere. */
   async attempt(city: string, ordinal: number, answer: QuestAnswer): Promise<QuestResult> {
     if (TODAYS_HUNT_BACKEND) return call<QuestResult>("todays_hunt_attempt", { p_city: city, p_ordinal: ordinal, p_answer: answer });
     return sample.attempt(city, ordinal, answer);
   },
-  /** Me and my friends only (friends once they have played that day); there is no global ranking. */
+  /** The hunt is open and its clock runs. Only the day's first call counts, so leaving and coming back never resets it. */
+  async start(city: string): Promise<void> {
+    if (HUNT_BOARD_BACKEND) await call<null>("todays_hunt_start", { p_city: city });
+    else if (!clocks.has(city)) clocks.set(city, { from: Date.now(), took: null });
+  },
+  /** Everyone who played this city today: the best 50, and always you with your own rank. */
+  async board(city: string, me: { id: string; score: number; finished: boolean }): Promise<BoardRow[]> {
+    if (HUNT_BOARD_BACKEND) return call<BoardRow[]>("todays_hunt_board", { p_city: city });
+    const clock = clocks.get(city);
+    if (clock && me.finished) clock.took ??= Math.round((Date.now() - clock.from) / 1000);
+    // Friends have no times before the backend, so a release leaves yours out as well.
+    const mine = { name: "", avatar: null, score: me.score, finished: me.finished, you: true, time_s: HUNT_BOARD_SAMPLE ? clock?.took ?? null : null };
+    if (HUNT_BOARD_SAMPLE) return ranked([mine, ...SAMPLE_PLAYERS.map(([name, id, score, time_s]) => ({ name, avatar: { set: "illus", id }, score, finished: time_s !== null, you: false, time_s }))]);
+    const friends = await todaysHunt.friends(city);
+    return ranked([mine, ...friends.filter((f) => f.user.id !== me.id).map((f) => ({ name: f.user.name, avatar: f.user.avatar, score: f.score, finished: f.finished, you: false, time_s: null }))]);
+  },
+  /** Me and my friends only (friends once they have played that day). */
   async friends(city: string): Promise<HuntFriend[]> {
     if (TODAYS_HUNT_BACKEND) return call<HuntFriend[]>("todays_hunt_friends", { p_city: city });
     return sample.friends(city);
   },
 };
+
+/** Made-up players, for trying the leaderboard before its backend. */
+const SAMPLE_PLAYERS: [string, string, number, number | null][] = [["Kai", "02", 30, 74], ["小晴", "01", 30, 98], ["Ana", "03", 30, 131], ["Ken", "04", 30, 187], ["Priya", "05", 30, 262], ["Mei", "06", 22, 119], ["Tom", "07", 22, 205], ["阿哲", "08", 20, null], ["Lucas", "02", 14, 88], ["Hana", "03", 12, null], ["Omar", "04", 10, null], ["Lin", "05", 6, 341]];
+const clocks = new Map<string, { from: number; took: number | null }>();
 
 // ---- development sample (made-up places and prices, for trying the screens only) ----
 type Secret = { choice?: number; usd?: number; local?: number };

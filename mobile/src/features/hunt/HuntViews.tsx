@@ -1,3 +1,6 @@
+import { UNLIMITED_BALLS } from "../../services/waxBalls";
+import { isOrienteering } from "../../services/onFoot";
+import { useOnFootText } from "./onFootStrings";
 import React, { useEffect, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, Text, View, type ImageSourcePropType } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -6,11 +9,10 @@ import { useLanguage } from "../../i18n";
 import { useReducedMotion } from "../../useReducedMotion";
 import { characters } from "../../art/manifest";
 import { distanceText } from "../publicCapsule/strings";
-import { GAME_ACTION_RADIUS_M } from "../../services/game";
 import { HUNT_QUESTS } from "../../services/cityHuntQuests";
 import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import type { Quest } from "../../services/quests";
-import { huntStatus, keeperSpot, landmarkName, questGoal, readyToReturn, type Hunt } from "../../services/cityHunt";
+import { cityReach, huntStatus, keeperSpot, landmarkName, questGoal, readyToReturn, type Hunt } from "../../services/cityHunt";
 import { clockText, runClock, runningLow, type RunClock, type RunTimes } from "../../services/huntClock";
 import { C, radii, sans, serif, shadows, spacing } from "../../theme";
 import { timeUntil, useHuntText, type HuntText } from "./strings";
@@ -209,21 +211,28 @@ export function HuntCard({ kicker, kickerTone, portrait, title, subtitle, clock,
  * (docs/design/city-orienteering.md); with no private hunt joined, the tabs are still there so the
  * "enter a code" button has a home.
  */
-export function QuestSheet({ visible, hunts, busy, onClose, onJoin, onShowOnMap, privateTab, located, onOpenQuest }: {
+export function QuestSheet({ visible, hunts, busy, onClose, onJoin, onShowOnMap, privateTab, located, onOpenQuest, onRun, onReplay, replays }: {
   visible: boolean; hunts: Hunt[]; busy: boolean;
   /** The checked-in hunt's located quests (HL-C3). That hunt lists them instead of the old step counts. */
   located?: { huntId: string; quests: Quest[] };
   onOpenQuest?: (h: Hunt, quest: Quest) => void;
+  /** The punch card and replays of a finished hunt; given when hunts on foot are on. */
+  onRun?: { title: string; open: (h: Hunt) => void };
+  /** Null when this finished hunt has no saved route to watch. */
+  onReplay?: (h: Hunt) => (() => void) | null;
+  /** The Replays tab; given when hunts on foot are on. */
+  replays?: { count: number; children: React.ReactNode };
   onClose: () => void; onJoin: (h: Hunt) => void; onShowOnMap: (h: Hunt) => void;
   /** The private-hunt tab's content and its "enter a code" button, or nothing to hide the tabs. */
   privateTab?: { count: number; onEnterCode: () => void; onMyHunts?: () => void; children: React.ReactNode };
 }) {
   const t = useHuntText();
+  const f = useOnFootText();
   const q = useQuestText();
   const { language } = useLanguage();
   const reduced = useReducedMotion();
   const list = hunts.filter((h) => huntStatus(h) !== "closed");
-  const [tab, setTab] = useState<"system" | "private">("system");
+  const [tab, setTab] = useState<"system" | "private" | "replays">("system");
   return <Modal visible={visible} transparent animationType={reduced ? "fade" : "slide"} onRequestClose={onClose}>
     <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "#16263F77" }}>
       <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel={t.close} />
@@ -232,11 +241,14 @@ export function QuestSheet({ visible, hunts, busy, onClose, onJoin, onShowOnMap,
           <Text style={{ flex: 1, fontFamily: serif, fontSize: 22, color: C.ink }}>{t.quest}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={t.close} onPress={onClose} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><ArtIcon name="close" /></Pressable>
         </View>
-        {!!privateTab && <View style={{ flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>
+        {!!privateTab && <View style={{ flexDirection: "row", gap: 6, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>
           <Tab title={t.systemTab} count={list.length} active={tab === "system"} onPress={() => setTab("system")} />
           <Tab title={t.privateTab} count={privateTab.count} active={tab === "private"} onPress={() => setTab("private")} />
+          {!!replays && <Tab title={f.replays} count={replays.count} active={tab === "replays"} onPress={() => setTab("replays")} />}
         </View>}
-        {privateTab && tab === "private"
+        {privateTab && replays && tab === "replays"
+          ? <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: 4, paddingBottom: spacing.xl, gap: spacing.md }}>{replays.children}</ScrollView>
+          : privateTab && tab === "private"
           ? <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md }}>
             <Btn quiet title={t.enterCode} onPress={privateTab.onEnterCode} />
             {/* Organizers get here too; everyone else never sees it. */}
@@ -256,10 +268,11 @@ export function QuestSheet({ visible, hunts, busy, onClose, onJoin, onShowOnMap,
           </View>}
           {list.map((h) => {
             const daily = h.ends_at === "infinity", done = !!h.finished_at;
+            const watch = done ? onReplay?.(h) : null;
             const pins = located?.huntId === h.id && located.quests.length ? located.quests : null;
             const tasks = pins ? locatedTasks(pins, language, t, q, onOpenQuest && ((x) => onOpenQuest(h, x))) : huntTasks(h, t);
             return <HuntCard key={h.id}
-              kicker={`${t.huntKicker} · ${language === "zh" ? h.city_zh : h.city_en}${h.staff_only ? ` · ${t.staffOnly}` : ""}`} kickerTone={h.staff_only ? C.brass : C.blue}
+              kicker={`${isOrienteering(h) ? f.styles.orienteering : t.huntKicker} · ${language === "zh" ? h.city_zh : h.city_en}${h.staff_only ? ` · ${t.staffOnly}` : ""}`} kickerTone={h.staff_only ? C.brass : C.blue}
               portrait={keeperPortrait}
               title={language === "zh" ? h.name_zh : h.name_en}
               subtitle={!done ? huntWindow(h, language, t)
@@ -269,8 +282,8 @@ export function QuestSheet({ visible, hunts, busy, onClose, onJoin, onShowOnMap,
               progress={h.joined_at && !done && (pins || !HUNT_QUESTS) ? t.questCount(tasks.filter((x) => x.done).length, tasks.length) : undefined}
               // A finished daily hunt says when it comes back instead of listing the ticks again.
               tasks={done ? undefined : h.joined_at ? tasks : undefined}
-              note={done ? (daily ? t.backTomorrow : undefined) : h.joined_at ? undefined : t.reward(h.reward.gold, h.reward.xp)}
-              actions={!done && (h.joined_at
+              note={done ? (daily ? t.backTomorrow : undefined) : h.joined_at ? undefined : t.reward(UNLIMITED_BALLS ? 0 : h.reward.gold, h.reward.xp)}
+              actions={done ? onRun && <View style={{ gap: spacing.sm }}>{!!watch && <Btn title={f.replay} onPress={watch} />}<Btn quiet title={onRun.title} onPress={() => onRun.open(h)} /></View> : (h.joined_at
                 ? <Btn quiet title={t.showOnMap} onPress={() => onShowOnMap(h)} />
                 : <Btn title={t.join} disabled={busy || huntStatus(h) === "closed"} onPress={() => onJoin(h)} />)}
               footer={h.preview ? <Text style={{ fontFamily: sans, fontSize: 11, color: C.muted }}>{t.preview}</Text> : undefined} />;
@@ -283,7 +296,7 @@ export function QuestSheet({ visible, hunts, busy, onClose, onJoin, onShowOnMap,
 
 function Tab({ title, count, active, onPress }: { title: string; count: number; active: boolean; onPress: () => void }) {
   return <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={onPress}
-    style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: active ? C.blue : C.white, borderWidth: 1.5, borderColor: active ? C.blue : C.line }}>
+    style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 8, paddingHorizontal: 11, borderRadius: radii.pill, backgroundColor: active ? C.blue : C.white, borderWidth: 1.5, borderColor: active ? C.blue : C.line }}>
     <Text style={{ fontFamily: serif, fontSize: 14, color: active ? C.white : C.muted }}>{title}</Text>
     {count > 0 && <Text style={{ fontFamily: sans, fontSize: 11, color: active ? C.white : C.blue }}>{count}</Text>}
   </Pressable>;
@@ -299,9 +312,9 @@ export function KeeperCard({ hunt, quests = [], meters, busy, onJoin, onCheckIn,
   const t = useHuntText();
   const qt = useQuestText();
   const { language } = useLanguage();
-  const near = meters <= GAME_ACTION_RADIUS_M;
+  const reach = cityReach(hunt), near = meters <= reach;
   const spot = keeperSpot(hunt, language) ?? t.startSpot;
-  const farNote = near ? "" : t.walkCloser(distanceText(meters - GAME_ACTION_RADIUS_M));
+  const farNote = near ? "" : t.walkCloser(distanceText(meters - reach));
   const clock = useRunClock(hunt);
   const ready = readyToReturn(hunt, HUNT_QUESTS ? quests : null);
   let line = t.lineDuring, action: { title: string; run: () => void } | null = null, showQuests = false, note = "";

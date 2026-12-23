@@ -31,7 +31,14 @@ export type Hunt = {
   preview?: boolean;
   /** Map builder R3: not public yet; only admin members see and play it. */
   staff_only?: boolean;
+  /** Release 3: the style, the order rule (the server locks the pins) and how close you must be. Older servers send none. */
+  style?: "challenge" | "orienteering"; route_mode?: "any" | "ordered"; pickup_radius_m?: number | null;
+  /** This run's places and when I punched each, also after the run is finished. */
+  punches?: { quest_id: string; ordinal: number; name_zh: string; name_en: string; lat: number; lng: number; at: string | null }[];
 };
+/** How close a player must be to the Keeper and the quests: the hunt's own circle, else the normal map's. */
+export const cityReach = (h: Pick<Hunt, "pickup_radius_m">) =>
+  h.pickup_radius_m && h.pickup_radius_m >= 20 && h.pickup_radius_m <= GAME_ACTION_RADIUS_M ? h.pickup_radius_m : GAME_ACTION_RADIUS_M;
 export type HuntFinish = { hunt: Hunt; xp_gained: number; gold_gained: number };
 
 /** Fallbacks for hunts whose server object doesn't carry the spot names yet. */

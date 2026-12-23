@@ -12,12 +12,16 @@ import { distanceText } from "../publicCapsule/strings";
 import { clockText } from "../../services/huntClock";
 import { QUEST_DUNGEON } from "../../services/questDungeonFlag";
 import {
-  cleanCode, collectAnywhere, doneCount, guideStage, inOrder, locked, pickupRadius, totalPoints, waitLeft,
+  cleanCode, collectAnywhere, doneCount, fromHome, guideStage, inOrder, locked, pickupRadius, totalPoints, waitLeft,
   type LeaderRow, type PrivateHuntQuestType, type PrivateHunt, type Quest,
 } from "../../services/privateHunt";
 import { C, radii, sans, serif, shadows, spacing } from "../../theme";
 import { Btn, HuntCard, TaskList, huntWindow, keeperPortrait, type TaskRow } from "./HuntViews";
 import { timeUntil, useHuntText, type HuntText } from "./strings";
+import { useEventText } from "./eventStrings";
+import { useOnFootText } from "./onFootStrings";
+import { PunchCard } from "./PunchCard";
+import { isOrienteering, ON_FOOT_HUNT, privateRunOf } from "../../services/onFoot";
 import { QrScanner } from "./QrScanner";
 import { QuestGlyph } from "./QuestGlyph";
 import { useQuestText } from "../quests/strings";
@@ -29,7 +33,7 @@ import { noWebSelect, useNoWebDrag } from "../game/noWebDrag";
 import { useGameText } from "../game/strings";
 
 /** The bottom sheet every private-hunt screen sits in. The shade is a sibling, so its content isn't nested in a button. */
-function Sheet({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
+export function Sheet({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
   const t = useHuntText();
   const reduced = useReducedMotion();
   return <Modal visible={visible} transparent animationType={reduced ? "fade" : "slide"} onRequestClose={onClose}>
@@ -80,20 +84,22 @@ export function JoinPrivateSheet({ visible, initialCode, found, busy, error, onC
 
 /** The cover, name, description and rules a player sees before joining. */
 function PrivatePreview({ hunt, busy, onJoin }: { hunt: PrivateHunt; busy: boolean; onJoin: () => void }) {
-  const t = useHuntText();
+  const t = useHuntText(), e = useEventText();
+  const f = useOnFootText();
+  const home = fromHome(hunt);
   return <View style={{ gap: spacing.md, backgroundColor: C.white, borderRadius: radii.md, borderWidth: 1, borderColor: C.line, overflow: "hidden", ...shadows.card }}>
     {hunt.cover
       ? <Image source={{ uri: hunt.cover }} style={{ width: "100%", aspectRatio: 16 / 9 }} resizeMode="cover" />
       : <View style={{ width: "100%", aspectRatio: 16 / 9, backgroundColor: C.glass, alignItems: "center", justifyContent: "center" }}><ArtIcon name="map" size={40} color={C.blue} /></View>}
     <View style={{ padding: spacing.md, paddingTop: 0, gap: spacing.sm }}>
-      <Text style={{ fontFamily: sans, fontSize: 11, letterSpacing: 1.2, color: C.brass }}>{t.privateKicker}</Text>
+      <Text style={{ fontFamily: sans, fontSize: 11, letterSpacing: 1.2, color: C.brass }}>{[t.privateKicker, hunt.play_mode && e.play[hunt.play_mode], isOrienteering(hunt) && f.styles.orienteering].filter(Boolean).join(" · ")}</Text>
       <Text style={{ fontFamily: serif, fontSize: 20, color: C.ink }}>{hunt.name}</Text>
       {!!hunt.description && <Text style={{ fontFamily: sans, fontSize: 13, lineHeight: 20, color: C.ink }}>{hunt.description}</Text>}
       <Text style={{ fontFamily: sans, fontSize: 13, color: C.ink }}>{t.questCount(0, hunt.quests.length)}　{t.pointsShort(totalPoints(hunt))}</Text>
-      {!!hunt.time_limit_min && <Text style={{ fontFamily: sans, fontSize: 13, color: C.ink }}>{t.privateLimit(hunt.time_limit_min)}</Text>}
-      <Text style={{ fontFamily: sans, fontSize: 12, lineHeight: 18, color: C.muted }}>{t.privateRules}</Text>
-      <Text style={{ fontFamily: sans, fontSize: 12, lineHeight: 18, color: C.muted }}>{t.privateNoOthers}</Text>
-      {hunt.joined_at
+      {!!hunt.time_limit_min && <Text style={{ fontFamily: sans, fontSize: 13, color: C.ink }}>{home ? e.limit(hunt.time_limit_min) : t.privateLimit(hunt.time_limit_min)}</Text>}
+      <Text style={{ fontFamily: sans, fontSize: 12, lineHeight: 18, color: C.muted }}>{home ? e.homeRules : t.privateRules}</Text>
+      {!home && <Text style={{ fontFamily: sans, fontSize: 12, lineHeight: 18, color: C.muted }}>{ON_FOOT_HUNT ? f.noOthers : t.privateNoOthers}</Text>}
+      {hunt.joined_at && home ? <Btn title={e.open} disabled={busy} onPress={onJoin} /> : hunt.joined_at
         ? <Text style={{ fontFamily: serif, fontSize: 15, color: C.blue }}>{t.joined}</Text>
         : <Btn title={t.joinPrivate} disabled={busy} onPress={onJoin} />}
     </View>
@@ -104,7 +110,7 @@ function PrivatePreview({ hunt, busy, onJoin }: { hunt: PrivateHunt; busy: boole
  * A joined private hunt on the Quest sheet. It uses the same card, clock and checklist as a City Hunt,
  * so nothing has to be learned twice; only the kicker colour says who is running it.
  */
-export function PrivateHuntCard({ hunt, busy, onShowOnMap, onCollect, onOpenQuest, onLeaderboard, onReport }: {
+export function PrivateHuntCard({ hunt, busy, onShowOnMap, onCollect, onOpenQuest, onLeaderboard, onReport, onRemember, onRun, onReplay }: {
   hunt: PrivateHunt; busy: boolean;
   onShowOnMap: (h: PrivateHunt) => void;
   /** Take the stamp here, once the hunt has ended and its guide has gone home. */
@@ -112,27 +118,40 @@ export function PrivateHuntCard({ hunt, busy, onShowOnMap, onCollect, onOpenQues
   onOpenQuest: (h: PrivateHunt, w: Quest) => void;
   onLeaderboard: (h: PrivateHunt) => void;
   onReport: (h: PrivateHunt) => void;
+  /** Given once I may add a page to the event's group capsule. */
+  onRemember?: () => void;
+  /** The punch card and replays, once a run on foot is finished. */
+  onRun?: () => void;
+  /** Given when the finished run has saved routes to watch. */
+  onReplay?: () => void;
 }) {
-  const t = useHuntText();
+  const t = useHuntText(), e = useEventText();
+  const f = useOnFootText();
+  const home = fromHome(hunt);
   const typeName = useQuestTypeName();
   const { language } = useLanguage();
   const done = !!hunt.finished_at;
   const stage = guideStage(hunt);
   const tasks = privateTasks(hunt, t, typeName, (w) => onOpenQuest(hunt, w));
   // What the guide is waiting for, said on the card too, so the Quest sheet alone is enough to know what's next.
-  const guideNote = stage === "start" ? t.talkToGuide : stage === "collect" ? (collectAnywhere(hunt) ? t.collectHere : t.backToGuide) : "";
+  const guideNote = home ? "" : stage === "start" ? t.talkToGuide : stage === "collect" ? (collectAnywhere(hunt) ? t.collectHere : t.backToGuide) : "";
   return <HuntCard
-    kicker={t.privateKicker} kickerTone={C.brass}
+    kicker={[t.privateKicker, hunt.play_mode && e.play[hunt.play_mode], isOrienteering(hunt) && f.styles.orienteering].filter(Boolean).join(" · ")} kickerTone={C.brass}
     title={hunt.name}
     subtitle={done ? t.privateFinished : huntWindow(hunt, language, t)}
-    clock={hunt} startNote={t.privateLimit} upNote={t.privateTimeUpNote}
+    clock={hunt} startNote={home ? e.limit : t.privateLimit} upNote={t.privateTimeUpNote}
     progress={`${t.questCount(doneCount(hunt), hunt.quests.length)}　${t.pointsOf(hunt.points, totalPoints(hunt))}`}
-    tasks={tasks}
+    // Once there is a replay to watch, it comes before a list of ticks (the punch card is in "Your run").
+    tasks={onReplay ? undefined : tasks}
     note={guideNote || (hunt.route_mode === "ordered" ? t.questLockedNote : undefined)}
     actions={<View style={{ gap: spacing.sm }}>
-      {stage === "collect" && collectAnywhere(hunt)
+      {home ? <Btn title={stage === "start" ? e.open : stage === "playing" ? e.goOn : e.result} disabled={busy} onPress={() => onShowOnMap(hunt)} />
+        : stage === "collect" && collectAnywhere(hunt)
         ? <Btn title={t.collectStamp} disabled={busy} onPress={() => onCollect(hunt)} />
         : stage !== "done" && stage !== "over" && <Btn quiet title={stage === "playing" ? t.showQuests : t.findGuide} onPress={() => onShowOnMap(hunt)} />}
+      {!!onRemember && <Btn quiet={home || stage === "playing"} title={e.remember} onPress={onRemember} />}
+      {!!onReplay && <Btn title={f.replay} onPress={onReplay} />}
+      {!!onRun && <Btn quiet title={f.yourRun} onPress={onRun} />}
       {hunt.leaderboard_visible
         ? <Btn quiet title={t.leaderboard} onPress={() => onLeaderboard(hunt)} />
         : <Text style={{ fontFamily: sans, fontSize: 12, color: C.muted }}>{t.leaderboardHidden}</Text>}
@@ -250,6 +269,8 @@ export function QuestScreen({ hunt, quest, meters, busy, error, tries, result, o
   onClose: () => void; onComplete: (answer?: string, qr?: string) => void;
 }) {
   const t = useHuntText();
+  const f = useOnFootText();
+  const { language } = useLanguage();
   const typeName = useQuestTypeName();
   const g = useGameText();
   const insets = useSafeAreaInsets();
@@ -272,6 +293,7 @@ export function QuestScreen({ hunt, quest, meters, busy, error, tries, result, o
   const puzzle = quest.quest_type === "puzzle";
   const spin = quest.quest_type === "spin";
   const catching = quest.quest_type === "restore";
+  const flag = isOrienteering(hunt) && quest.quest_type === "arrive";
   const started = guideStage(hunt) !== "start";
   const needsQr = quest.quest_type === "arrive" && quest.arrive_check === "gps_qr";
   const ready = started && near && !done && !shut && !wait;
@@ -286,7 +308,7 @@ export function QuestScreen({ hunt, quest, meters, busy, error, tries, result, o
     : catching ? t.caught(quest.caught_count ?? 0, quest.catch_count ?? 0)
     : !near ? t.walkCloserQuest(distanceText(meters - reach))
     : spin ? g("spinHint")
-    : needsQr ? t.questHowQr : t.questHow[quest.quest_type as keyof HuntText["questHow"]] ?? "";
+    : needsQr ? t.questHowQr : flag ? f.how : t.questHow[quest.quest_type as keyof HuntText["questHow"]] ?? "";
   const small = puzzle && !done;
 
   return <View style={[{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 40 }, spin ? noWebSelect : null]}>
@@ -305,6 +327,7 @@ export function QuestScreen({ hunt, quest, meters, busy, error, tries, result, o
         dim={(done && !result) || shut || !started} label={spin ? g("spinHint") : quest.name} onSpin={() => onComplete()}>
         {result && <QuestPointsReward label={`+${t.pointsShort(result.points)}`} spin={spin} />}
       </SpinDisc>
+      {!!result && flag && <View style={{ maxWidth: 420, padding: 10, borderRadius: radii.md, backgroundColor: "rgba(246,248,251,.92)" }}><PunchCard run={privateRunOf(hunt)} zh={language === "zh"} fresh={quest.id} /></View>}
       {!!quest.description && !done && <Text style={{ alignSelf: "stretch", maxWidth: 420, fontFamily: sans, fontSize: 14, lineHeight: 22, color: C.ink, backgroundColor: "rgba(246,248,251,.9)", borderRadius: radii.md, overflow: "hidden", paddingHorizontal: spacing.md, paddingVertical: 10 }}>{quest.description}</Text>}
 
       {!done && !shut && puzzle && <View style={{ alignSelf: "stretch", maxWidth: 420, gap: spacing.sm }}>
@@ -334,7 +357,7 @@ export function QuestScreen({ hunt, quest, meters, busy, error, tries, result, o
       {/* A spin quest is played on the picture and a catch quest counts by itself, so only these need a button. */}
       {!done && !spin && !catching && <Pressable accessibilityRole="button" disabled={!canAct || busy} onPress={() => needsQr ? setScanning(true) : onComplete(puzzle ? answer : undefined)}
         style={{ alignItems: "center", backgroundColor: C.blue, borderRadius: radii.pill, paddingVertical: 13, opacity: !canAct || busy ? .5 : 1, ...shadows.card }}>
-        <Text style={{ fontFamily: serif, fontSize: 16, color: C.white }}>{needsQr ? t.scanQr : puzzle ? t.answerSend : t.checkInHere}</Text>
+        <Text style={{ fontFamily: serif, fontSize: 16, color: C.white }}>{needsQr ? t.scanQr : puzzle ? t.answerSend : flag ? f.punch : t.checkInHere}</Text>
       </Pressable>}
       <Pressable accessibilityRole="button" onPress={onClose} style={{ alignItems: "center", backgroundColor: result ? C.blue : "rgba(246,248,251,.94)", borderRadius: radii.pill, paddingVertical: 13, ...shadows.card }}>
         <Text style={{ fontFamily: serif, fontSize: 16, color: result ? C.white : C.ink }}>{g(result ? "done" : "leave")}</Text>

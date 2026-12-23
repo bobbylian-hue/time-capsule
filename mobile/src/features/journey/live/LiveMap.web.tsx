@@ -1,23 +1,23 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { View } from "react-native";
+import { mapLink } from "./mapLink";
 import type { LiveMapHandle, LiveMapProps, MapMessage } from "./types";
 
 export const LiveMap = forwardRef<LiveMapHandle, LiveMapProps>(function LiveMap({ html, state, onSelect, onTap, onFollowChange, onNames, onViewport, onBuilder }, ref) {
   const frame = useRef<HTMLIFrameElement | null>(null);
-  const [ready, setReady] = useState(false);
+  // Counts the times the page has loaded: the state goes out again after each.
+  const [ready, setReady] = useState(0);
   const handlers = useRef({ onSelect, onTap, onFollowChange, onNames, onViewport, onBuilder });
   handlers.current = { onSelect, onTap, onFollowChange, onNames, onViewport, onBuilder };
-  // Commands sent before the map has loaded wait for it, so a screen can frame the map as it opens.
-  const waiting = useRef<object[]>([]);
-  const live = useRef(false);
   const send = (m: object) => frame.current?.contentWindow?.postMessage({ __tcin: JSON.stringify(m) }, "*");
-  const post = (m: object) => { if (live.current) send(m); else waiting.current.push(m); };
+  const [link] = useState(() => mapLink(send));
+  const post = link.post;
   useImperativeHandle(ref, () => ({ recenter: () => post({ type: "recenter" }), focus: (lat, lng) => post({ type: "focus", lat, lng }), walk: (lat, lng) => post({ type: "walk", lat, lng }), city: (lat, lng, zoom) => post({ type: "city", lat, lng, zoom }), fit: (points, view) => post({ type: "fit", points, ...view }), motion: (m) => post(m), command: (m) => post(m) }));
   useEffect(() => {
     const listen = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow || typeof e.data?.__tcmap !== "string") return;
       const m = JSON.parse(e.data.__tcmap) as MapMessage;
-      if (m.type === "ready") { live.current = true; setReady(true); waiting.current.splice(0).forEach(send); }
+      if (m.type === "ready") { setReady((n) => n + 1); link.ready(); }
       else if (m.type === "select") handlers.current.onSelect(m.id);
       else if (m.type === "tap") handlers.current.onTap?.(m.lat, m.lng);
       else if (m.type === "follow") handlers.current.onFollowChange?.(m.follow);

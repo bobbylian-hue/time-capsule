@@ -1,0 +1,117 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+vi.stubGlobal("__DEV__", true);
+vi.mock("@react-native-async-storage/async-storage", () => { const m = new Map<string, string>(); return { default: {
+  getItem: async (k: string) => m.get(k) ?? null, setItem: async (k: string, v: string) => { m.set(k, v); }, removeItem: async (k: string) => { m.delete(k); } } }; });
+vi.mock("./supabase", () => ({ supabase: { rpc: vi.fn(async () => { throw new Error("offline"); }), auth: { getSession: async () => ({ data: { session: null } }) } } }));
+
+const foot = await import("./onFoot");
+const { huntProblems, blankDraft } = await import("./privateHuntOrganizer") as unknown as { huntProblems: (d: object, q: object[]) => string[]; blankDraft: () => object };
+const admin = await import("./cityHuntAdmin");
+const { onFootStrings } = await import("../features/hunt/onFootStrings");
+
+const HERE = { lat: 25.0384, lng: 121.5634 };
+const run = (over: object = {}) => ({ kind: "private" as const, id: "h", name_zh: "", name_en: "", style: "challenge" as const, ordered: false, started_at: new Date(Date.now() - 60_000).toISOString(), ends_at: null, finished_at: null,
+  area: { ...HERE, radius_m: 500 }, stops: [], ...over });
+
+describe("the route kept on the phone", () => {
+  it("skips points that say nothing new", () => {
+    const one = foot.addPoint([], { t: 0, ...HERE });
+    expect(foot.addPoint(one, { t: 1, lat: HERE.lat + .001, lng: HERE.lng })).toBe(one);
+    expect(foot.addPoint(one, { t: 9, ...HERE })).toBe(one);
+    expect(foot.addPoint(one, { t: 9, lat: HERE.lat + .001, lng: HERE.lng })).toHaveLength(2);
+  });
+  it("never grows past the limit and keeps both ends", () => {
+    let r: { t: number; lat: number; lng: number }[] = [];
+    for (let i = 0; i < 5000; i++) r = foot.addPoint(r, { t: i * 5, lat: 25 + i * .0001, lng: 121.5 });
+    expect(r.length).toBeLessThanOrEqual(foot.MAX_POINTS);
+    expect(r[0]!.t).toBe(0); expect(r[r.length - 1]!.t).toBe(4999 * 5);
+  });
+  it("records only a running hunt, inside its area, with a usable position", async () => {
+    const r = run({ id: "rec" });
+    await foot.runRecorder.add(r, { ...HERE, accuracy: 200 });
+    await foot.runRecorder.add(r, { lat: 25.2, lng: 121.5, accuracy: 5 });
+    await foot.runRecorder.add({ ...r, finished_at: new Date().toISOString() }, { ...HERE, accuracy: 5 });
+    await foot.runRecorder.add({ ...r, ends_at: new Date(Date.now() - 1000).toISOString() }, { ...HERE, accuracy: 5 });
+    expect(await foot.runRecorder.route(r)).toHaveLength(0);
+    await foot.runRecorder.add(r, { ...HERE, accuracy: 5 });
+    expect(await foot.runRecorder.route(r)).toHaveLength(1);
+    await foot.runRecorder.forget(r);
+    expect(await foot.runRecorder.route(r)).toHaveLength(0);
+    expect(await AsyncStorage.getItem(`tc-run-route:private:rec:${r.started_at}`)).toBeNull();
+  });
+});
+
+describe("replays", () => {
+  it("puts a runner on the line between two points, and stops at the ends", () => {
+    const pts = [{ t: 10, lat: 0, lng: 0 }, { t: 20, lat: 1, lng: 2 }];
+    expect(foot.routeAt(pts, 0)).toMatchObject({ lat: 0, lng: 0 });
+    expect(foot.routeAt(pts, 15)).toMatchObject({ lat: .5, lng: 1 });
+    expect(foot.routeAt(pts, 99)).toMatchObject({ lat: 1, lng: 2 });
+  });
+  it("lists my run first, then the fastest", () => {
+    const r = (id: string, you: boolean, duration_s: number) => ({ id, user: id, name: id, you, duration_s, points: [], punches: [] });
+    expect(foot.byTime([r("slow", false, 90), r("me", true, 300), r("fast", false, 50)]).map((x) => x.id)).toEqual(["me", "fast", "slow"]);
+  });
+});
+
+describe("the sample hunt", () => {
+  beforeEach(() => { foot.resetFootSample(); });
+  it("is played flag by flag within its own circle, then lists saved routes", async () => {
+    const at = (lat: number, lng: number) => ({ lat, lng, accuracy: 5 });
+    let h = await foot.playedHunts.join((await foot.playedHunts.preview("tpe040", null))!);
+    h = await foot.playedHunts.start(h, at(HERE.lat, HERE.lng));
+    expect(foot.isOrienteering(h)).toBe(true);
+    const first = h.quests[0]!;
+    await expect(foot.playedHunts.complete(h, first, at(first.location_lat! + .0006, first.location_lng!))).rejects.toMatchObject({ code: "too_far" });
+    for (const w of h.quests) h = (await foot.playedHunts.complete(h, w, at(w.location_lat!, w.location_lng!))).hunt;
+    const r = foot.privateRunOf(h);
+    expect(r.finished_at).toBeTruthy();
+    expect(r.stops.every((s) => foot.punchTime(r, s) !== null)).toBe(true);
+    expect((await foot.savedRoutes.list(r)).some((x) => x.you)).toBe(false);
+    await foot.savedRoutes.save(r, [{ t: 0, ...HERE }, { t: 9, lat: 25.039, lng: 121.562 }]);
+    expect((await foot.savedRoutes.list(r))[0]!.you).toBe(true);
+    // Running it again clears the card and clock but keeps the saved run to race against.
+    foot.runAgain();
+    h = (await foot.playedHunts.mine({ userId: "", at: null, previewAllowed: true } as never)).find((x) => x.id === foot.FOOT_SAMPLE_ID)!;
+    expect(h.started_at).toBeNull(); expect(h.quests.every((w) => !w.done_at)).toBe(true);
+    h = await foot.playedHunts.start(h, at(HERE.lat, HERE.lng));
+    for (const w of h.quests) h = (await foot.playedHunts.complete(h, w, at(w.location_lat!, w.location_lng!))).hunt;
+    await foot.savedRoutes.save(foot.privateRunOf(h), [{ t: 0, ...HERE }, { t: 5, lat: 25.039, lng: 121.562 }]);
+    const own = (await foot.savedRoutes.list(r)).filter((x) => x.you);
+    expect(own).toHaveLength(2);
+    for (const x of own) await foot.savedRoutes.remove(x.id);
+    expect((await foot.savedRoutes.list(r)).some((x) => x.you)).toBe(false);
+  });
+  it("has a finished hunt whose replay is there to watch", async () => {
+    const h = (await foot.playedHunts.mine({ userId: "", at: null, previewAllowed: true } as never)).find((x) => x.id === foot.PAST_SAMPLE_ID)!;
+    const r = foot.privateRunOf(h), list = await foot.savedRoutes.list(r);
+    expect(list).toHaveLength(4); expect(list[0]!.you).toBe(true); expect(foot.totalTime(r)).toBe(list[0]!.duration_s);
+    expect(foot.canRunAgain(r)).toBe(false);
+  });
+});
+
+describe("the styles", () => {
+  const lm = { id: "l", ...HERE, name_zh: "塔", name_en: "Tower" };
+  it("turns a City Hunt's Landmark quest into a flag and back", () => {
+    const h = { ...admin.newHunt(lm, { zh: "台北", en: "Taipei" }), keeper: { ...HERE, spot_zh: "a", spot_en: "a" } };
+    expect(admin.huntProblems(h)).toEqual([]);
+    const flags = admin.withStyle(h, "orienteering", lm);
+    expect(flags.quests.map((q) => q.type)).toEqual(["arrive"]);
+    expect(admin.huntProblems(flags)).toEqual([]);
+    expect(admin.withStyle(flags, "challenge", lm).quests.map((q) => q.type)).toEqual(["landmark"]);
+    expect(admin.huntProblems({ ...h, style: "orienteering" })).toEqual(["flags_only"]);
+  });
+  it("lets an organizer's orienteering hunt have arrive quests only", () => {
+    const d = { ...blankDraft(), name: "x", style: "orienteering" };
+    const w = (quest_type: string) => ({ quest_type, arrive_check: "gps", location_lat: 25, location_lng: 121 });
+    expect(huntProblems(d, [w("arrive")])).toEqual([]);
+    expect(huntProblems(d, [w("arrive"), w("question")])).toEqual(["flagsOnly"]);
+  });
+});
+
+it("has every line in both languages", () => {
+  const keys = (o: object): string[] => Object.entries(o).flatMap(([k, v]) => v && typeof v === "object" ? keys(v).map((x) => `${k}.${x}`) : [k]);
+  expect(keys(onFootStrings.en)).toEqual(keys(onFootStrings.zh));
+});

@@ -22,7 +22,9 @@ export type LiveState = { you: { lat: number; lng: number } | null; heading?: nu
   /** Admin map search: where the found place is (a small wax-red dot). */
   mark?: { lat: number; lng: number } | null;
   /** Map builder R2: the Landmarks' monuments to draw (monuments.ts paintMonuments); without it the built-in three show. */
-  monuments?: import("./monuments").MonumentPaint };
+  monuments?: import("./monuments").MonumentPaint;
+  /** A player's city drawn over this map; without it the map keeps its usual colours. */
+  city?: import("../../city/cityLayers").CityPaint | null };
 /** walk: the player's figure strolls to a spot inside the pickup circle (a picture only; the real position and the server's checks never change). */
 export type LiveMapHandle = { recenter: () => void; focus: (lat: number, lng: number) => void; walk: (lat: number, lng: number) => void;
   /** Fly to another city and look around it from above its buildings (the City Explorer). */
@@ -56,7 +58,19 @@ export type MapMotion =
   | { type: "hop"; lat: number; lng: number; ms: number }
   | { type: "ping"; id: string; kind: "arrive" | "burst" | "shake" }
   | { type: "speed"; k: number }
-  | { type: "hopReset" };
+  /** Replays (replayScript.ts): the map beside the street as `who` sees it. No runs ends the replay. Points are [seconds, lat, lng]; hits are [index in stops, seconds]. */
+  | { type: "runs"; runs: { id: string; name: string; /** "Mei's view" */ view: string; color: string; figure: string | null; walk: string | null; /** Their portrait, which moves on the orienteering map. */ face: string | null; points: [number, number, number][]; hits: [number, number][] }[];
+      stops?: { n: number; lat: number; lng: number; /** Its quest pin in the street; without one, an orienteering flag. */ photo?: string | null; frame?: string | null }[]; who?: string; /** Drawn on an orienteering map. */ sport?: boolean; /** The controls are joined up in order. */ ordered?: boolean }
+  /** Frames the whole course, `bottom` px clear for the panel over the map. The page keeps it framed; moved away, it shows a button back. */
+  | { type: "runsFit"; points: { lat: number; lng: number }[]; top: number; bottom: number; label: string }
+  | { type: "runsWho"; id: string }
+  /** The moment to show, and how many seconds of the run pass per second while it plays. */
+  | { type: "runsAt"; t: number; play: boolean; rate?: number }
+  /** The orienteering map under a hunt you are playing. No stops brings the normal map back. */
+  | { type: "sport"; stops: { n: number; lat: number; lng: number; done?: boolean }[]; start?: { lat: number; lng: number } | null; ordered?: boolean }
+  | { type: "hopReset" }
+  /** Your city (cityLayers.ts): stand over it, shake a capsule about to rise, or let the whole city take its new level's look. */
+  | { type: "cityView" } | { type: "cityReveal"; level: number };
 export type LiveMapProps = {
   html: string;
   state: LiveState;
