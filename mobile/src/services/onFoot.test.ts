@@ -61,6 +61,12 @@ describe("replays", () => {
     expect(foot.routeAt(pts, 15)).toMatchObject({ lat: .5, lng: 1 });
     expect(foot.routeAt(pts, 99)).toMatchObject({ lat: 1, lng: 2 });
   });
+  it("ends a run at its finish, not at its last recorded place", () => {
+    const run = { points: [{ t: 0, lat: 0, lng: 0 }, { t: 70, lat: 1, lng: 1 }], punches: [{ quest_id: "a", t: 51 }, { quest_id: "b", t: 72 }], duration_s: 72 };
+    expect(foot.runEnd(run)).toBe(72);
+    expect(foot.runEnd({ ...run, duration_s: 71 })).toBe(72);
+    expect(foot.runEnd({ ...run, punches: [] })).toBe(72);
+  });
   it("finds only the route saved from this very run, not another of mine with the same time", () => {
     const r = (id: string, you: boolean, started_at?: string) => ({ id, user: id, name: id, you, duration_s: 300, started_at, points: [], punches: [] });
     const list = [r("old", true, "2026-12-01T08:00:00+00:00"), r("friend", false, "2026-12-02T08:00:00.000Z"), r("undated", true)];
