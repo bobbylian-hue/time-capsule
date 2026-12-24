@@ -123,8 +123,8 @@ const shops=(name,sign,glow)=>drawn(name,256,64,box=>{box('#5B5650',0,0,256,64);
 // Signs hang out over the pavement from the houses along the route, blank like the shops they stand for.
 const SIGN=['#C6402F','#E7B53C','#2F7D5B','#F3EFE4','#2F5D8A','#D9743A'];
 function signs(route){const f=[],rnd=(a,b)=>{const v=Math.sin(a*12.9898+b*78.233)*43758.5453;return v-Math.floor(v)};
-  for(const h of world.houses){const turn=h.q.reduce((n,p,i)=>i?n+h.q[i-1][0]*p[1]-p[0]*h.q[i-1][1]:0,0)>0?1:-1;
-    for(let i=1;i<h.q.length&&f.length<700;i++){const a=h.q[i-1],b=h.q[i],d=hyp(a,b);if(d<4)continue;const u=[(b[0]-a[0])/d,(b[1]-a[1])/d],out=[u[1]*turn,-u[0]*turn];
+  for(const h of world.houses){if(!route.some(q=>q[0]>h.x0-40&&q[0]<h.x1+40&&q[1]>h.y0-40&&q[1]<h.y1+40))continue;const turn=h.q.reduce((n,p,i)=>i?n+h.q[i-1][0]*p[1]-p[0]*h.q[i-1][1]:0,0)>0?1:-1;
+    for(let i=1;i<h.q.length&&f.length<1600;i++){const a=h.q[i-1],b=h.q[i],d=hyp(a,b);if(d<4)continue;const u=[(b[0]-a[0])/d,(b[1]-a[1])/d],out=[u[1]*turn,-u[0]*turn];
       for(let k=2;k<d-1;k+=6.5){const p=[a[0]+u[0]*k,a[1]+u[1]*k],v=rnd(p[0]|0,p[1]|0);if(v<.4||!route.some((q,n)=>n&&Math.abs(q[0]-p[0])<40&&segD(p,route[n-1],q)<16))continue;const w=.7+v*.5,x=[p[0]+out[0]*.15,p[1]+out[1]*.15];
         if(within(world.houses,[x[0]+out[0]*(w+.6),x[1]+out[1]*(w+.6)],0))continue;const e=[x[0]+out[0]*w,x[1]+out[1]*w],t=.09,low=3.3+(v*10%1)*.8,ring=[[x,-t],[e,-t],[e,t],[x,t],[x,-t]].map(([z,o])=>LL([z[0]+u[0]*o,z[1]+u[1]*o]));
         f.push({type:'Feature',properties:{b:low,h:low+1.6+v*2,c:SIGN[v*97%6|0]},geometry:{type:'Polygon',coordinates:[ring]}})}}}return f}
