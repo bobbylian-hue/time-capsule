@@ -1568,6 +1568,14 @@ export type Database = {
         Returns: Json
       }
       admin_city_hunts: { Args: { p_region: string }; Returns: Json }
+      admin_city_level_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      admin_city_level_settings_save: {
+        Args: { p_copy_costs: number[]; p_costs: number[]; p_note?: string }
+        Returns: Json
+      }
       admin_city_map: { Args: { p_region: string }; Returns: Json }
       admin_landmark_set: {
         Args: { p_id: string; p_landmark: Json; p_note?: string }
@@ -1979,6 +1987,7 @@ export type Database = {
         Args: { lat1: number; lat2: number; lng1: number; lng2: number }
         Returns: number
       }
+      friend_city: { Args: { p_city: string; p_user: string }; Returns: Json }
       game_nearby: {
         Args: { p_accuracy: number; p_lat: number; p_lng: number }
         Returns: Json
@@ -2139,6 +2148,7 @@ export type Database = {
       leave_group_capsule: { Args: { p_id: string }; Returns: Json }
       list_group_capsules: { Args: Record<PropertyKey, never>; Returns: Json }
       mark_seen: { Args: { p_id: string }; Returns: undefined }
+      my_city: { Args: { p_city: string }; Returns: Json }
       my_collection: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2489,6 +2499,10 @@ export type Database = {
       todays_hunt_friends: { Args: { p_city: string }; Returns: Json }
       todays_hunt_lesson_done: {
         Args: { p_city: string; p_lesson_id: string; p_ordinal: number }
+        Returns: Json
+      }
+      upgrade_city_capsule: {
+        Args: { p_city: string; p_request_id: string; p_vessel: string }
         Returns: Json
       }
       vessel_stock: {
