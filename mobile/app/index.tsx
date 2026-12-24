@@ -2,13 +2,15 @@ import React, { useEffect } from "react";
 import { router } from "expo-router";
 import { GROUP_CAPSULES } from "../src/services/groupCapsules";
 import { pendingJoin } from "../src/services/pendingJoin";
-import { Text } from "react-native";
+import { View } from "react-native";
 import { useAuth } from "../src/services/auth";
 import { useLanguage } from "../src/i18n";
 import AuthScreen from "../src/features/auth/AuthScreen";
 import ProfileScreen from "../src/features/profile/ProfileScreen";
 import JourneyScreen from "../src/features/journey/JourneyScreen";
 import { Screen, Body, Button } from "../src/components/Screen";
+import { SealLoader } from "../src/components/SealLoader";
+import { C } from "../src/theme";
 export default function Index() {
   const a = useAuth(),
     { t } = useLanguage();
@@ -22,7 +24,7 @@ export default function Index() {
     });
     return () => { active = false; };
   }, [ready]);
-  if (a.loading) return <Text>{t("loading")}</Text>;
+  if (a.loading) return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.paper }}><SealLoader label={t("loading")} /></View>;
   if (a.error)
     return (
       <Screen>

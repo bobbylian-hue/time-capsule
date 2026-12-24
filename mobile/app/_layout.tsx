@@ -3,21 +3,14 @@ import React from "react";
 import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { StatusBar } from "expo-status-bar";
-import { useFonts } from "expo-font";
-import { NotoSerifTC_400Regular } from "@expo-google-fonts/noto-serif-tc/400Regular";
-import { NotoSansTC_400Regular } from "@expo-google-fonts/noto-sans-tc/400Regular";
-import { LXGWWenKaiTC_400Regular } from "@expo-google-fonts/lxgw-wenkai-tc/400Regular";
+import { useAppFonts } from "../src/appFonts";
 import { VesselSettingsProvider } from "../src/components/Vessel";
 import { LanguageProvider } from "../src/i18n";
 import { AuthProvider } from "../src/services/auth";
 import { MusicProvider } from "../src/services/music";
 import { RetireAlarms } from "../src/services/retireAlarms";
 export default function RootLayout() {
-  const [loaded] = useFonts({
-    NotoSerifTC: NotoSerifTC_400Regular,
-    NotoSansTC: NotoSansTC_400Regular,
-    LXGWWenKaiTC: LXGWWenKaiTC_400Regular,
-  });
+  const loaded = useAppFonts();
   if (!loaded) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
