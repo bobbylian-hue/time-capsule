@@ -28,6 +28,7 @@ import { HUNT_COPIES, huntCopies } from "../../services/cityLevels";
 import { CoinChip, type CityGame } from "../city/useCityGame";
 import { CoinIcon } from "../../components/CoinIcon";
 import { COINS, UNLIMITED_BALLS } from "../../services/waxBalls";
+import { Rise, useCounted } from "../../components/motion";
 import { shareText } from "../../components/shareText";
 import { hopMs } from "../journey/live/hop";
 import { LessonCard } from "../quests/LessonCard";
@@ -94,6 +95,9 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
   const arrived = useRef<() => void>(() => {});
   const speed = useRef(1);
   const alive = useRef(true);
+  /** The day couldn't be loaded, which is not the same as having no hunt today. */
+  const [failed, setFailed] = useState(false);
+  const counted = useCounted(score);
   const start = useRef<Spot>({ lat: city.lat, lng: city.lng });
   const flip = useRef(new Animated.Value(0)).current;
   const shake = useRef(new Animated.Value(0)).current;
@@ -113,11 +117,15 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
   const show = (d: TodaysHunt, drop = false) => onMap({ pins: pins(d, drop), you: start.current });
   const everything = (d: TodaysHunt) => [{ lat: city.lat, lng: city.lng }, ...d.quests.map(spot)];
 
+  const load = () => {
+    setFailed(false); setPhase("loading");
+    todaysHunt.today(city.id).then((d) => { if (alive.current) void begin(d); }).catch((e) => { if (!alive.current) return; setFailed(!(e instanceof TodaysHuntError && e.code === "hunt_unavailable")); setPhase("empty"); });
+  };
   useEffect(() => {
     alive.current = true;
     map.current?.motion({ type: "hopReset" });
     map.current?.motion({ type: "speed", k: 1 });
-    todaysHunt.today(city.id).then((d) => { if (alive.current) void begin(d); }).catch((e) => { if (!alive.current) return; if (!(e instanceof TodaysHuntError && e.code === "hunt_unavailable")) setNote(x.error); setPhase("empty"); });
+    load();
     return () => { alive.current = false; map.current?.motion({ type: "hopReset" }); map.current?.motion({ type: "speed", k: 1 }); onMap(null); };
   }, [city.id]);
 
@@ -189,7 +197,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
   const board = rows ?? ranked([{ name: "", avatar: null, score, finished: true, you: true, time_s: null }]);
   const mine = board.find((r) => r.you);
   const boardRow = (r: BoardRow, key: string) => <View key={key} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 8, borderRadius: 14, backgroundColor: r.you ? "#E8F0F8" : undefined }}>
-    <Text style={{ minWidth: 24, fontFamily: serif, fontSize: 17, color: r.rank === 1 ? C.brass : C.muted, textAlign: "center" }}>{r.rank}</Text>
+    <Text style={{ minWidth: 24, fontFamily: serif, fontSize: 17, color: r.rank === 1 ? C.brassInk : C.muted, textAlign: "center" }}>{r.rank}</Text>
     <Avatar avatar={r.you ? profile?.avatar as Record<string, unknown> | null : r.avatar} size={36} />
     <Text numberOfLines={1} style={{ flex: 1, fontFamily: sans, fontSize: 16, color: C.ink, fontWeight: r.you ? "600" : "400" }}>{r.you ? t.you : r.name}</Text>
     {r.time_s !== null && <Text style={{ fontFamily: sans, fontSize: 13, color: C.muted, fontVariant: ["tabular-nums"] }}>{clockText(r.time_s)}</Text>}
@@ -355,7 +363,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
         <View style={{ flex: 1 }} pointerEvents="none" />
         <Combo n={combo} label={t.combo(combo)} />
         {phase === "finale" && cityGame ? <CoinChip coins={cityGame.city.coins ?? 0} /> : <View accessibilityRole="text" accessibilityLabel={t.score(score)} style={{ height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: C.blue, justifyContent: "center", ...shadows.card }}>
-          <Text style={{ fontFamily: serif, fontSize: 16, color: C.white }}>{t.score(score)}</Text>
+          <Text style={{ fontFamily: serif, fontSize: 16, color: C.white, fontVariant: ["tabular-nums"] }}>{t.score(counted)}</Text>
         </View>}
       </View>
       {(phase === "loading" || phase === "moving") && !reduced && <View pointerEvents="box-none" style={{ alignItems: "flex-end", paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>
@@ -392,7 +400,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
         {phase === "finale" && day && <View style={[card, { gap: 12 }]}>
           <Text accessibilityRole="header" style={{ fontFamily: serif, fontSize: 20, color: C.ink }}>{t.board}</Text>
           <ScrollView style={{ maxHeight: 264, marginHorizontal: -8 }}>
-            {board.map((r, i) => boardRow(r, String(i)))}
+            {board.map((r, i) => <Rise key={`${rows ? "all" : "you"}${i}`} turn={i}>{boardRow(r, String(i))}</Rise>)}
           </ScrollView>
           {/* Further down than the list shows at first: your own line stays in sight below it. */}
           {!!mine && board.indexOf(mine) >= 5 && <View style={{ marginHorizontal: -8 }}>{boardRow(mine, "you")}</View>}
@@ -403,8 +411,11 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
         </View>}
 
         {phase === "empty" && <View style={[card, { gap: 10 }]}>
-          <Text style={{ fontFamily: serif, fontSize: 17, color: C.ink }}>{t.nothing}</Text>
-          <Btn title={t.close} onPress={close} />
+          <Text style={{ fontFamily: serif, fontSize: 17, color: C.ink }}>{failed ? x.error : t.nothing}</Text>
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <Btn flex quiet={failed} title={t.close} onPress={close} />
+            {failed && <Btn flex title={t.retry} onPress={load} />}
+          </View>
         </View>}
         {!!note && <Text accessibilityRole="alert" style={{ alignSelf: "center", marginTop: 8, backgroundColor: C.ink, color: C.white, fontFamily: sans, fontSize: 13, paddingHorizontal: 16, paddingVertical: 9, borderRadius: radii.pill, overflow: "hidden" }}>{note}</Text>}
       </SafeAreaView>

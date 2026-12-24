@@ -30,8 +30,8 @@ export function MemorySheet({ hunt, me, onClose, onSaved }: {
   const [page, setPage] = useState<GroupPage | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
-  useEffect(() => { let on = true; void groupEvent.myPage(hunt, me).then((p) => { if (on) setPage(p ?? BLANK); }); return () => { on = false; }; }, [hunt.id]);
-  const set = (patch: Partial<GroupPage>) => setPage((p) => ({ ...(p ?? BLANK), ...patch }));
+  useEffect(() => { let on = true; void groupEvent.myPage(hunt, me).then((p) => { if (on) setPage(p ?? BLANK); }, () => { if (on) setNote(e.memoryLoad); }); return () => { on = false; }; }, [hunt.id]);
+  const set = (patch: Partial<GroupPage>) => setPage((p) => p && ({ ...p, ...patch }));
   const pick = async (source: "camera" | "library") => {
     setNote("");
     try {

@@ -54,9 +54,12 @@ export function useCityGame(map: React.RefObject<LiveMapHandle | null>, userId: 
   /** The try under way: a retry after a lost answer sends the same id, so it is never paid twice. */
   const request = useRef<{ key: string; id: string } | null>(null);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  // An answer asked for before a level-up must not put the old level back.
+  const asked = useRef(0);
   const load = useCallback(() => {
+    const ask = ++asked.current;
     if (!CITY_LEVELS || !userId) { setCities({}); return; }
-    for (const id of LEVEL_CITIES) void cityLevels.mine(id).then((c) => { if (alive.current) setCities((all) => ({ ...all, [id]: c })); }, () => {});
+    for (const id of LEVEL_CITIES) void cityLevels.mine(id).then((c) => { if (alive.current && ask === asked.current) setCities((all) => ({ ...all, [id]: c })); }, () => {});
   }, [userId]);
   useFocusEffect(load);
   const city = (shown && cities[shown]) || null;
@@ -73,6 +76,7 @@ export function useCityGame(map: React.RefObject<LiveMapHandle | null>, userId: 
       const next = await cityLevels.raise(city.city_id, vessel, request.current.id);
       if (!alive.current) return;
       request.current = null;
+      asked.current++;
       setOpen(null);
       const later = (ms: number, what: () => void) => setTimeout(() => { if (alive.current) what(); }, reduced ? 0 : ms);
       // The popup goes first, so the colour is seen spreading through the streets.
