@@ -12,7 +12,7 @@ export const TODAYS_HUNT_SAMPLE = !TODAYS_HUNT_BACKEND && typeof __DEV__ !== "un
 /** Today's Hunt replaces the daily price card in the City Explorer wherever this is on. */
 export const TODAYS_HUNT = TODAYS_HUNT_BACKEND || TODAYS_HUNT_SAMPLE;
 /** Everyone's scores and times for the day. Switch on when `todays_hunt_board` and `todays_hunt_start` are applied; until then a release shows you and your friends. */
-export const HUNT_BOARD_BACKEND = false;
+export const HUNT_BOARD_BACKEND = true;
 const HUNT_BOARD_SAMPLE = !HUNT_BOARD_BACKEND && typeof __DEV__ !== "undefined" && __DEV__;
 /** A finished day pays this many wax balls, once. */
 export const TODAYS_HUNT_REWARD = 3;
