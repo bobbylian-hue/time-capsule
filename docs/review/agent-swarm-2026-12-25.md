@@ -55,13 +55,17 @@ Today the app stores that a lesson was finished, but not whether the answer was 
 5. **More questions:** by the agents' count, a city starts repeating after about 21 to 25 days.
 6. The first-catch bonus resets at midnight UTC, which is 8 am in Taipei. It should use the city's own day.
 
+7. **Font caching:** browsers ask the server again about each font piece on every visit. A cache rule in `vercel.json` would avoid that.
+
 ## The agents
 18 hired. Three cut:
 - **Motion research:** quotes it hadn't checked and a wrong claim about browsers.
 - **Open data:** quiz questions like "what is the latitude of…". Its licence facts were kept.
 - **What Taipei looks like:** none of its 6 Google Maps screenshots were usable. Its 12 Wikimedia photos were.
 
-Best: **speed** (found the fonts), **broken screens** (found the real bugs) and **sharing** (corrected its own mistake). No online talk had a transcript good enough to quote.
+Best: **speed** (found the fonts), **broken screens** (found the real bugs) and **sharing** (corrected its own mistake). The first two also reviewed the finished work. They found three small mistakes, now fixed.
+
+No online talk had a transcript good enough to quote.
 
 ## For Roy to decide
 1. Right answers are blue in the app. You once asked for green. Which one?
