@@ -123,9 +123,7 @@ function IdeaDetail({ idea, reload }: { idea: Idea; reload: () => void }) {
       " · " +
       idea.name_zh +
       " / " +
-      idea.name_en +
-      " · " +
-      idea.tier,
+      idea.name_en,
     idea[language === "zh" ? "description_zh" : "description_en"],
     idea.reference_url,
     "Opening: " + idea.opening + "; idle: " + idea.idle,
@@ -150,7 +148,7 @@ function IdeaDetail({ idea, reload }: { idea: Idea; reload: () => void }) {
       >
         {t.reference}
       </Text>
-      <Pill label={idea.kind + " · " + idea.tier} />
+      <Pill label={idea.kind} />
       {idea.done && <Pill label={t.done} />}
       <AButton
         title={t.copy}
@@ -192,8 +190,9 @@ function Review({
   const [note, setNote] = useState(""),
     [kind, setKind] = useState<"spawn" | "landmark" | "shop">("spawn"),
     [price, setPrice] = useState("20");
-  const [tier, setTier] = useState(idea.tier === "earned" ? "rare" : idea.tier),
-    [regions, setRegions] = useState([idea.region]);
+  // Every vessel is equally likely (Roy, 2026-12-23); the server still asks for the old tier.
+  const tier = idea.tier === "earned" ? "rare" : idea.tier;
+  const [regions, setRegions] = useState([idea.region]);
   const [hours, setHours] = useState<[number, number] | null>(null);
   const [dates, setDates] = useState<[string, string] | null>(null);
   const landmarks = useLoad(
@@ -289,14 +288,6 @@ function Review({
               />
               {kind === "spawn" ? (
                 <>
-                  <Choice
-                    value={tier}
-                    onChange={setTier}
-                    options={Object.entries(t.tiers).map(([value, label]) => ({
-                      value,
-                      label,
-                    }))}
-                  />
                   <Text>{t.regions}</Text>
                   <View
                     style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}

@@ -140,7 +140,7 @@ function Labeled({ text, children }: { text: string; children: React.ReactNode }
   return <View style={{ gap: 4 }}><Text style={{ fontFamily: sans, fontSize: 12, color: C.muted }}>{text}</Text>{children}</View>;
 }
 
-/** The city's rare vessel (the default), or any vessel by name. */
+/** Any of the city's vessels (the default), or any vessel by name. */
 function VesselPicker({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
   const l = useLevelText();
   const { language } = useLanguage();

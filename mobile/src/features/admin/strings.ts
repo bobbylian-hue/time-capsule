@@ -1,7 +1,7 @@
 // The admin's wording (docs/design/admin.md). Kept apart from strings.ts like the organizer's, since
 // players never see it.
 import { useLanguage } from "../../i18n";
-import type { AdminRole, Habitat, QueueKind, Rarity } from "../../services/admin";
+import type { AdminRole, Habitat, QueueKind } from "../../services/admin";
 
 const strings = {
   zh: {
@@ -67,7 +67,6 @@ const strings = {
     waveSettings: "每一波",
     waveEvery: (m: number) => `每 ${m} 分鐘一波`,
     showChance: (p: number) => `每個點 ${p}% 機會出現`,
-    weights: (c: number, u: number, r: number) => `普通 ${c} · 少見 ${u} · 稀有 ${r}`,
     nearbyMax: (n: number) => `玩家身邊最多 ${n} 個`,
     spinReward: (min: number, max: number) => min === max ? `驛站轉一次 ${min} 個蠟球` : `驛站轉一次 ${min}–${max} 個蠟球`,
     editSpin: "改驛站轉一次的蠟球",
@@ -76,7 +75,6 @@ const strings = {
     spinNote: "一般驛站每轉一次，從最少到最多之間隨機給。下一次轉就生效，可在活動紀錄復原。",
     caughtToday: "今天收服",
     caughtWeek: "這週收服",
-    rarity: { common: "普通", uncommon: "少見", rare: "稀有" } satisfies Record<Rarity, string>,
     habitat: { park: "公園", water: "水邊", square: "廣場" } satisfies Record<Habitat, string>,
     allDay: "全天",
     allYear: "全年",
@@ -259,7 +257,6 @@ const strings = {
       fromCountry: (country: string) => `來自${country}`,
       rules: (vessel: string) => `${vessel}的規則`,
       rulesEverywhere: "這些規則在這個容器出現的每個地方都一樣。",
-      rarityLabel: "稀有度",
       habitatLabel: "地點類型",
       any: "不限",
       hoursLabel: "時間（當地）",
@@ -279,7 +276,6 @@ const strings = {
       editLength: "改每一波長度",
       waveSettingsTitle: "每一波的設定",
       chanceLabel: "每個點出現膠囊的機會",
-      weightsLabel: "稀有度比重",
       nearbyLabel: "玩家身邊最多幾個",
       lengthTitle: "每一波的長度",
       minutes: (m: number) => `${m} 分鐘`,
@@ -350,7 +346,6 @@ const strings = {
     waveSettings: "Each wave",
     waveEvery: (m: number) => `A new wave every ${m} min`,
     showChance: (p: number) => `${p}% chance at each spot`,
-    weights: (c: number, u: number, r: number) => `Common ${c} · Uncommon ${u} · Rare ${r}`,
     nearbyMax: (n: number) => `Up to ${n} near a player`,
     spinReward: (min: number, max: number) => min === max ? `${min} wax balls per Waypost spin` : `${min}–${max} wax balls per Waypost spin`,
     editSpin: "Change the Waypost spin reward",
@@ -359,7 +354,6 @@ const strings = {
     spinNote: "Each spin of a common Waypost gives a random number between these. It applies from the next spin and can be undone in Activity.",
     caughtToday: "Caught today",
     caughtWeek: "This week",
-    rarity: { common: "Common", uncommon: "Uncommon", rare: "Rare" } satisfies Record<Rarity, string>,
     habitat: { park: "Park", water: "Waterside", square: "Square" } satisfies Record<Habitat, string>,
     allDay: "All day",
     allYear: "All year",
@@ -538,7 +532,6 @@ const strings = {
       fromCountry: (country: string) => `From ${country}`,
       rules: (vessel: string) => `Rules for ${vessel}`,
       rulesEverywhere: "These rules apply everywhere this vessel appears.",
-      rarityLabel: "Rarity",
       habitatLabel: "Habitat",
       any: "Any",
       hoursLabel: "Hours (local)",
@@ -558,7 +551,6 @@ const strings = {
       editLength: "Change wave length",
       waveSettingsTitle: "Wave settings",
       chanceLabel: "Chance a spot shows a capsule",
-      weightsLabel: "Rarity weights",
       nearbyLabel: "Most near a player",
       lengthTitle: "Wave length",
       minutes: (m: number) => `${m} min`,

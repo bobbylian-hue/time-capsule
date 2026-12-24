@@ -9,16 +9,16 @@ import { ADMIN_EDIT, admin, can, type Region, type SpawnRule, type Spawning } fr
 import { C, radii, sans, serif, spacing } from "../../theme";
 import { useAdmin } from "./AdminShell";
 import { useAdminText, type AdminText } from "./strings";
-import { AButton, Card, Failed, Loading, Page, Pill, Section, Segmented, Stat, VesselThumb, useColumns, useLoad, type Tone } from "./ui";
+import { AButton, Card, Failed, Loading, Page, Pill, Section, Segmented, Stat, VesselThumb, useColumns, useLoad } from "./ui";
 import { PlaceEditor, RuleSheet, WaveEditButtons } from "./SpawnEditor";
 import { ADMIN_HUNT_LOOP } from "../../services/adminHuntLoop";
 import { SpinButton, spinOf } from "./SpinControls";
 import { LevelsLink } from "./LevelsScreen";
 import { WAYPOST_LEVELS } from "../../services/waypostLevels";
+import { UNLIMITED_BALLS } from "../../services/waxBalls";
 import { CopiesButton, VesselCopies, perCatchOf } from "./CopiesControls";
 import { useHuntLoopText } from "./huntLoopStrings";
 
-const RARITY_TONE: Record<string, Tone> = { common: "blue", uncommon: "plum", rare: "brass" };
 const vesselName = (v: string, lang: "zh" | "en") => (VESSELS as any)[v]?.name[lang] ?? v;
 
 export default function CapsulesScreen() {
@@ -54,9 +54,9 @@ function WaveSettings({ config, children }: { config: Spawning["config"]; childr
   const next = config.next_length;
   const at = next ? new Date(next.starts_at) : null;
   const items = [a.waveEvery(config.wave_minutes), a.showChance(Math.round(config.spawn_chance * 100)),
-    a.weights(config.weights.common, config.weights.uncommon, config.weights.rare), a.nearbyMax(config.nearby_max),
+    a.nearbyMax(config.nearby_max),
     ...(ADMIN_HUNT_LOOP ? [h.copiesPerCatch(perCatchOf(config))] : []),
-    ...(spinOf(config) ? [a.spinReward(...spinOf(config)!)] : [])];
+    ...(!UNLIMITED_BALLS && spinOf(config) ? [a.spinReward(...spinOf(config)!)] : [])];
   return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignItems: "center" }}>
     <Text style={{ fontFamily: serif, fontSize: 14, color: C.ink, marginRight: 4 }}>{a.waveSettings}</Text>
     {items.map((x) => <Pill key={x} label={x} />)}
@@ -67,7 +67,6 @@ function WaveSettings({ config, children }: { config: Spawning["config"]; childr
 
 function RuleLine({ rule, a }: { rule: SpawnRule; a: AdminText }) {
   return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-    {rule.rarity && <Pill tone={RARITY_TONE[rule.rarity]} label={a.rarity[rule.rarity]} />}
     {rule.habitat && <Pill label={a.habitat[rule.habitat]} />}
     <Pill label={rule.hours ? a.hours(rule.hours[0], rule.hours[1]) : a.allDay} />
     <Pill label={rule.dates ? a.dates(rule.dates[0], rule.dates[1]) : a.allYear} />
@@ -143,7 +142,7 @@ function ByVessel({ data, cities, onSaved }: { data: Spawning; cities: Region[];
                 <Text numberOfLines={1} style={{ fontFamily: sans, fontSize: 12, color: r.regions.length ? C.blue : C.muted }}>
                   {r.regions.length ? `${a.appearsIn} ${r.regions.map(place).join("、")}` : a.nowhere}
                 </Text>
-                {(r.rarity || r.hours || r.dates || r.habitat) && <RuleLine rule={r} a={a} />}
+                {(r.hours || r.dates || r.habitat) && <RuleLine rule={r} a={a} />}
                 {onSaved && r.regions.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel={a.ed.rules(vesselName(r.vessel, language))} onPress={() => setRule(r)}>
                   <Text style={{ fontFamily: sans, fontSize: 13, color: C.blue }}>{a.ed.edit} ›</Text>
                 </Pressable>}
