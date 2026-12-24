@@ -2496,11 +2496,13 @@ export type Database = {
         Args: { p_answer: Json; p_city: string; p_ordinal: number }
         Returns: Json
       }
+      todays_hunt_board: { Args: { p_city: string }; Returns: Json }
       todays_hunt_friends: { Args: { p_city: string }; Returns: Json }
       todays_hunt_lesson_done: {
         Args: { p_city: string; p_lesson_id: string; p_ordinal: number }
         Returns: Json
       }
+      todays_hunt_start: { Args: { p_city: string }; Returns: undefined }
       upgrade_city_capsule: {
         Args: { p_city: string; p_request_id: string; p_vessel: string }
         Returns: Json
