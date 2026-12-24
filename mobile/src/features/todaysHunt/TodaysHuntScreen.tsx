@@ -45,6 +45,10 @@ const spot = (q: Quest): Spot => ({ lat: q.location_lat, lng: q.location_lng });
 const pinId = (q: Quest) => `hunt-day-${q.quest_id}`;
 const FALLBACK_STATE: GameState = { xp: 0, level: 1, xp_to_next: 0, wax_balls: 0, gold_balls: 0 };
 
+/** On its own, so counting up redraws only the number. */
+const Score = ({ value, text }: { value: number; text: (n: number) => string }) =>
+  <Text style={{ fontFamily: serif, fontSize: 16, color: C.white, fontVariant: ["tabular-nums"] }}>{text(useCounted(value))}</Text>;
+
 /**
  * Today's Hunt over the Journey map (docs/design/hunt-loop.md, section 1): the pins drop in, the figure hops
  * along a trail to each one, its quest card flips up, the pin turns purple, and a treasure chest opens at the end.
@@ -97,7 +101,6 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
   const alive = useRef(true);
   /** The day couldn't be loaded, which is not the same as having no hunt today. */
   const [failed, setFailed] = useState(false);
-  const counted = useCounted(score);
   const start = useRef<Spot>({ lat: city.lat, lng: city.lng });
   const flip = useRef(new Animated.Value(0)).current;
   const shake = useRef(new Animated.Value(0)).current;
@@ -363,7 +366,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
         <View style={{ flex: 1 }} pointerEvents="none" />
         <Combo n={combo} label={t.combo(combo)} />
         {phase === "finale" && cityGame ? <CoinChip coins={cityGame.city.coins ?? 0} /> : <View accessibilityRole="text" accessibilityLabel={t.score(score)} style={{ height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: C.blue, justifyContent: "center", ...shadows.card }}>
-          <Text style={{ fontFamily: serif, fontSize: 16, color: C.white, fontVariant: ["tabular-nums"] }}>{t.score(counted)}</Text>
+          <Score value={score} text={t.score} />
         </View>}
       </View>
       {(phase === "loading" || phase === "moving") && !reduced && <View pointerEvents="box-none" style={{ alignItems: "flex-end", paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>

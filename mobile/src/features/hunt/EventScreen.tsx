@@ -165,7 +165,7 @@ export function EventScreen({ hunt: first, language, map, onMap, onChange, onClo
       const got = await eventHunts.collect(p, null).catch(() => null);
       if (!alive.current) return;
       setBusy(false); setUnpaid(!got);
-      if (got) { setHunt(got); setShot((n) => n + 1); } else setNote(e.rewardError);
+      if (got) { setHunt(got); setShot((n) => n + 1); }
     }
     onChange();
     if (p.leaderboard_visible) void eventHunts.leaderboard(p).then((r) => { if (alive.current) setRows(r); }).catch(() => {});
@@ -312,7 +312,11 @@ export function EventScreen({ hunt: first, language, map, onMap, onChange, onClo
               <Text style={{ fontFamily: serif, fontSize: 15, color: C.ink }}>{h.rankPoints(r.points)}</Text>
             </View>; })}
           </ScrollView>}
-          {unpaid ? <Btn title={e.retry} disabled={busy} onPress={() => void finale(hunt)} /> : me && canRemember(hunt) ? <Btn title={e.remember} onPress={() => setWriting(true)} /> : <Btn title={e.close} onPress={close} />}
+          {unpaid && <>
+            <Text accessibilityRole="alert" style={{ alignSelf: "center", fontFamily: sans, fontSize: 13, color: C.wax }}>{e.rewardError}</Text>
+            <Btn quiet title={e.retry} disabled={busy} onPress={() => void finale(hunt)} />
+          </>}
+          {me && canRemember(hunt) ? <Btn title={e.remember} onPress={() => setWriting(true)} /> : <Btn title={e.close} onPress={close} />}
         </View>}
         {!!note && <Text accessibilityRole="alert" style={{ alignSelf: "center", marginTop: 8, backgroundColor: C.ink, color: C.white, fontFamily: sans, fontSize: 13, paddingHorizontal: 16, paddingVertical: 9, borderRadius: radii.pill, overflow: "hidden" }}>{note}</Text>}
       </SafeAreaView>
