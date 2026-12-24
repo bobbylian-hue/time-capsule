@@ -28,11 +28,19 @@ export const mapPalette = {
   building: "#E6E0D3", buildingTop: "#EEE9DE", road: "#FFFFFF", roadCase: "#D5DDE7", major: "#F1E2BF", label: C.blue, halo: "#F6F8FB",
 };
 
-const BUILDING_H = ["min", ["*", ["coalesce", ["get", "height"], 9], TOY_SCALE], TOY_MAX_M];
+/** One of a few values, always the same one for the same building. */
+const each = (values: unknown[]) => ["match", ["%", ["to-number", ["id"], 0], values.length], ...values.slice(1).flatMap((v, i) => [i + 1, v]), values[0]];
+// Most buildings in the tiles have no height. Those stand 3 to 6 floors high, so a street's roofs aren't one flat sheet.
+const REAL_H = ["coalesce", ["get", "height"], each([13, 10, 16, 12, 19, 14, 9])];
+const BUILDING_H = ["min", ["*", REAL_H, TOY_SCALE], TOY_MAX_M];
+// Tile, plaster, brick and concrete side by side, and glass for the towers: quiet enough for the pins to stand out.
+const BUILDING_COLOR = ["case", [">=", REAL_H, 70], each(["#C3D3DF", "#CBD8DC", "#B9CBDA"]), each(["#EDE4D3", "#E2DED6", "#E9D8C8", "#DADDD8", "#F0E8DC", "#DFCFC2", "#D9DFE3"])];
 function vectorStyle(pmtiles: string, builder = false) {
   return {
     version: 8,
     glyphs: "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf",
+    // Low sun from behind the camera's left shoulder: walls keep their colour and still turn a corner.
+    light: { anchor: "viewport", position: [1.15, 210, 35], intensity: .28 },
     sources: { base: { type: "vector", url: `pmtiles://${pmtiles}`, attribution: "© OpenStreetMap · Protomaps" } },
     layers: [
       { id: "bg", type: "background", paint: { "background-color": mapPalette.water } },
@@ -43,10 +51,11 @@ function vectorStyle(pmtiles: string, builder = false) {
       { id: "waterline", type: "line", source: "base", "source-layer": "water", paint: { "line-color": mapPalette.waterLine, "line-width": 1.2 } },
       { id: "road-case", type: "line", source: "base", "source-layer": "roads", filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road", "minor_road"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": mapPalette.roadCase, "line-width": ["interpolate", ["linear"], ["zoom"], 13, 2, 17, 12, 19, 22] } },
       { id: "roads", type: "line", source: "base", "source-layer": "roads", filter: ["in", ["get", "kind"], ["literal", ["highway", "major_road", "minor_road", "path"]]], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["match", ["get", "kind"], ["highway", "major_road"], mapPalette.major, mapPalette.road], "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1, 17, ["match", ["get", "kind"], "path", 2, 9], 19, ["match", ["get", "kind"], "path", 4, 18]] } },
-      { id: "buildings", type: "fill-extrusion", source: "base", "source-layer": "buildings", minzoom: 15, filter: ["!", ["in", ["id"], ["literal", SEED_IDS]]], paint: { "fill-extrusion-color": mapPalette.building, "fill-extrusion-height": BUILDING_H, "fill-extrusion-opacity": .82 } },
+      { id: "buildings", type: "fill-extrusion", source: "base", "source-layer": "buildings", minzoom: 15, filter: ["!", ["in", ["id"], ["literal", SEED_IDS]]], paint: { "fill-extrusion-color": BUILDING_COLOR, "fill-extrusion-height": BUILDING_H, "fill-extrusion-opacity": .94 } },
       // Landmark buildings from the tiles, repainted in the monument blue.
       { id: "monument-tiles", type: "fill-extrusion", source: "base", "source-layer": "buildings", minzoom: 15, filter: ["in", ["id"], ["literal", SEED_IDS]], paint: { "fill-extrusion-base": ["*", ["coalesce", ["get", "min_height"], 0], tileMatch(SEED, 0, 0)], "fill-extrusion-height": ["*", ["coalesce", ["get", "height"], 9], tileMatch(SEED, 0, 0)], "fill-extrusion-color": tileMatch(SEED, 1, C.blue), "fill-extrusion-opacity": 1, "fill-extrusion-vertical-gradient": true } },
-      ...(builder ? BUILDER_LAYERS : []),
+      ...(builder ? BUILDER_LAYERS : [{ id: "streets", type: "symbol", source: "base", "source-layer": "roads", minzoom: 16, filter: ["in", ["get", "kind"], ["literal", ["major_road", "minor_road"]]],
+        layout: { "symbol-placement": "line", "symbol-spacing": 320, "text-field": ["coalesce", ["get", "name:zh-Hant"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-letter-spacing": .1 }, paint: { "text-color": C.muted, "text-halo-color": "#FFFFFF", "text-halo-width": 1.6 } }]),
       { id: "places", type: "symbol", source: "base", "source-layer": "places", filter: ["in", ["get", "kind"], ["literal", ["neighbourhood", "locality", "macrohood"]]], layout: { "text-field": ["coalesce", ["get", "name:zh-Hant"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-letter-spacing": .08 }, paint: { "text-color": mapPalette.label, "text-halo-color": mapPalette.halo, "text-halo-width": 1.6 } },
     ],
   };
