@@ -682,6 +682,7 @@ export type Database = {
           route_mode: string
           starts_at: string
           status: string
+          style: string
           time_limit_min: number | null
         }
         ComputedFields: never
@@ -722,6 +723,7 @@ export type Database = {
           route_mode?: string
           starts_at: string
           status?: string
+          style?: string
           time_limit_min?: number | null
         }
         Update: {
@@ -761,6 +763,7 @@ export type Database = {
           route_mode?: string
           starts_at?: string
           status?: string
+          style?: string
           time_limit_min?: number | null
         }
         Relationships: [
@@ -2034,6 +2037,17 @@ export type Database = {
       hunt_publish: { Args: { p_hunt: string }; Returns: Json }
       hunt_report: { Args: { p_hunt: string }; Returns: undefined }
       hunt_review: { Args: { p_hunt: string }; Returns: Json }
+      hunt_route_delete: { Args: { p_id: string }; Returns: undefined }
+      hunt_route_save: {
+        Args: {
+          p_hunt: string
+          p_kind: string
+          p_points: Json
+          p_started_at?: string
+        }
+        Returns: Json
+      }
+      hunt_routes: { Args: { p_hunt: string; p_kind: string }; Returns: Json }
       hunt_update: {
         Args: { p_draft: Json; p_hunt: string }
         Returns: undefined
