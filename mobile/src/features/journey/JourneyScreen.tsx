@@ -16,7 +16,7 @@ import { useLanguage } from "../../i18n";
 import { useAuth } from "../../services/auth";
 import { MAP_BUILDER_R4_BACKEND, journeyCities } from "../../services/builderCities";
 import { CITIES as BUILTIN_CITIES, CITY_EXPLORER, cityAt, cityPuzzle, type ExplorerCity, type GuessResult, type PuzzleDay } from "../../services/cityPuzzle";
-import { cityReach, HuntError, hunt as hunts, keeperMark, onHuntChange, type Hunt } from "../../services/cityHunt";
+import { cityReach, HuntError, hunt as hunts, keeperMark, onHuntChange, type Hunt, type HuntFinish } from "../../services/cityHunt";
 import { distanceMeters } from "../../services/data";
 import type { PassportHunt } from "../../services/game";
 import { dodgeFights, game, GAME_ACTION_RADIUS_M, GAME_ENABLED, type CityLandmark, type CorruptedCapsule, type DevLetter, type GameState, type Nearby, type Waypost } from "../../services/game";
@@ -587,11 +587,11 @@ export default function JourneyScreen() {
   const at = () => fix ? { lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy } : null;
   const joinHunt = (x: Hunt) => huntAction(() => hunts.join(x));
   const finishHunt = (x: Hunt) => huntAction(() => hunts.finish(x, at()), (out) => {
-    const r = out as { xp_gained: number; gold_gained: number };
+    const r = out as HuntFinish;
     setKeeperOpen(false);
     if (ON_FOOT_HUNT && (out as { hunt?: Hunt }).hunt?.punches) setRunOpen(cityRunOf((out as { hunt: Hunt }).hunt));
     const took = (out as { hunt?: Hunt }).hunt?.today_s;
-    setToast([r.gold_gained || r.xp_gained ? h.gotReward(UNLIMITED_BALLS ? 0 : r.gold_gained, r.xp_gained) : h.gotStamp, took != null ? h.finishedIn(clockText(took)) : ""].filter(Boolean).join(" · "));
+    setToast([r.gold_gained || r.xp_gained ? h.gotReward(UNLIMITED_BALLS ? 0 : r.gold_gained, r.xp_gained, !!r.pack) : h.gotStamp, took != null ? h.finishedIn(clockText(took)) : ""].filter(Boolean).join(" · "));
   });
   const showHunt = (x: Hunt) => {
     setQuestOpen(false); setSelectedId(null); setGameCard(null);

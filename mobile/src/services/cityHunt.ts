@@ -39,7 +39,7 @@ export type Hunt = {
 /** How close a player must be to the Keeper and the quests: the hunt's own circle, else the normal map's. */
 export const cityReach = (h: Pick<Hunt, "pickup_radius_m">) =>
   h.pickup_radius_m && h.pickup_radius_m >= 20 && h.pickup_radius_m <= GAME_ACTION_RADIUS_M ? h.pickup_radius_m : GAME_ACTION_RADIUS_M;
-export type HuntFinish = { hunt: Hunt; xp_gained: number; gold_gained: number };
+export type HuntFinish = { hunt: Hunt; xp_gained: number; gold_gained: number; /** A sticker pack, the first time only. */ pack?: unknown };
 
 /** Fallbacks for hunts whose server object doesn't carry the spot names yet. */
 const KNOWN_NAMES: Record<string, { spot: { zh: string; en: string }; landmark: { zh: string; en: string } }> = {

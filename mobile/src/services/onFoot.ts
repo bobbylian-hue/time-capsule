@@ -107,6 +107,9 @@ export function routeAt(points: RoutePoint[], t: number): RoutePoint {
   const a = points[i - 1]!, b = points[i]!, k = (t - a.t) / Math.max(1, b.t - a.t);
   return { t, lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + (b.lng - a.lng) * k };
 }
+/** When a saved run is over: you may stand still at the last flag, so its last punch can come after its last recorded place. */
+export const runEnd = (r: Pick<SavedRoute, "points" | "punches" | "duration_s">) =>
+  Math.max(r.duration_s, r.points[r.points.length - 1]?.t ?? 0, ...r.punches.map((p) => p.t));
 const rpc = async <T>(fn: string, args: object): Promise<T> => {
   const { data, error } = await supabase.rpc(fn as never, args as never);
   if (error) throw new Error(error.message);

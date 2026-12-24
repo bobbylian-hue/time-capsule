@@ -21,6 +21,7 @@ import { useExplorerText } from "../explorer/strings";
 import { Btn, Chip } from "../journey/JourneyControls";
 import { hopMs } from "../journey/live/hop";
 import type { LiveMapHandle, LivePin } from "../journey/live/types";
+import { STICKERS } from "../../services/stickers";
 import { ArrivalStamp, Combo, Confetti, KeeperSay, ResultBar, type Mood } from "../quests/LessonFx";
 import { QuestCard, QuestScroll, questCardStyle as card, useQuestCardRoom } from "../quests/QuestCard";
 import { questPinFace } from "../quests/questArt";
@@ -290,7 +291,7 @@ export function EventScreen({ hunt: first, language, map, onMap, onChange, onClo
 
         {phase === "finale" && <View style={[card, { gap: 12, maxHeight: room }]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-            {!!hunt.reward_collected_at && <View accessible accessibilityLabel={e.stamp}><PrivateStampMark size={64} /></View>}
+            {!STICKERS && !!hunt.reward_collected_at && <View accessible accessibilityLabel={e.stamp}><PrivateStampMark size={64} /></View>}
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ fontFamily: serif, fontSize: 20, color: C.ink }}>{hunt.quests.every((w) => w.done_at) ? e.done : e.timeUp}</Text>
               <Text style={{ fontFamily: serif, fontSize: 24, color: C.plum }}>{e.score(hunt.points, totalPoints(hunt))}</Text>
