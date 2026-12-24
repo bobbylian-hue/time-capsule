@@ -130,4 +130,3 @@ export const BOX: Record<Colour, { bg: string; line: string }> = {
 export const RAINBOW = ["#f4a6cb", "#f9c99c", "#f3e486", "#a8e6c3", "#92ccf2", "#bba7f0"];
 /** Orange sparkles: [left %, top %, delay s, size px at a 112 px sticker]. */
 export const SPARKS: [number, number, number, number][] = [[2, 14, 0, 16], [86, 4, .5, 12], [94, 62, 1, 15], [6, 78, 1.4, 11], [60, 96, .8, 10]];
-export const SPARK_PATH = "M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0Z";

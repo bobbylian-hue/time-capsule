@@ -787,7 +787,7 @@ export default function JourneyScreen() {
         <Text style={{ fontFamily: serif, fontSize: 15, color: C.white }}>{g("close")}</Text>
       </Pressable>
     </View>}
-    {exploring && CITIES.length > 0 && !huntCity && !playing && !event && !replay && <CityExplorer cities={CITIES} day={puzzleDay} hunt={TODAYS_HUNT ? huntDays : undefined} index={cityIndex} onIndex={setCityIndex} balls={gameState?.wax_balls ?? null} language={language}
+    {exploring && CITIES.length > 0 && !huntCity && !playing && !event && !replay && <CityExplorer cities={CITIES} day={puzzleDay} hunt={TODAYS_HUNT ? huntDays : undefined} index={cityIndex} onIndex={setCityIndex} balls={UNLIMITED_BALLS ? null : gameState?.wax_balls ?? null} language={language}
       cityGame={cityPlay.gameOf} header={homeBar} footer={homeDock} onClose={toExplore} onPlay={(c) => TODAYS_HUNT ? setHuntCity(c.id) : setPlaying(c.id)} />}
     {exploring && huntCity && <TodaysHuntScreen city={CITIES.find((c) => c.id === huntCity)!} language={language} map={map} gameState={gameState} cityGame={cityPlay.gameOf(huntCity)}
       onState={setGameState} onMap={setHuntMap} onFinish={() => { earnSample(COINS.todaysHunt, huntCity); void loadGame(); }} onClose={closeHunt} />}

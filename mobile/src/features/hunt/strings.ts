@@ -93,7 +93,7 @@ const strings = {
     questCount: (done: number, total: number) => `${done} / ${total} 個任務`,
     pointsOf: (got: number, total: number) => `${got} / ${total} 分`,
     pointsShort: (n: number) => `${n} 分`,
-    questTypes: { arrive: "到達", spin: "轉盤", puzzle: "謎題", restore: "抓膠囊" } satisfies Record<PrivateHuntQuestType, string>,
+    questTypes: { arrive: "抵達", spin: "轉盤", puzzle: "問答", restore: "遊戲" } satisfies Record<PrivateHuntQuestType, string>,
     questHowQr: "走到這個地點，掃描主辦人留在現場的 QR 碼。",
     questHow: {
       arrive: "走到這個地點，然後按打卡。",
@@ -253,7 +253,7 @@ const strings = {
     questCount: (done: number, total: number) => `${done} / ${total} quests`,
     pointsOf: (got: number, total: number) => `${got} / ${total} points`,
     pointsShort: (n: number) => `${n} pt${n === 1 ? "" : "s"}`,
-    questTypes: { arrive: "Arrive", spin: "Spin", puzzle: "Puzzle", restore: "Catch" } satisfies Record<PrivateHuntQuestType, string>,
+    questTypes: { arrive: "Arrival", spin: "Spin", puzzle: "Question", restore: "Game" } satisfies Record<PrivateHuntQuestType, string>,
     questHowQr: "Walk to this spot and scan the QR code the organizer left there.",
     questHow: {
       arrive: "Walk to this spot, then tap Check in.",

@@ -3,6 +3,7 @@
 export const inviteStrings = {
   zh: {
     inviteBanner: (n) => `${n} 邀請你使用時光膠囊。登入後你們就會成為好友。`,
+    inviteHunt: (n, city) => `${n} 邀請你一起玩${city}尋寶。登入後你們就會成為好友。`,
     inviteAccepted: (n) => `已和 ${n} 成為好友`,
     inviteBad: "這個邀請連結無效。",
     inviteFriend: "邀請好友",
@@ -28,6 +29,8 @@ export const inviteStrings = {
   en: {
     inviteBanner: (n) =>
     `${n} invited you to Time Capsule. Sign in and you'll be friends.`,
+    inviteHunt: (n, city) =>
+    `${n} invited you to today's ${city} hunt. Sign in and you'll be friends.`,
     inviteAccepted: (n) => `You and ${n} are now friends`,
     inviteBad: "This invite link isn't valid.",
     inviteFriend: "Invite a friend",

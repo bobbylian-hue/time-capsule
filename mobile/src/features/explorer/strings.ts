@@ -105,7 +105,6 @@ const strings = {
 };
 
 export type ExplorerText = typeof strings.zh;
-export const explorerStrings = strings;
 export function useExplorerText(): ExplorerText {
   const { language } = useLanguage();
   return strings[language];

@@ -91,7 +91,7 @@ export function KeeperSay({ children, mood = "idle" }: { children: React.ReactNo
 export function ResultBar({ ok, title, sub, action, onPress, still }: { ok: boolean; title: string; sub?: string; action: string; onPress: () => void; still?: boolean }) {
   const reduced = useStill(still);
   const a = useRef(new Animated.Value(reduced ? 1 : 0)).current;
-  useEffect(() => { if (!reduced) Animated.spring(a, { toValue: 1, friction: 6, tension: 120, useNativeDriver: true }).start(); }, []);
+  useEffect(() => { if (!reduced) Animated.timing(a, { toValue: 1, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }, []);
   // Reduce Motion turned on mid-slide: jump to the end.
   useEffect(() => { if (reduced) { a.stopAnimation(); a.setValue(1); } }, [reduced]);
   const tone = ok ? LESSON.right : C.wax;
@@ -140,7 +140,7 @@ export function Combo({ n, label }: { n: number; label: string }) {
   if (n < 2) return null;
   return <View accessibilityRole="text" accessibilityLabel={label} style={{ flexDirection: "row", alignItems: "center", gap: 3, height: 32, paddingHorizontal: 10, borderRadius: 16, backgroundColor: "rgba(246,248,251,.94)" }}>
     <Text style={{ fontSize: 13, color: "#E08A3C" }}>🔥</Text>
-    <Text style={{ fontFamily: sans, fontSize: 13, fontWeight: "900", color: C.brass }}>{label}</Text>
+    <Text style={{ fontFamily: sans, fontSize: 13, fontWeight: "900", color: C.brassInk }}>{label}</Text>
   </View>;
 }
 
