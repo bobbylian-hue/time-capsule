@@ -145,7 +145,7 @@ function CityMapView({ map, onChanged }: { map: CityMap; onChanged: () => void }
   const out = map.wave.filter((w) => !w.caught);
   const groups = useMemo(() => map.region.vessels.map((vessel) => {
     const all = map.wave.filter((w) => w.vessel === vessel);
-    return { vessel, rarity: all[0]?.rarity ?? "common", out: all.filter((w) => !w.caught), caught: all.filter((w) => w.caught).length };
+    return { vessel, out: all.filter((w) => !w.caught), caught: all.filter((w) => w.caught).length };
   }).filter((g) => g.out.length || g.caught), [map]);
   const left = map.wave[0] ? minutesLeft(map.wave[0].expires_at, now) : null;
   const fillApi = useFill({ region: map.region, wayposts: map.wayposts, command: (m) => ref.current?.command(m), onSaved: () => { onChanged(); refresh(); },
@@ -476,7 +476,6 @@ function CityMapView({ map, onChanged }: { map: CityMap; onChanged: () => void }
             <Text style={{ fontFamily: sans, fontSize: 14, color: C.ink }}>{(VESSELS as any)[g.vessel]?.name[language] ?? g.vessel}</Text>
             <Text style={{ fontFamily: sans, fontSize: 12, color: C.muted }}>{a.inWave(g.out.length, g.caught)}</Text>
           </View>
-          <Pill tone={g.rarity === "rare" ? "brass" : g.rarity === "uncommon" ? "plum" : "blue"} label={a.rarity[g.rarity]} />
         </Pressable>;
       })}
     </View>
@@ -523,7 +522,6 @@ function Detail({ map, id, now }: { map: CityMap; id: string; now: number }) {
       <View style={{ flex: 1, gap: 6 }}>
         <Text style={{ fontFamily: serif, fontSize: 18, color: C.ink }}>{(VESSELS as any)[c.vessel]?.name[language] ?? c.vessel}</Text>
         <View style={{ flexDirection: "row", gap: 6 }}>
-          <Pill tone={c.rarity === "rare" ? "brass" : c.rarity === "uncommon" ? "plum" : "blue"} label={a.rarity[c.rarity]} />
           <Pill tone="plum" label={a.minutesLeft(minutesLeft(c.expires_at, now))} />
         </View>
         <Text style={{ fontFamily: sans, fontSize: 12, color: C.muted }}>{coords(c.lat, c.lng)}</Text>

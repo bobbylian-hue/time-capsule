@@ -90,7 +90,7 @@ function roll(key: string) {
   for (const ch of key) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   return h / 2 ** 32;
 }
-/** What one spot shows in one wave, following the same steps as the server: show or not, a rarity, then a vessel from the place's pool (falling back to neighbouring rarities). */
+/** What one spot shows in one wave, following the same steps as the server: show or not, then any vessel of the place's pool, all equally likely. */
 function resolve(region: string, spot: string, slot: number, pool: SpawnRule[], cfg: WaveConfig): SpawnRule | null {
   if (roll(`${spot}:${slot}:show`) >= cfg.spawn_chance) return null;
   const hour = new Date(slot * cfg.wave_minutes * 60000).getUTCHours();
@@ -98,12 +98,7 @@ function resolve(region: string, spot: string, slot: number, pool: SpawnRule[], 
   const open = pool.filter((r) => (!r.hours || (r.hours[0] <= r.hours[1] ? hour >= r.hours[0] && hour <= r.hours[1] : hour >= r.hours[0] || hour <= r.hours[1]))
     && (!r.dates || (r.dates[0] <= r.dates[1] ? md >= r.dates[0] && md <= r.dates[1] : md >= r.dates[0] || md <= r.dates[1])));
   if (!open.length) return null;
-  const total = cfg.weights.common + cfg.weights.uncommon + cfg.weights.rare;
-  const x = roll(`${spot}:${slot}:rarity`) * total;
-  const want: Rarity = x < cfg.weights.common ? "common" : x < cfg.weights.common + cfg.weights.uncommon ? "uncommon" : "rare";
-  const order: Rarity[] = want === "common" ? ["common", "uncommon", "rare"] : want === "uncommon" ? ["uncommon", "common", "rare"] : ["rare", "uncommon", "common"];
-  return [...open].sort((p, q) => order.indexOf(p.rarity ?? "common") - order.indexOf(q.rarity ?? "common")
-    || roll(`${spot}:${slot}:vessel:${p.vessel}`) - roll(`${spot}:${slot}:vessel:${q.vessel}`))[0];
+  return [...open].sort((p, q) => roll(`${spot}:${slot}:vessel:${p.vessel}`) - roll(`${spot}:${slot}:vessel:${q.vessel}`))[0];
 }
 function wave(region: Region): WaveCapsule[] {
   const slot = Math.floor(Date.now() / (config.wave_minutes * 60000));

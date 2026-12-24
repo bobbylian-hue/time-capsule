@@ -6,15 +6,13 @@ import { Pressable, Text, View } from "react-native";
 import { useLanguage } from "../../i18n";
 import { VESSELS } from "../shop/strings";
 import {
-  WAVE_LENGTHS, adminEdit, nextLengthStart, type Habitat, type Rarity, type Region, type SpawnChange, type SpawnPlace, type SpawnPreview,
+  WAVE_LENGTHS, adminEdit, nextLengthStart, type Habitat, type Region, type SpawnChange, type SpawnPlace, type SpawnPreview,
   type SpawnRule, type Spawning, type WaveConfig,
 } from "../../services/admin";
 import { C, radii, sans, serif, spacing } from "../../theme";
 import { useAdminText, type AdminText } from "./strings";
-import { AButton, Card, Choice, Field, Notice, Pill, Sheet, Stepper, VesselThumb, useColumns, type Tone } from "./ui";
+import { AButton, Card, Choice, Field, Notice, Pill, Sheet, Stepper, VesselThumb, useColumns } from "./ui";
 
-const RARITY_TONE: Record<string, Tone> = { common: "blue", uncommon: "plum", rare: "brass" };
-const RARITIES: Rarity[] = ["common", "uncommon", "rare"];
 const HABITATS: Habitat[] = ["park", "water", "square"];
 const vesselName = (v: string, lang: "zh" | "en") => (VESSELS as any)[v]?.name[lang] ?? v;
 const errorText = (a: AdminText, e: unknown) => a.error[(e as Error)?.message] ?? a.error.failed;
@@ -130,12 +128,12 @@ export function SpawnWindowFields({ hours, dates, setHours, setDates, defaultHou
 export function RuleSheet({ rule, cities, onClose, onSaved }: { rule: SpawnRule; cities: Region[]; onClose: () => void; onSaved: () => void }) {
   const a = useAdminText();
   const { language } = useLanguage();
-  const [rarity, setRarity] = useState<Rarity>(rule.rarity ?? "common");
   const [habitat, setHabitat] = useState<Habitat | "any">(rule.habitat ?? "any");
   const [hours, setHours] = useState<[number, number] | null>(rule.hours);
   const [dates, setDates] = useState<[string, string] | null>(rule.dates);
   const datesOk = validSpawnDates(dates);
-  const change: SpawnChange = { call: "rule", vessel: rule.vessel, rarity, habitat: habitat === "any" ? null : habitat,
+  // Every vessel is equally likely (Roy, 2026-12-23). The server still stores the old rarity, so it goes back as it came.
+  const change: SpawnChange = { call: "rule", vessel: rule.vessel, rarity: rule.rarity ?? "common", habitat: habitat === "any" ? null : habitat,
     // The whole day is the same as no window.
     hours: hours && !(hours[0] === 0 && hours[1] === 23) ? hours : null, dates: datesOk ? dates : rule.dates };
 
@@ -144,7 +142,6 @@ export function RuleSheet({ rule, cities, onClose, onSaved }: { rule: SpawnRule;
       <VesselThumb kind={rule.vessel} size={56} />
       <Text style={{ flex: 1, fontFamily: sans, fontSize: 13, lineHeight: 19, color: C.muted }}>{a.ed.rulesEverywhere}</Text>
     </View>
-    <Labelled label={a.ed.rarityLabel}><Choice value={rarity} onChange={setRarity} options={RARITIES.map((r) => ({ value: r, label: a.rarity[r] }))} /></Labelled>
     <Labelled label={a.ed.habitatLabel}>
       <Choice value={habitat} onChange={setHabitat} options={[{ value: "any" as const, label: a.ed.any }, ...HABITATS.map((h) => ({ value: h, label: a.habitat[h] }))]} />
     </Labelled>
@@ -152,23 +149,14 @@ export function RuleSheet({ rule, cities, onClose, onSaved }: { rule: SpawnRule;
   </ChangeSheet>;
 }
 
-/** Chance, rarity weights and how many appear near a player. */
+/** The chance of a capsule and how many appear near a player. */
 export function WaveSheet({ config, cities, onClose, onSaved }: { config: WaveConfig; cities: Region[]; onClose: () => void; onSaved: () => void }) {
   const a = useAdminText();
   const [chance, setChance] = useState(Math.round(config.spawn_chance * 100));
-  const [weights, setWeights] = useState(config.weights);
   const [nearby, setNearby] = useState(config.nearby_max);
-  const change: SpawnChange = { call: "wave", spawn_chance: chance / 100, weights, nearby_max: nearby };
+  const change: SpawnChange = { call: "wave", spawn_chance: chance / 100, weights: config.weights, nearby_max: nearby };
   return <ChangeSheet title={a.ed.waveSettingsTitle} change={change} cities={cities} onClose={onClose} onSaved={onSaved}>
     <Labelled label={a.ed.chanceLabel}><Stepper label={a.ed.chanceLabel} value={chance} min={10} max={100} step={5} format={(v) => `${v}%`} onChange={setChance} /></Labelled>
-    <Labelled label={a.ed.weightsLabel}>
-      <View style={{ gap: spacing.sm }}>
-        {RARITIES.map((r) => <View key={r} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <Pill tone={RARITY_TONE[r]} label={a.rarity[r]} />
-          <Stepper label={a.rarity[r]} value={weights[r]} min={0} max={100} step={5} onChange={(v) => setWeights({ ...weights, [r]: v })} />
-        </View>)}
-      </View>
-    </Labelled>
     <Labelled label={a.ed.nearbyLabel}><Stepper label={a.ed.nearbyLabel} value={nearby} min={1} max={12} onChange={setNearby} /></Labelled>
   </ChangeSheet>;
 }
@@ -252,7 +240,6 @@ export function PlaceEditor({ data, cities, onSaved }: { data: Spawning; cities:
                     <View style={{ flex: 1, gap: 4 }}>
                       <Text numberOfLines={1} style={{ fontFamily: serif, fontSize: 15, color: C.ink }}>{vesselName(r.vessel, language)}</Text>
                       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                        {r.rarity && <Pill tone={RARITY_TONE[r.rarity]} label={a.rarity[r.rarity]} />}
                         {r.habitat && <Pill label={a.habitat[r.habitat]} />}
                         {r.hours && <Pill label={a.hours(r.hours[0], r.hours[1])} />}
                         {r.dates && <Pill label={a.dates(r.dates[0], r.dates[1])} />}
