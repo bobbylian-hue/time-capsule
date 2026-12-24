@@ -124,8 +124,8 @@ export const kf = (rows: number[][], col: number) => ({ inputRange: rows.map((r)
 
 /** The rarity box colours around stickers (Shop odds, opening, tray, My stickers). */
 export const BOX: Record<Colour, { bg: string; line: string }> = {
-  grey: { bg: "#E9EDF1", line: "#8896A7" }, blue: { bg: "#E5EFF9", line: "#5684AA" },
-  yellow: { bg: "#FBF2D5", line: "#B59736" }, orange: { bg: "#FCEBDD", line: "#C27030" },
+  grey: { bg: "#ECEBE8", line: "#908E89" }, blue: { bg: "#CFE3F8", line: "#2F6FB0" },
+  yellow: { bg: "#FCEBA4", line: "#B98F12" }, orange: { bg: "#FBD6B8", line: "#D0661A" },
 };
 export const RAINBOW = ["#f4a6cb", "#f9c99c", "#f3e486", "#a8e6c3", "#92ccf2", "#bba7f0"];
 /** Orange sparkles: [left %, top %, delay s, size px at a 112 px sticker]. */
