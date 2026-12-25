@@ -3,7 +3,7 @@ import { useLanguage } from "../../i18n";
 // The demo week (docs/design/weekly-walk.md): five short hunts at home, a walk on Saturday, then the race.
 export const demoStrings = {
   zh: {
-    days: ["一", "二", "三", "四", "五", "六"], day: (n: number, title: string) => `第 ${n} 天 · ${title}`, play: "開始今天的尋寶", jump: "跳到週六",
+    days: ["一", "二", "三", "四", "五", "六"], day: (n: number, title: string) => `第 ${n} 天 · ${title}`, play: "開始今天的尋寶", jump: "現在就去走",
     words: (n: number) => `${n} 個詞`, wordsTitle: "你學會的詞", met: (n: number, all: number) => `週六路線 ${n} / ${all}`,
     km: (m: number) => `${(m / 1000).toFixed(1)} 公里`, goWalk: "出發", walk: "週六散步", done: (n: number) => `第 ${n} 天，完成`,
     next: (n: number, name: string) => `${n} · ${name}`, away: (m: number) => `${m} 公尺`, punch: "打孔", spin: "轉一轉", right: "答對了！", go: "下一站", finish: "看成績",
@@ -12,7 +12,7 @@ export const demoStrings = {
     shareText: (time: string) => `我用 ${time} 走完台北的週六散步，你也來試試？`, speed: "加速", switchTo: "EN",
   },
   en: {
-    days: ["M", "T", "W", "T", "F", "S"], day: (n: number, title: string) => `Day ${n} · ${title}`, play: "Play today's hunt", jump: "Jump to Saturday",
+    days: ["M", "T", "W", "T", "F", "S"], day: (n: number, title: string) => `Day ${n} · ${title}`, play: "Play today's hunt", jump: "Walk it now",
     words: (n: number) => n === 1 ? "1 word" : `${n} words`, wordsTitle: "Words you know", met: (n: number, all: number) => `Saturday's route ${n} / ${all}`,
     km: (m: number) => `${(m / 1000).toFixed(1)} km`, goWalk: "Start walking", walk: "Saturday walk", done: (n: number) => `Day ${n}, done`,
     next: (n: number, name: string) => `${n} · ${name}`, away: (m: number) => `${m} m`, punch: "Punch", spin: "Spin", right: "Right!", go: "Next stop", finish: "See your result",

@@ -106,7 +106,7 @@ export default function DemoScreen() {
             </View>
           </View> : <>
             <Pill title={now === SATURDAY ? t.goWalk : t.play} onPress={() => open(now === SATURDAY ? "walk" : "hunt")} />
-            {now < SATURDAY && <Pressable accessibilityRole="button" onPress={() => jump(SATURDAY)} hitSlop={8} style={{ alignSelf: "center" }}><Text style={{ fontFamily: sans, fontSize: 14, color: C.blue }}>{t.jump}</Text></Pressable>}
+            {now < SATURDAY && <Pressable accessibilityRole="button" onPress={() => { jump(SATURDAY); open("walk"); }} hitSlop={8} style={{ alignSelf: "center" }}><Text style={{ fontFamily: sans, fontSize: 14, fontWeight: "600", color: C.blue }}>{`${t.jump} · ${t.km(WALK.metres)}`}</Text></Pressable>}
           </>}
           {!!note && <Text accessibilityRole="alert" style={{ alignSelf: "center", fontFamily: sans, fontSize: 13, color: C.ink }}>{note}</Text>}
         </View>

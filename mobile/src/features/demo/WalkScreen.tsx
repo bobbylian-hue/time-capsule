@@ -137,12 +137,14 @@ export function WalkScreen({ zh, map, onMap, onDone, onClose }: {
     setTime(finishWalk(rest.current).duration_s);
     setStep("over");
   };
+  /** Out of the fight without a win: try again, or finish the walk without it. */
+  const leave = () => { setTries((n) => n + 1); setStep("ask"); };
   const toggle = () => { const k = fast ? 1 : 4; speed.current = k; setFast(!fast); map.current?.motion({ type: "speed", k }); void haptics.tick(); };
 
   if (step === "fight") return <DodgeFightScreen key={tries} state={STATE} onState={() => {}} avatar={{ set: "illus", id: "01" }}
     capsule={{ id: `walk-${tries}`, vessel: "bamboo-tower", rarity: "common", ...stop.at, expires_at: new Date(Date.now() + 3_600_000).toISOString(), attempts_left: 3 }}
-    onClose={(won?: boolean) => { if (won) solved(); else { setTries((n) => n + 1); setStep("ask"); } }}
-    home={{ onQuit: () => setStep("ask"), onBack: () => setStep("ask"), index: 0, total: 1, results: [], stage: { enemies: enemies.current, lives: DUNGEON_LIVES, maxLives: DUNGEON_LIVES, cards: {}, gates: true } }} />;
+    onClose={(won?: boolean) => { if (won) solved(); else leave(); }}
+    home={{ onQuit: leave, onBack: leave, index: 0, total: 1, results: [], stage: { enemies: enemies.current, lives: DUNGEON_LIVES, maxLives: DUNGEON_LIVES, cards: {}, gates: true } }} />;
 
   const head = `${stop.n} · ${name}`, asking = step === "ask" || step === "right";
   return <View pointerEvents="box-none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, zIndex: 34 }}>
@@ -188,6 +190,9 @@ export function WalkScreen({ zh, map, onMap, onDone, onClose }: {
           <Pressable accessibilityRole="button" onPress={() => { void haptics.tap(); setStep("fight"); }} style={({ pressed }) => ({ alignItems: "center", backgroundColor: C.wax, borderRadius: 999, paddingVertical: 13, opacity: pressed ? .88 : 1 })}>
             <Text style={{ fontFamily: serif, fontSize: 16, color: C.white }}>{t.start}</Text>
           </Pressable>
+          {tries > 0 && <Pressable accessibilityRole="button" onPress={() => { solved(); next(); }} hitSlop={6} style={{ alignItems: "center", paddingVertical: 4 }}>
+            <Text style={{ fontFamily: sans, fontSize: 15, fontWeight: "600", color: C.blue }}>{t.finish}</Text>
+          </Pressable>}
         </>}
         {step === "right" && !stop.lesson && <ResultBar key={stop.id} ok title={t.right} sub={stop.ask === "question" ? t.home : undefined} action={at + 1 < STOPS.length ? t.go : t.finish} still={reduced} onPress={next} />}
       </Animated.View>}

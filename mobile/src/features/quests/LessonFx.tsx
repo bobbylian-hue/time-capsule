@@ -144,7 +144,7 @@ export function Combo({ n, label }: { n: number; label: string }) {
   </View>;
 }
 
-/** "Arrived!" lands like a stamp over a burst of light, then calls onDone. */
+/** "Arrived!" lands like a stamp over a burst of light, above where the card comes up, then calls onDone. */
 export function ArrivalStamp({ title, place, onDone, still }: { title: string; place: string; onDone: () => void; still?: boolean }) {
   const reduced = useStill(still);
   const a = useRef(new Animated.Value(0)).current;
@@ -159,7 +159,7 @@ export function ArrivalStamp({ title, place, onDone, still }: { title: string; p
   }, []);
   // Reduce Motion turned on mid-stamp: stop (which finishes the sequence and calls onDone) and show it still.
   useEffect(() => { if (reduced) { a.stopAnimation(); out.stopAnimation(); a.setValue(1); out.setValue(1); } }, [reduced]);
-  return <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", opacity: out }}>
+  return <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: "40%", alignItems: "center", justifyContent: "center", opacity: out }}>
     {!reduced && <Animated.Image source={lightBurst} resizeMode="contain" style={{ position: "absolute", width: 420, height: 420,
       opacity: a.interpolate({ inputRange: [0, .3, 1], outputRange: [0, 1, .5] }),
       transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [.3, 1.1] }) }, { rotate: a.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "30deg"] }) }] }} />}

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, type ImageSourcePropType, KeyboardAvoidingView, Platform, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Image, type ImageSourcePropType, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { gameArt, vesselParts } from "../../art/manifest";
 import { ArtIcon } from "../../components/ArtIcon";
@@ -96,7 +96,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
   const [rows, setRows] = useState<BoardRow[] | null>(null);
   // F2: with the dungeon on, `run` holds the 3 stages' line-ups and `lives` carries over between them.
   // F3: `cards` are the run's skill cards, picked after stages 1 and 2 and lost when the run ends.
-  const [catching, setCatching] = useState<{ n: number; caught: number; results: boolean[]; lives?: number; run?: Enemy[][]; cards?: Cards }>({ n: 0, caught: 0, results: [] });
+  const [catching, setCatching] = useState<{ n: number; caught: number; results: boolean[]; lives?: number; run?: Enemy[][]; cards?: Cards; /** The quest whose dungeon was left part way. */ left?: string }>({ n: 0, caught: 0, results: [] });
   const stageLives = useRef(DUNGEON_LIVES);
   const stageCards = useRef<Cards>({});
   const [score, setScore] = useState(0);
@@ -287,10 +287,12 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
   };
   // Catch from home: one free throw screen per capsule, then the count goes to the server.
   const catchCount = quest?.catch_count ?? 3;
+  /** Back to the card. Start picks the run up at this stage, and the hunt can go on without it. */
+  const quitStage = () => { setCatching((c) => ({ ...c, lives: DUNGEON_LIVES, left: quest?.quest_id })); setPhase("card"); };
   const caughtOne = (caught: boolean) => {
     if (catching.run) {
-      // The dungeon: losing ends the run and leaves the quest open; winning all 3 stages restores every capsule.
-      if (!caught) { setCatching({ n: 0, caught: 0, results: [] }); setPhase("card"); return; }
+      // The dungeon: a lost stage is played again from its start with full lives; winning all 3 restores every capsule.
+      if (!caught) { quitStage(); return; }
       // Restore gives lives back as the next stage starts.
       const next = { ...catching, n: catching.n + 1, caught: catching.caught + 1, results: [...catching.results, true],
         cards: stageCards.current, lives: livesIntoStage(stageLives.current, stageCards.current) };
@@ -340,9 +342,8 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
     };
     const props = { capsule, state: gameState ?? FALLBACK_STATE, onState, onClose: caughtOne };
     if (catching.run) {
-      const quit = () => { setCatching({ n: 0, caught: 0, results: [] }); setPhase("card"); };
       return <DodgeFightScreen key={catching.n} {...props} avatar={avatar}
-        home={{ onQuit: quit, onBack: quit, index: catching.n, total: DUNGEON_STAGES, results: catching.results,
+        home={{ onQuit: quitStage, onBack: quitStage, index: catching.n, total: DUNGEON_STAGES, results: catching.results,
           stage: { enemies: catching.run[catching.n], lives: catching.lives ?? DUNGEON_LIVES, maxLives: DUNGEON_LIVES,
             cards: catching.cards ?? {}, gates: stageHasGates(catching.n) },
           onLives: (lives) => { stageLives.current = lives; },
@@ -395,6 +396,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
           {lesson ? <LessonCard key={lesson.lesson_id} lesson={lesson} zh={zh} still={reduced} busy={busy} onRight={() => void lessonDone()} onMiss={() => void shakeCard()}
             tag={`${quest.ordinal} · ${t.mandarin} · ${zh ? quest.name_zh : quest.name_en}`} /> : <QuestScroll key={`ask-${quest.quest_id}`} answered={!!result}><QuestCard quest={quest} zh={zh} result={result} picked={picked} marks={marks} text={text} busy={busy} catchCount={catchCount}
             caught={catching.caught} mood={mood} onText={setText} onChoose={choose} onGuess={guess} onCatch={() => {
+              if (catching.left === quest.quest_id) { setPhase("catch"); return; }
               const vessels = HOME_CATCH_VESSELS[city.id] ?? HOME_CATCH_VESSELS.taipei;
               stageCards.current = {};
               setCatching(FIGHT_DUNGEON
@@ -402,6 +404,8 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
                 : { n: 0, caught: 0, results: [] });
               setPhase("catch");
             }} /></QuestScroll>}
+          {quest.type === "catch" && catching.left === quest.quest_id && !result && <Pressable accessibilityRole="button" disabled={busy} onPress={() => { void haptics.tap(); void endCatch(catching.caught); }} hitSlop={6}
+            style={({ pressed }) => ({ alignItems: "center", paddingVertical: 10, opacity: pressed ? .6 : 1 })}><Text style={{ fontFamily: sans, fontSize: 15, fontWeight: "600", color: C.blue }}>{last ? t.result : t.next}</Text></Pressable>}
           {result && <ResultBar key={quest.quest_id} ok={result.ok} title={result.ok ? t.cheers[(quest.ordinal - 1) % t.cheers.length] : t.wrong}
             sub={[t.points(result.points), !(result.ok && quest.type === "question") && answerText(quest, result) ? t.answerWas(answerText(quest, result)) : ""].filter(Boolean).join(" · ")}
             action={last ? t.result : t.next} still={reduced} onPress={() => { if (day) void next(day); }} />}
