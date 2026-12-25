@@ -20,7 +20,7 @@ const cardStrings = {
       frequent: { name: "Frequent Hit", short: () => "Throws faster", effect: (lv: number) => `A throw every ${gap(lv)} s` },
       hard: { name: "Hard Hit", short: (lv: number) => `+${lv} damage`, effect: (lv: number) => `+${lv} damage per ball` },
       restore: { name: "Restore", short: (lv: number) => `+${lv} ${lv === 1 ? "life" : "lives"}`, effect: (lv: number) => `+${lv} ${lv === 1 ? "life" : "lives"} at the start of each later stage` },
-      shield: { name: "Shield", short: (lv: number) => `Blocks ${lv}`, effect: (lv: number) => `Blocks the first ${lv === 1 ? "hit" : `${lv} hits`} of each later stage` },
+      shield: { name: "Shield", short: (lv: number) => `Blocks ${lv} ${lv === 1 ? "hit" : "hits"}`, effect: (lv: number) => `Blocks the first ${lv === 1 ? "hit" : `${lv} hits`} of each later stage` },
     },
   },
 } as const;

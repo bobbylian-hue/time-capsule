@@ -296,7 +296,7 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
       // Restore gives lives back as the next stage starts.
       const next = { ...catching, n: catching.n + 1, caught: catching.caught + 1, results: [...catching.results, true],
         cards: stageCards.current, lives: livesIntoStage(stageLives.current, stageCards.current) };
-      setCatching(next);
+      setCatching(next.n >= DUNGEON_STAGES ? { ...next, left: quest?.quest_id } : next);
       if (next.n >= DUNGEON_STAGES) {
         // One restored capsule per stage, from the city's catch vessels (the same ones the dungeon's elites use).
         const vs = HOME_CATCH_VESSELS[city.id] ?? HOME_CATCH_VESSELS.taipei;
@@ -396,7 +396,11 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
           {lesson ? <LessonCard key={lesson.lesson_id} lesson={lesson} zh={zh} still={reduced} busy={busy} onRight={() => void lessonDone()} onMiss={() => void shakeCard()}
             tag={`${quest.ordinal} · ${t.mandarin} · ${zh ? quest.name_zh : quest.name_en}`} /> : <QuestScroll key={`ask-${quest.quest_id}`} answered={!!result}><QuestCard quest={quest} zh={zh} result={result} picked={picked} marks={marks} text={text} busy={busy} catchCount={catchCount}
             caught={catching.caught} mood={mood} onText={setText} onChoose={choose} onGuess={guess} onCatch={() => {
-              if (catching.left === quest.quest_id) { setPhase("catch"); return; }
+              if (catching.left === quest.quest_id) {
+                // All three stages won but not saved yet: save again instead of fighting again.
+                if (catching.n >= DUNGEON_STAGES) void endCatch(catchCount); else setPhase("catch");
+                return;
+              }
               const vessels = HOME_CATCH_VESSELS[city.id] ?? HOME_CATCH_VESSELS.taipei;
               stageCards.current = {};
               setCatching(FIGHT_DUNGEON
@@ -404,8 +408,8 @@ export function TodaysHuntScreen({ city, language, map, gameState, cityGame, onS
                 : { n: 0, caught: 0, results: [] });
               setPhase("catch");
             }} /></QuestScroll>}
-          {quest.type === "catch" && catching.left === quest.quest_id && !result && <Pressable accessibilityRole="button" disabled={busy} onPress={() => { void haptics.tap(); void endCatch(catching.caught); }} hitSlop={6}
-            style={({ pressed }) => ({ alignItems: "center", paddingVertical: 10, opacity: pressed ? .6 : 1 })}><Text style={{ fontFamily: sans, fontSize: 15, fontWeight: "600", color: C.blue }}>{last ? t.result : t.next}</Text></Pressable>}
+          {quest.type === "catch" && !lesson && !result && <Pressable accessibilityRole="button" disabled={busy} onPress={() => { void haptics.tap(); void endCatch(catching.left === quest.quest_id ? catching.caught : 0); }} hitSlop={6}
+            style={({ pressed }) => ({ alignItems: "center", paddingVertical: 10, opacity: pressed ? .6 : 1 })}><Text style={{ fontFamily: sans, fontSize: 15, fontWeight: "600", color: C.blue }}>{t.skipFight}</Text></Pressable>}
           {result && <ResultBar key={quest.quest_id} ok={result.ok} title={result.ok ? t.cheers[(quest.ordinal - 1) % t.cheers.length] : t.wrong}
             sub={[t.points(result.points), !(result.ok && quest.type === "question") && answerText(quest, result) ? t.answerWas(answerText(quest, result)) : ""].filter(Boolean).join(" · ")}
             action={last ? t.result : t.next} still={reduced} onPress={() => { if (day) void next(day); }} />}

@@ -25,7 +25,7 @@ import { questPinFace } from "../quests/questArt";
 import { QuestCard, QuestScroll, questCardStyle, useQuestCardRoom } from "../quests/QuestCard";
 import type { HuntMap } from "../todaysHunt/TodaysHuntScreen";
 import { useTodaysHuntText } from "../todaysHunt/strings";
-import { finishWalk, PACE, STOPS, type WalkStop } from "./demoWeek";
+import { finishWalk, PACE, playedAtHome, STOPS, type WalkStop } from "./demoWeek";
 import { useDemoText } from "./demoStrings";
 
 const TYPE = { question: "question", lesson: "question", spin: "arrive", game: "catch" } as const;
@@ -158,7 +158,7 @@ export function WalkScreen({ zh, map, onMap, onDone, onClose }: {
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <View accessible accessibilityLabel={`${at} / ${STOPS.length}`} style={{ flex: 1, flexDirection: "row", gap: 5 }}>
-            {STOPS.map((s, i) => { const done = i < at || (i === at && step === "right"); return <View key={s.id} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: done ? C.plum : C.line, overflow: "hidden" }}>
+            {STOPS.map((s, i) => { const done = i < at || (i === at && (step === "right" || step === "over")); return <View key={s.id} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: done ? C.plum : C.line, overflow: "hidden" }}>
               {i === at && !done && <View style={{ width: `${s.metres ? 100 * (1 - left / s.metres) : 100}%`, height: 5, borderRadius: 3, backgroundColor: C.blue }} />}
             </View>; })}
           </View>
@@ -190,11 +190,11 @@ export function WalkScreen({ zh, map, onMap, onDone, onClose }: {
           <Pressable accessibilityRole="button" onPress={() => { void haptics.tap(); setStep("fight"); }} style={({ pressed }) => ({ alignItems: "center", backgroundColor: C.wax, borderRadius: 999, paddingVertical: 13, opacity: pressed ? .88 : 1 })}>
             <Text style={{ fontFamily: serif, fontSize: 16, color: C.white }}>{t.start}</Text>
           </Pressable>
-          {tries > 0 && <Pressable accessibilityRole="button" onPress={() => { solved(); next(); }} hitSlop={6} style={{ alignItems: "center", paddingVertical: 4 }}>
-            <Text style={{ fontFamily: sans, fontSize: 15, fontWeight: "600", color: C.blue }}>{t.finish}</Text>
-          </Pressable>}
+          <Pressable accessibilityRole="button" onPress={() => { solved(); next(); }} hitSlop={6} style={{ alignItems: "center", paddingVertical: 4 }}>
+            <Text style={{ fontFamily: sans, fontSize: 15, fontWeight: "600", color: C.blue }}>{t.skip}</Text>
+          </Pressable>
         </>}
-        {step === "right" && !stop.lesson && <ResultBar key={stop.id} ok title={t.right} sub={stop.ask === "question" ? t.home : undefined} action={at + 1 < STOPS.length ? t.go : t.finish} still={reduced} onPress={next} />}
+        {step === "right" && !stop.lesson && <ResultBar key={stop.id} ok title={t.right} sub={playedAtHome(stop.quest?.quest_id) ? t.home : undefined} action={at + 1 < STOPS.length ? t.go : t.finish} still={reduced} onPress={next} />}
       </Animated.View>}
     </SafeAreaView>
     {stamp && <ArrivalStamp title={hunt.arrived} place={name} still={reduced} onDone={() => setStamp(false)} />}
@@ -203,6 +203,6 @@ export function WalkScreen({ zh, map, onMap, onDone, onClose }: {
       { key: "time", icon: <Text style={{ fontFamily: serif, fontSize: 22, color: C.blue }}>{clockText(time)}</Text>, name: t.time, sub: t.km(STOPS.reduce((a, s) => a + s.metres, 0)) },
       { key: "stops", icon: <Text style={{ fontFamily: serif, fontSize: 26, color: C.plum }}>{STOPS.length}</Text>, name: t.stops, sub: `${STOPS.length} / ${STOPS.length}` },
       { key: "coins", icon: <CoinIcon size={46} />, name: t.coins, sub: `×${COINS.todaysHunt}` },
-    ]} actions={[{ label: t.race, onPress: () => { void haptics.tap(); onDone(); } }]} />}
+    ]} actions={[{ label: t.finish, onPress: () => { void haptics.tap(); onDone(); } }]} />}
   </View>;
 }

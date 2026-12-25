@@ -37,7 +37,7 @@ type Day = { quests: Quest[]; earned: number[]; finished: boolean; from: number 
 const freshDay = (d: number): Day => ({ quests: DAYS[d]!.quests.map(questOf), earned: [0, 0, 0], finished: false, from: null, took: null });
 const CAPSULES = ["bubble-tea", "pineapple-cake", "teapot", "sky-lantern", "bamboo-tower", "north-gate"];
 const fresh = () => ({
-  days: DAYS.map((_, d) => freshDay(d)), words: new Map<string, Word>(), mine: null as SavedRoute | null,
+  days: DAYS.map((_, d) => freshDay(d)), /** Quests really played, not jumped over. */ played: new Set<string>(), words: new Map<string, Word>(), mine: null as SavedRoute | null,
   city: { city_id: TAIPEI.id, costs: COSTS, copy_costs: COPY_COSTS, coins: 0, capsules: CAPSULES.map((vessel_id) => ({ vessel_id, level: 1, copies: 0 })) } as CityState,
 });
 let kept = fresh();
@@ -45,6 +45,8 @@ export const resetWeek = () => { kept = fresh(); };
 export const isDone = (d: number) => d === SATURDAY ? !!kept.mine : kept.days[d]!.finished;
 /** The first day still to play; past Saturday when the week is over. */
 export const today = () => { const d = DAYS.findIndex((_, i) => !isDone(i)); return d >= 0 ? d : isDone(SATURDAY) ? SATURDAY + 1 : SATURDAY; };
+export const playedAtHome = (questId?: string) => !!questId && kept.played.has(questId);
+export const myWalk = () => kept.mine;
 export const words = () => [...kept.words.values()];
 const learn = (l: RawLesson) => { for (const id of l.answer) { const w = l.words.find((x) => x.id === id); if (w) kept.words.set(id, w); } };
 const pay = () => {
@@ -87,7 +89,7 @@ export function daySource(d: number, keeper: string): HuntSource {
       const finish = (ok: boolean, extra: Partial<QuestResult> = {}): QuestResult => {
         const points = ok ? RIGHT_POINTS : MISS_POINTS;
         k.quests = k.quests.map((x) => x === q ? { ...x, done: true } : x);
-        k.earned[i] = points;
+        k.earned[i] = points; kept.played.add(q.quest_id);
         if (!k.finished && k.quests.every((x) => x.done)) { k.finished = true; k.took = k.from ? Math.round((Date.now() - k.from) / 1000) : null; pay(); }
         return { ok, done: true, points, ...extra };
       };
@@ -120,10 +122,12 @@ export const STOPS: WalkStop[] = WALK.stops.map((s) => {
     lesson: s.lesson && { ...s.lesson, done: false }, quest: met && { ...questOf(met), ordinal: s.n, lesson: undefined }, answer: met?.secret?.choice };
 });
 /** The stops of Saturday's walk met so far: every day at home adds the next one. */
-export const metStops = () => STOPS.filter((s) => { const d = DAYS.findIndex((x) => x.quests.some((q) => q.walk === s.n)); return d < 0 ? isDone(SATURDAY) : isDone(d); });
+export const metStops = () => isDone(SATURDAY) ? STOPS : STOPS.filter((s) => { const d = DAYS.findIndex((x) => x.quests.some((q) => q.walk === s.n)); return d >= 0 && isDone(d); });
 
 /** An easy walk with a look around. */
 export const PACE = 1.25;
+/** About how long the walk takes, with a stop at every pin. */
+export const WALK_MINUTES = Math.round((WALK.metres / PACE + STOPS.length * 40) / 300) * 5;
 const face = (pic: string) => pic === "keeper" ? { set: "keeper" } : { set: "illus", id: pic };
 const CREW = [
   { id: "keeper", name: "", pic: "keeper", pace: 1.3, rest: [20, 28, 24, 30, 26, 22] },

@@ -26,7 +26,7 @@ import { monumentsFor, paintMonuments } from "../journey/live/monuments";
 import { assetUri, type LiveMapHandle } from "../journey/live/types";
 import { Pill, Sheet } from "../stickers/StickerBits";
 import { TodaysHuntScreen, type HuntMap } from "../todaysHunt/TodaysHuntScreen";
-import { DAYS, daySource, demoCity, isDone, ME, metStops, race, resetWeek, SATURDAY, skipTo, STOPS, TAIPEI, today, WALK, words } from "./demoWeek";
+import { DAYS, daySource, demoCity, isDone, ME, metStops, myWalk, race, resetWeek, SATURDAY, skipTo, STOPS, TAIPEI, today, WALK, WALK_MINUTES, words } from "./demoWeek";
 import { useDemoText } from "./demoStrings";
 import { stopPins, WalkScreen } from "./WalkScreen";
 
@@ -40,12 +40,13 @@ export default function DemoScreen() {
   const [view, setView] = useState<View_>("home");
   const [huntMap, setHuntMap] = useState<HuntMap | null>(null);
   const [round, setRound] = useState(0);
+  const [board, setBoard] = useState(false);
   const [list, setList] = useState(false);
   const [voice, setVoice] = useState(false);
   const [note, setNote] = useState("");
   const play = useCityGame(map, `demo-${round}`, TAIPEI.id, demoCity);
   const game = play.gameOf(TAIPEI.id);
-  const now = today(), known = words(), met = metStops(), over = now > SATURDAY;
+  const now = today(), known = words(), met = metStops(), mine = myWalk(), over = now > SATURDAY || (board && !!mine);
   const source = useMemo(() => daySource(Math.min(now, SATURDAY - 1), t.keeper), [view === "hunt", round]);
   const replay = useMemo(() => view === "race" || over ? race(t.keeper) : null, [view, over, zh]);
 
@@ -57,14 +58,14 @@ export default function DemoScreen() {
   const home = view === "home";
   const state = useMemo(() => {
     // At home the city stands on its own; your figure joins it when you play.
-    const shown = home ? { you: null, pins: stopPins(met, over ? met.length : 0, zh), city: true } : huntMap ?? { you: TAIPEI, pins: [], city: false };
+    const shown = home ? { you: null, pins: stopPins(met, mine ? met.length : 0, zh), city: true } : huntMap ?? { you: TAIPEI, pins: [], city: false };
     return { you: shown.you && { lat: shown.you.lat, lng: shown.you.lng }, heading: null, reach: 0, portrait: null, figure: assetUri(figureFor(ME)), walk: assetUri(walkFor(ME)), youLabel: null, pins: shown.pins, monuments,
       route: home && met.length > 1 ? met.flatMap((s) => s.path) : undefined, city: play.paint && { ...play.paint, show: !!shown.city } };
-  }, [home, huntMap, met.length, over, zh, play.paint, monuments]);
+  }, [home, huntMap, met.length, !!mine, zh, play.paint, monuments]);
   useEffect(() => { if (home && play.paint) map.current?.motion({ type: "cityView" }); }, [home, !!play.paint]);
 
   const back = () => { setHuntMap(null); setView("home"); setRound((n) => n + 1); };
-  const open = (v: View_) => { void haptics.tap(); setView(v); };
+  const open = (v: View_) => { void haptics.tap(); setBoard(false); setView(v); };
   const jump = (d: number) => { if (d <= now) return; void haptics.page(); skipTo(d); setRound((n) => n + 1); };
   const share = async () => { if (await shareText(t.shareText(clockText(replay?.list.find((r) => r.you)?.duration_s ?? 0)), "https://time-capsule-pi-two.vercel.app")) setNote(t.copied); };
   const title = over ? t.walk : now === SATURDAY ? `${t.walk} · ${t.km(WALK.metres)}` : t.day(now + 1, zh ? DAYS[now]!.title_zh : DAYS[now]!.title_en);
@@ -99,21 +100,29 @@ export default function DemoScreen() {
             <Text style={{ fontFamily: serif, fontSize: 17, color: C.ink, fontVariant: ["tabular-nums"] }}>{clockText(r.duration_s)}</Text>
           </View></Rise>)}</View>}
           {over ? <View style={{ gap: 8 }}>
-            <Pill title={t.race} onPress={() => open("race")} />
+            <Pill title={t.race} onPress={() => { open("race"); setBoard(true); }} />
             <View style={{ flexDirection: "row", gap: 8 }}>
               <View style={{ flex: 1 }}><Pill kind="ghost" title={t.share} onPress={() => void share()} /></View>
-              <View style={{ flex: 1.6 }}><Pill kind="ghost" title={t.again} onPress={() => { void haptics.tap(); resetWeek(); setRound((n) => n + 1); }} /></View>
+              <View style={{ flex: 1.6 }}><Pill kind="ghost" title={now > SATURDAY ? t.again : t.keep} onPress={() => { void haptics.tap(); setBoard(false); if (now > SATURDAY) resetWeek(); setRound((n) => n + 1); }} /></View>
             </View>
           </View> : <>
             <Pill title={now === SATURDAY ? t.goWalk : t.play} onPress={() => open(now === SATURDAY ? "walk" : "hunt")} />
-            {now < SATURDAY && <Pressable accessibilityRole="button" onPress={() => { jump(SATURDAY); open("walk"); }} hitSlop={8} style={{ alignSelf: "center" }}><Text style={{ fontFamily: sans, fontSize: 14, fontWeight: "600", color: C.blue }}>{`${t.jump} · ${t.km(WALK.metres)}`}</Text></Pressable>}
+            {/* The walk is open on any day: where it starts, how far and how long. Once walked, it leads to your result. */}
+            {now < SATURDAY && <Pressable accessibilityRole="button" onPress={() => { if (mine) { void haptics.tap(); setBoard(true); } else open("walk"); }}
+              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1.5, borderColor: C.brass, opacity: pressed ? .7 : 1 })}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: serif, fontSize: 17, color: C.ink }}>{mine ? t.walk : t.jump}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: sans, fontSize: 13, color: C.muted }}>{mine ? clockText(mine.duration_s) : `${t.km(WALK.metres)} · ${t.minutes(WALK_MINUTES)} · ${zh ? STOPS[0]!.name_zh : STOPS[0]!.name_en}`}</Text>
+              </View>
+              <Text style={{ fontFamily: serif, fontSize: 22, color: C.brassInk }}>›</Text>
+            </Pressable>}
           </>}
           {!!note && <Text accessibilityRole="alert" style={{ alignSelf: "center", fontFamily: sans, fontSize: 13, color: C.ink }}>{note}</Text>}
         </View>
       </View>
     </SafeAreaView>}
     {view === "hunt" && <TodaysHuntScreen city={TAIPEI} language={language} map={map} gameState={null} cityGame={game} source={source} onState={() => {}} onMap={setHuntMap} onFinish={() => {}} onClose={back} />}
-    {view === "walk" && <WalkScreen zh={zh} map={map} onMap={setHuntMap} onDone={() => setView("race")} onClose={back} />}
+    {view === "walk" && <WalkScreen zh={zh} map={map} onMap={setHuntMap} onDone={() => { setBoard(true); back(); }} onClose={back} />}
     {view === "race" && !!replay && <ReplayScreen run={replay.run} list={replay.list} zh={zh} avatar={ME} map={map} onMap={setHuntMap} onClose={back} />}
     {play.overlay}
     <Sheet visible={list} onClose={() => setList(false)}>

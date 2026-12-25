@@ -434,13 +434,14 @@ function lineOf(pts){const far=[0];for(let i=1;i<pts.length;i++)far.push(far[i-1
   return k=>{const d=k*all;while(i<pts.length-1&&far[i]<d)i++;const a=pts[i-1],b=pts[i],q=Math.max(0,Math.min(1,(d-far[i-1])/(far[i]-far[i-1]||1)));return{lat:a.lat+(b.lat-a.lat)*q,lng:a.lng+(b.lng-a.lng)*q,past:pts.slice(1,i),next:b}}}
 function hop(to,ms0,path){if(!youMark)return;const from=youMark.getLngLat(),f={lat:from.lat,lng:from.lng};if(!trail.length)trail=[f];
   const a=map.project([f.lng,f.lat]),b=map.project([to.lng,to.lat]);if(Math.abs(b.x-a.x)>4)walkLeft=b.x<a.x;
-  const ms=still?0:ms0/speed,t0=performance.now(),yel=youMark.getElement(),id=++strollId;strolling=true;yel.classList.add('hopping');render();
+  // Speeding up in the middle of a walk counts at once; it never gets slower than it set off, as the screen waits by that.
+  const k0=speed,ms=still?0:ms0/k0,yel=youMark.getElement(),id=++strollId;let gone=0,last=performance.now();strolling=true;yel.classList.add('hopping');render();
   // The camera comes down close (as in the city-colour demo, about the pickup zoom) and rides along with the
   // figure, turning a little toward the pin, so you watch the walk instead of a far-away overview.
   const turn=Math.max(-40,Math.min(40,bearingTo(f,to))),z0=map.getZoom(),b0=map.getBearing(),p0=map.getPitch(),zt=pickupZoom(to.lat,100)-.3;
   const db=((turn-b0+540)%360)-180,ce=Math.min(1,ms?300/ms:1);
   const along=path&&path.length?lineOf([f,...path,to]):null;let lastStep=0,lastTrail=0;
-  const step=now=>{if(id!==strollId)return;const k=ms?Math.min(1,(now-t0)/ms):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,p=along?along(k):{lng:f.lng+(to.lng-f.lng)*e,lat:f.lat+(to.lat-f.lat)*e};
+  const step=now=>{if(id!==strollId)return;gone+=Math.max(0,now-last)*Math.max(k0,speed)/k0;last=now;const k=ms?Math.min(1,gone/ms):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,p=along?along(k):{lng:f.lng+(to.lng-f.lng)*e,lat:f.lat+(to.lat-f.lat)*e};
     if(along){const m=map.project([p.lng,p.lat]),n=map.project([p.next.lng,p.next.lat]);if(Math.abs(n.x-m.x)>6&&walkLeft!==n.x<m.x){walkLeft=n.x<m.x;const me=yel.querySelector('.me');me&&me.classList.toggle('left',walkLeft)}}
     // Zoom, turn and tilt settle in the first part of the walk; the centre stays on the figure the whole way.
     const c=Math.min(1,k/(ce+.25)),ce2=1-Math.pow(1-c,3);
@@ -494,6 +495,7 @@ if(${cityWave}){map.on('moveend',render);map.on('resize',render)}
 const figureHtml=()=>'<div class="me'+(state.walk?' drawn':'')+'"><i class="stand" style="background-image:url('+state.figure+')"></i>'+(state.walk?'<i class="gait" style="background-image:url('+state.walk+')"></i>':'')+'</div>';
 function render(){
   if(CITY)CITY.set(state.city);
+  if(youMark)youMark.getElement().style.display=you?'':'none';
   if(you){
     if(!youMark){const el=document.createElement('div');el.className='you'+(state.figure?' fig':'');el.innerHTML='<div class="pulse"></div><div class="cone"></div>'+(state.figure?figureHtml():face(state.portrait));youMark=new maplibregl.Marker({element:el,rotationAlignment:'viewport',pitchAlignment:'viewport'}).setLngLat(shown()).addTo(map)}
     else if(!strolling)youMark.setLngLat(shown());

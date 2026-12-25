@@ -98,7 +98,7 @@ export function ReplayScreen({ run, list, zh, avatar, map, onMap, onClose }: {
   };
   // Walked in order: how far behind the first to reach the same stop each runner was, as it stands at this moment.
   const behind = (r: SavedRoute) => {
-    const last = run.ordered ? r.punches.filter((p) => p.t <= time).pop() : undefined;
+    const last = run.ordered && runners.includes(r) ? r.punches.filter((p) => p.t <= time).pop() : undefined;
     return last && time < end ? last.t - Math.min(...runners.flatMap((o) => o.punches.filter((p) => p.quest_id === last.quest_id).map((p) => p.t))) : null;
   };
   const ticks = (seen?.punches ?? []).map((p) => Math.min(1, p.t / end));

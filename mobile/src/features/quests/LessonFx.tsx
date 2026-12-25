@@ -135,12 +135,12 @@ export function Confetti({ shot, width, count = 18, still }: { shot: number; wid
   </View>;
 }
 
-/** The flame and "N in a row" once two answers in a row are right. */
+/** The flame and how many once two answers in a row are right. */
 export function Combo({ n, label }: { n: number; label: string }) {
   if (n < 2) return null;
   return <View accessibilityRole="text" accessibilityLabel={label} style={{ flexDirection: "row", alignItems: "center", gap: 3, height: 32, paddingHorizontal: 10, borderRadius: 16, backgroundColor: "rgba(246,248,251,.94)" }}>
     <Text style={{ fontSize: 13, color: "#E08A3C" }}>🔥</Text>
-    <Text style={{ fontFamily: sans, fontSize: 13, fontWeight: "900", color: C.brassInk }}>{label}</Text>
+    <Text style={{ fontFamily: sans, fontSize: 13, fontWeight: "900", color: C.brassInk }}>{n}</Text>
   </View>;
 }
 
@@ -194,7 +194,7 @@ export function RewardBoxes({ items, still }: { items: Reward[]; still?: boolean
       <View style={{ height: 52, alignItems: "center", justifyContent: "center" }}>
         {r.image ? <Image source={r.image} resizeMode="contain" style={{ width: 56, height: 48 }} accessibilityIgnoresInvertColors /> : r.icon}
       </View>
-      <Text numberOfLines={1} style={{ fontFamily: sans, fontSize: 12, fontWeight: "700", color: C.ink }}>{r.name}</Text>
+      <Text numberOfLines={2} style={{ fontFamily: sans, fontSize: 12, fontWeight: "700", color: C.ink, textAlign: "center" }}>{r.name}</Text>
       <Text style={{ fontFamily: serif, fontSize: 15, color: C.ink }}>{r.sub}</Text>
     </Animated.View>)}
   </View>;
