@@ -66,19 +66,19 @@ With few players, a fixed hour means waiting alone in a square. A 7-day window c
 **The test:** run it in Taipei for 4 weeks. If fewer than 5 people walk the same course in any week, the race isn't what brings people out, and we should stop and rethink.
 
 ## Before replays are switched on
-Replays are released, but the on-foot switch (`ON_FOOT_HUNT_BACKEND`) is still off, so players can't see them yet. Fix these first:
+Replays are released, but the on-foot switch (`ON_FOOT_HUNT_BACKEND`) is still off, so players can't see them yet. Fix these first.
+
+Sharing rules stay as Roy decided, as in Clash Royale: public, no Delete, gone after 30 days.
 
 1. **A walk can be lost.** The route is kept only while the app stays open. If the phone closes it during a walk, that walk can never become a replay.
-2. **The privacy page doesn't mention replays.** They show a player's name, picture and exact path to every player for 30 days.
-3. **Players can't take a replay back.** You chose no Delete button. Apple's rules ask for an easy way to withdraw consent, so a "Stop sharing" button is worth reconsidering.
-4. **Fake GPS can win.** Nothing checks walking speed between stops.
-5. **One dish, two spellings.** Lessons say 魯肉飯 and stickers say 滷肉飯. Pick one.
+2. **Fake GPS can win.** Nothing checks walking speed between stops.
+3. **One dish, two spellings.** Lessons say 魯肉飯 and stickers say 滷肉飯. Pick one.
 
 ## Build order
 | Step | Who | What |
 |---|---|---|
 | 1 | Claude | Clickable demo of one week: home, Saturday's walk, the race |
-| 2 | Codex | The five fixes above, then turn on-foot hunts on |
+| 2 | Codex | The three fixes above, then turn on-foot hunts on |
 | 3 | Codex | The Saturday program: a Draft City Hunt from last week's pins |
 | 4 | Both | The spin counts as Arrival; the Keeper in replays |
 | 5 | Both | More neighbourhoods, starting with one in Taipei |
@@ -86,6 +86,6 @@ Replays are released, but the on-foot switch (`ON_FOOT_HUNT_BACKEND`) is still o
 ## The agents
 17 Haiku agents. I checked each report against the code or its source.
 
-- **Best:** Wayposts (proved my first idea wrong with a count), course generator (made real walks), question supply, replay review, privacy.
+- **Best:** Wayposts (proved my first idea wrong with a count), course generator (made real walks), question supply, replay review.
 - **Cut, 2:** the devil's advocate said replays store no route, but the table it quoted does. The newcomer agent suggested fixes to messages players no longer see.
 - **Kept with a warning:** the reward map read an old copy of the app and got two facts wrong, but it found that hunts ignore Waypost spins.
