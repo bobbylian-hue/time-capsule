@@ -211,7 +211,7 @@ export function HuntCard({ kicker, kickerTone, portrait, title, subtitle, clock,
  * (docs/design/city-orienteering.md); with no private hunt joined, the tabs are still there so the
  * "enter a code" button has a home.
  */
-export function QuestSheet({ visible, hunts, busy, onClose, onJoin, onShowOnMap, privateTab, located, onOpenQuest, onRun, onReplay, replays }: {
+export function QuestSheet({ visible, hunts, busy, onClose, onJoin, onShowOnMap, privateTab, located, onOpenQuest, onRun, onReplay }: {
   visible: boolean; hunts: Hunt[]; busy: boolean;
   /** The checked-in hunt's located quests (HL-C3). That hunt lists them instead of the old step counts. */
   located?: { huntId: string; quests: Quest[] };
@@ -220,8 +220,6 @@ export function QuestSheet({ visible, hunts, busy, onClose, onJoin, onShowOnMap,
   onRun?: { title: string; open: (h: Hunt) => void };
   /** Null when this finished hunt has no saved route to watch. */
   onReplay?: (h: Hunt) => (() => void) | null;
-  /** The Replays tab; given when hunts on foot are on. */
-  replays?: { count: number; children: React.ReactNode };
   onClose: () => void; onJoin: (h: Hunt) => void; onShowOnMap: (h: Hunt) => void;
   /** The private-hunt tab's content and its "enter a code" button, or nothing to hide the tabs. */
   privateTab?: { count: number; onEnterCode: () => void; onMyHunts?: () => void; children: React.ReactNode };
@@ -232,7 +230,7 @@ export function QuestSheet({ visible, hunts, busy, onClose, onJoin, onShowOnMap,
   const { language } = useLanguage();
   const reduced = useReducedMotion();
   const list = hunts.filter((h) => huntStatus(h) !== "closed");
-  const [tab, setTab] = useState<"system" | "private" | "replays">("system");
+  const [tab, setTab] = useState<"system" | "private">("system");
   return <Modal visible={visible} transparent animationType={reduced ? "fade" : "slide"} onRequestClose={onClose}>
     <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "#16263F77" }}>
       <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel={t.close} />
@@ -244,11 +242,8 @@ export function QuestSheet({ visible, hunts, busy, onClose, onJoin, onShowOnMap,
         {!!privateTab && <View style={{ flexDirection: "row", gap: 6, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>
           <Tab title={t.systemTab} count={list.length} active={tab === "system"} onPress={() => setTab("system")} />
           <Tab title={t.privateTab} count={privateTab.count} active={tab === "private"} onPress={() => setTab("private")} />
-          {!!replays && <Tab title={f.replays} count={replays.count} active={tab === "replays"} onPress={() => setTab("replays")} />}
         </View>}
-        {privateTab && replays && tab === "replays"
-          ? <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: 4, paddingBottom: spacing.xl, gap: spacing.md }}>{replays.children}</ScrollView>
-          : privateTab && tab === "private"
+        {privateTab && tab === "private"
           ? <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md }}>
             <Btn quiet title={t.enterCode} onPress={privateTab.onEnterCode} />
             {/* Organizers get here too; everyone else never sees it. */}

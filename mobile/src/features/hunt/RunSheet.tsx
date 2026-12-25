@@ -1,4 +1,4 @@
-// A finished run on foot: the total time, the punch card, and the choice to save the route you walked.
+// A finished run on foot: the total time, the punch card, and the choice to share the route you walked.
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { haptics } from "../../components/haptics";
@@ -34,7 +34,7 @@ export function RunSheet({ run, zh, onReplay, onAgain, onRemember, onClose }: {
     catch { void haptics.warn(); setNote(t.failed); }
     finally { setBusy(false); }
   };
-  const save = () => act(async () => { await savedRoutes.save(run, route); runRecorder.forget(run); setRoute([]); }, t.saved);
+  const share = () => act(async () => { await savedRoutes.save(run, route); runRecorder.forget(run); setRoute([]); }, t.shared);
   const remove = () => act(() => savedRoutes.remove(saved!.id), t.removed);
 
   return <Sheet visible title={zh ? run.name_zh : run.name_en} onClose={onClose}>
@@ -48,7 +48,7 @@ export function RunSheet({ run, zh, onReplay, onAgain, onRemember, onClose }: {
       {!!list.length && <Btn quiet={!!onRemember} title={t.replay} disabled={busy} onPress={() => onReplay(list)} />}
       {onAgain && <Btn quiet title={t.again} disabled={busy} onPress={onAgain} />}
       {!saved && route.length > 1 && <View style={{ gap: 6 }}>
-        <Btn quiet title={t.save} disabled={busy} onPress={() => void save()} />
+        <Btn quiet title={t.share} disabled={busy} onPress={() => void share()} />
         <Text style={{ fontFamily: sans, fontSize: 12, color: C.muted, textAlign: "center" }}>{t.seenBy[run.kind]}</Text>
       </View>}
       {!!note && <Text accessibilityRole="alert" style={{ fontFamily: sans, fontSize: 13, color: note === t.failed ? C.wax : C.blue, textAlign: "center" }}>{note}</Text>}

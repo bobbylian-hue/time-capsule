@@ -118,7 +118,7 @@ const rpc = async <T>(fn: string, args: object): Promise<T> => {
   return data as T;
 };
 export const savedRoutes = {
-  /** The routes I may watch: a private hunt's members', or for a City Hunt mine and my friends'. */
+  /** The routes on a finished hunt's own card: a private hunt's members', or for a City Hunt mine and my friends'. */
   async list(run: Run): Promise<SavedRoute[]> {
     if (ON_FOOT_HUNT_BACKEND) return byTime(await rpc<SavedRoute[]>("hunt_routes", { p_kind: run.kind, p_hunt: run.id }));
     if (!ON_FOOT_SAMPLE) return [];
@@ -132,6 +132,29 @@ export const savedRoutes = {
   async remove(id: string): Promise<void> {
     if (ON_FOOT_HUNT_BACKEND) await rpc("hunt_route_delete", { p_id: id });
     else for (const l of [sample, ...PASTS]) l.routes = l.routes.filter((r) => r.id !== id);
+  },
+};
+
+// ---------- public replays ----------
+export type Replay = { run: Run; list: SavedRoute[] };
+/** One City Hunt with a few of its shared runs. Nobody is named by id, and nothing says which day they walked. */
+type PublicReplay = {
+  id: string; name_zh: string; name_en: string; style: HuntStyle; route_mode: "ordered" | "any"; area: Run["area"];
+  stops: { quest_id: string; ordinal: number; name_zh: string; name_en: string; lat: number; lng: number; type?: Quest["quest_type"] }[];
+  routes: Omit<SavedRoute, "user" | "started_at">[];
+};
+export const publicReplays = {
+  /** Not every run: the server picks some at random from the City Hunt runs people shared. Private hunts are never here. */
+  async list(): Promise<Replay[]> {
+    if (!ON_FOOT_HUNT_BACKEND) return PASTS.flatMap((p) => p.city ? [{ run: cityRunOf(pastCityHunt(p)), list: byTime(p.routes) }] : []);
+    return (await rpc<PublicReplay[]>("city_replays", {})).filter((h) => h.routes.length).map((h) => ({
+      run: {
+        kind: "city", id: h.id, style: h.style, ordered: h.route_mode === "ordered", name_zh: h.name_zh, name_en: h.name_en,
+        started_at: null, ends_at: null, finished_at: null, area: h.area,
+        stops: [...h.stops].sort((a, b) => a.ordinal - b.ordinal).map((s) => ({ id: s.quest_id, n: s.ordinal, name_zh: s.name_zh, name_en: s.name_en, lat: s.lat, lng: s.lng, at: null, type: s.type })),
+      },
+      list: byTime(h.routes.map((r) => ({ ...r, user: r.id }))),
+    }));
   },
 };
 
@@ -271,24 +294,24 @@ function pastHunt(p: Past): PrivateHunt {
 /** Finished City Hunts enter the same list as server hunts so the replay uses cityRunOf. */
 export function sampleCityHunts(): Hunt[] {
   if (!ON_FOOT_SAMPLE) return [];
-  return PASTS.flatMap((p) => {
-    if (!p.city) return [];
-    const began = OPENED - p.hoursAgo * HOUR, at = (t: number) => new Date(began + t * 1000).toISOString();
-    const started = at(0);
-    return [{
-      id: p.id, name_zh: p.nameZh ?? p.name, name_en: p.name, city_zh: p.city.zh, city_en: p.city.en,
-      style: p.quests ? "challenge" : "orienteering", route_mode: p.routeMode ?? "ordered", pickup_radius_m: 40,
-      keeper: { lat: p.area.lat, lng: p.area.lng }, area: { radius_m: 500, ...p.area }, landmark: p.city.landmark,
-      starts_at: at(-3600), ends_at: at(3600), joined_at: started, checked_in_at: started,
-      time_limit_min: 30, run_started_at: started, run_ends_at: at(1800), finished_at: at(p.took), preview: true,
-      reward: { xp: 0, gold: 0 }, quests: [],
-      punches: p.flags.map((flag, i) => {
-        const quest_id = `${p.id}-${i + 1}`;
-        return { quest_id, ordinal: i + 1, name_zh: flag.nameZh ?? flag.name, name_en: flag.name,
-          lat: flag.lat, lng: flag.lng, at: at(p.punches.find((punch) => punch.quest_id === quest_id)!.t), type: p.quests?.[i] };
-      }),
-    }];
-  });
+  return PASTS.flatMap((p) => p.city ? [pastCityHunt(p)] : []);
+}
+function pastCityHunt(p: Past): Hunt {
+  const began = OPENED - p.hoursAgo * HOUR, at = (t: number) => new Date(began + t * 1000).toISOString();
+  const started = at(0);
+  return {
+    id: p.id, name_zh: p.nameZh ?? p.name, name_en: p.name, city_zh: p.city!.zh, city_en: p.city!.en,
+    style: p.quests ? "challenge" : "orienteering", route_mode: p.routeMode ?? "ordered", pickup_radius_m: 40,
+    keeper: { lat: p.area.lat, lng: p.area.lng }, area: { radius_m: 500, ...p.area }, landmark: p.city!.landmark,
+    starts_at: at(-3600), ends_at: at(3600), joined_at: started, checked_in_at: started,
+    time_limit_min: 30, run_started_at: started, run_ends_at: at(1800), finished_at: at(p.took), preview: true,
+    reward: { xp: 0, gold: 0 }, quests: [],
+    punches: p.flags.map((flag, i) => {
+      const quest_id = `${p.id}-${i + 1}`;
+      return { quest_id, ordinal: i + 1, name_zh: flag.nameZh ?? flag.name, name_en: flag.name,
+        lat: flag.lat, lng: flag.lng, at: at(p.punches.find((punch) => punch.quest_id === quest_id)!.t), type: p.quests?.[i] };
+    }),
+  };
 }
 const mine = (h: { id: string }) => h.id === FOOT_SAMPLE_ID;
 const withSample: typeof privateHunt = {

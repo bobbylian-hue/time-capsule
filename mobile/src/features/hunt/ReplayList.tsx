@@ -1,17 +1,20 @@
-// The Replays tab of the Quest sheet: every finished run on foot with saved routes. One tap plays it on the map.
+// Replays of runs on foot. City Hunt replays people shared are public, behind the Replays button on the home screen; a
+// private hunt's are only on its own card. One tap plays one on the map.
 import React, { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { ArtIcon } from "../../components/ArtIcon";
 import { Avatar } from "../../components/Avatar";
 import { haptics } from "../../components/haptics";
+import { SealLoader } from "../../components/SealLoader";
 import { clockText } from "../../services/huntClock";
-import { savedRoutes, type Run, type SavedRoute } from "../../services/onFoot";
+import { publicReplays, savedRoutes, type Replay, type Run } from "../../services/onFoot";
 import { C, sans, serif, shadows, spacing } from "../../theme";
+import { Btn } from "./HuntViews";
 import { useOnFootText } from "./onFootStrings";
+import { Sheet } from "./PrivateHuntViews";
 
 const FACES = 5;
-export type Replay = { run: Run; list: SavedRoute[] };
 
 /** The runs that have something to watch, newest first. */
 export function useReplays(runs: Run[], on: boolean): Replay[] {
@@ -28,7 +31,26 @@ export function useReplays(runs: Run[], on: boolean): Replay[] {
   return found;
 }
 
-export function ReplayList({ replays, zh, avatar, onPlay }: { replays: Replay[]; zh: boolean; avatar?: Record<string, unknown> | null; onPlay: (r: Replay) => void }) {
+/** The Replays button on the home screen: a few City Hunt replays, picked at random by the server from the ones people shared. */
+export function PublicReplays({ zh, avatar, onPlay, onClose }: { zh: boolean; avatar?: Record<string, unknown> | null; onPlay: (r: Replay) => void; onClose: () => void }) {
+  const t = useOnFootText();
+  const [replays, setReplays] = useState<Replay[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const load = () => { setFailed(false); publicReplays.list().then(setReplays, () => setFailed(true)); };
+  useEffect(load, []);
+  return <Sheet visible title={t.replays} onClose={onClose}>
+    <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: 4, paddingBottom: spacing.xl, gap: spacing.md }}>
+      {failed ? <View style={{ gap: spacing.md, paddingVertical: spacing.lg }}>
+        <Text accessibilityRole="alert" style={{ fontFamily: sans, fontSize: 14, color: C.wax, textAlign: "center" }}>{t.failed}</Text>
+        <Btn quiet title={t.retry} onPress={load} />
+      </View>
+        : !replays ? <View style={{ paddingVertical: spacing.xl, alignItems: "center" }}><SealLoader /></View>
+        : <ReplayList replays={replays} zh={zh} avatar={avatar} onPlay={onPlay} />}
+    </ScrollView>
+  </Sheet>;
+}
+
+function ReplayList({ replays, zh, avatar, onPlay }: { replays: Replay[]; zh: boolean; avatar?: Record<string, unknown> | null; onPlay: (r: Replay) => void }) {
   const t = useOnFootText();
   if (!replays.length) return <View style={{ alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xl }}>
     <ArtIcon name="map" size={40} color={C.blue} />
