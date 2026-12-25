@@ -1,0 +1,33 @@
+{
+  "note": "One week of Taipei, by hand. Everything else comes from the item bank: run build_week.py after a change. walk = the pin that is also a stop on Saturday, in walking order.",
+  "city": "taipei",
+  "days": [
+    { "title": ["打招呼", "Say hello"], "pins": [
+      { "item": "taipei-011", "lesson": "listen-hello", "walk": 1, "image": "tpl:park", "choices": [["王大閎", "Wang Dahong"], ["貝聿銘", "I. M. Pei"], ["安藤忠雄", "Tadao Ando"]] },
+      { "item": "taipei-landmark-price-04", "lesson": "listen-thank-you", "image": "tpl:publicArt" },
+      { "game": ["松山文創園區", "Songshan Cultural Park"], "at": [25.0441719, 121.5604507], "image": "tpl:garden" } ] },
+    { "title": ["多少錢？", "How much?"], "pins": [
+      { "item": "taipei-002", "lesson": "listen-how-much", "image": "tpl:oldStreet" },
+      { "item": "taipei-ce1-03", "lesson": "listen-delicious", "image": "tpl:oldStreet" },
+      { "game": ["正和公園", "Zhenghe Park"], "at": [25.036029, 121.559266], "walk": 2, "image": "tpl:park" } ] },
+    { "title": ["點餐", "Order food"], "pins": [
+      { "item": "taipei-010", "lesson": "listen-beef-noodles", "walk": 3, "image": "tpl:publicArt", "choices": [["橋", "A bridge"], ["跑道", "A runway"], ["河", "A river"]], "answer": 1 },
+      { "item": "taipei-001", "lesson": "build-order-beef-noodles", "image": "tpl:square" },
+      { "game": ["象山公園", "Xiangshan Park"], "at": [25.0302, 121.5703], "image": "tpl:garden" } ] },
+    { "title": ["珍珠奶茶", "Bubble tea"], "pins": [
+      { "item": "taipei-landmark-price-09", "lesson": "listen-bubble-tea", "walk": 4, "image": "tpl:oldStreet" },
+      { "item": "taipei-008", "lesson": "build-price-bubble-tea", "image": "tpl:park" },
+      { "item": "taipei-005", "image": "tpl:square" } ] },
+    { "title": ["在哪裡？", "Where is it?"], "pins": [
+      { "item": "taipei-006", "lesson": "listen-where-is-it", "image": "tpl:publicArt", "choices": [["兔子", "A rabbit"], ["貓", "A cat"], ["熊", "A bear"]], "answer": 2 },
+      { "item": "taipei-landmark-price-01", "lesson": "sign-toilet", "walk": 5, "image": "tpl:square" },
+      { "game": ["台北101廣場", "Taipei 101 Plaza"], "at": [25.0342, 121.5639], "image": "tpl:square" } ] }
+  ],
+  "saturday": { "title": ["週六散步", "Saturday walk"], "stops": [
+    { "of": 1, "ask": "question" },
+    { "of": 2, "ask": "spin", "name": ["正和公園", "Zhenghe Park"], "scene": "park" },
+    { "of": 3, "ask": "question" },
+    { "of": 4, "ask": "lesson", "lesson": "build-price-bubble-tea" },
+    { "of": 5, "ask": "lesson", "lesson": "build-find-toilet" },
+    { "ask": "game", "name": ["台北101", "Taipei 101"], "at": [25.033263, 121.564887] } ] }
+}

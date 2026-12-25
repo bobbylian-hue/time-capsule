@@ -429,21 +429,25 @@ function stroll(to,after){if(!youMark)return;const from=youMark.getLngLat(),f={l
   requestAnimationFrame(step)}
 const setTrail=pts=>map.getSource('trail')&&map.getSource('trail').setData({type:'FeatureCollection',features:pts.length>1?[{type:'Feature',geometry:{type:'LineString',coordinates:pts.map(p=>[p.lng,p.lat])}}]:[]});
 const bearingTo=(a,b)=>Math.atan2((b.lng-a.lng)*Math.cos(a.lat*Math.PI/180),b.lat-a.lat)*180/Math.PI;
-function hop(to,ms0){if(!youMark)return;const from=youMark.getLngLat(),f={lat:from.lat,lng:from.lng};if(!trail.length)trail=[f];
+// The streets between two pins, as one line walked by distance: at(k) is the spot k (0 to 1) of the way along it.
+function lineOf(pts){const far=[0];for(let i=1;i<pts.length;i++)far.push(far[i-1]+metres(pts[i-1],pts[i]));const all=far[far.length-1]||1;let i=1;
+  return k=>{const d=k*all;while(i<pts.length-1&&far[i]<d)i++;const a=pts[i-1],b=pts[i],q=Math.max(0,Math.min(1,(d-far[i-1])/(far[i]-far[i-1]||1)));return{lat:a.lat+(b.lat-a.lat)*q,lng:a.lng+(b.lng-a.lng)*q,past:pts.slice(1,i),next:b}}}
+function hop(to,ms0,path){if(!youMark)return;const from=youMark.getLngLat(),f={lat:from.lat,lng:from.lng};if(!trail.length)trail=[f];
   const a=map.project([f.lng,f.lat]),b=map.project([to.lng,to.lat]);if(Math.abs(b.x-a.x)>4)walkLeft=b.x<a.x;
   const ms=still?0:ms0/speed,t0=performance.now(),yel=youMark.getElement(),id=++strollId;strolling=true;yel.classList.add('hopping');render();
   // The camera comes down close (as in the city-colour demo, about the pickup zoom) and rides along with the
   // figure, turning a little toward the pin, so you watch the walk instead of a far-away overview.
   const turn=Math.max(-40,Math.min(40,bearingTo(f,to))),z0=map.getZoom(),b0=map.getBearing(),p0=map.getPitch(),zt=pickupZoom(to.lat,100)-.3;
   const db=((turn-b0+540)%360)-180,ce=Math.min(1,ms?300/ms:1);
-  let lastStep=0;
-  const step=now=>{if(id!==strollId)return;const k=ms?Math.min(1,(now-t0)/ms):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,p={lng:f.lng+(to.lng-f.lng)*e,lat:f.lat+(to.lat-f.lat)*e};
+  const along=path&&path.length?lineOf([f,...path,to]):null;let lastStep=0,lastTrail=0;
+  const step=now=>{if(id!==strollId)return;const k=ms?Math.min(1,(now-t0)/ms):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,p=along?along(k):{lng:f.lng+(to.lng-f.lng)*e,lat:f.lat+(to.lat-f.lat)*e};
+    if(along){const m=map.project([p.lng,p.lat]),n=map.project([p.next.lng,p.next.lat]);if(Math.abs(n.x-m.x)>6&&walkLeft!==n.x<m.x){walkLeft=n.x<m.x;const me=yel.querySelector('.me');me&&me.classList.toggle('left',walkLeft)}}
     // Zoom, turn and tilt settle in the first part of the walk; the centre stays on the figure the whole way.
     const c=Math.min(1,k/(ce+.25)),ce2=1-Math.pow(1-c,3);
     map.jumpTo({center:[p.lng,p.lat],zoom:z0+(zt-z0)*ce2,bearing:b0+db*ce2,pitch:p0+(55-p0)*ce2});
-    youMark.setLngLat([p.lng,p.lat]);setTrail([...trail,p]);
+    youMark.setLngLat([p.lng,p.lat]);if(k>=1||now-lastTrail>60){lastTrail=now;setTrail([...trail,...(along?p.past:[]),p])}
     if(!still&&now-lastStep>140/speed){lastStep=now;const d=document.createElement('div');d.className='step';const s=new maplibregl.Marker({element:d}).setLngLat([p.lng,p.lat]).addTo(map);setTimeout(()=>s.remove(),1700/speed)}
-    if(k<1)requestAnimationFrame(step);else{strolling=false;yel.classList.remove('hopping');hopAt={lat:to.lat,lng:to.lng};trail.push(hopAt);setTrail(trail);render()}};
+    if(k<1)requestAnimationFrame(step);else{strolling=false;yel.classList.remove('hopping');hopAt={lat:to.lat,lng:to.lng};if(along)trail.push(...path);trail.push(hopAt);setTrail(trail);render()}};
   requestAnimationFrame(step)}
 function ping(id,kind){const m=marks.get(id);if(!m)return;const el=m.marker.getElement();
   if(kind==='burst'){const ph=el.querySelector('.photo');if(ph&&!ph.querySelector('.spark'))for(let i=0;i<8;i++){const s=document.createElement('div');s.className='spark';const a=i/8*Math.PI*2;s.style.setProperty('--sx',(Math.cos(a)*46).toFixed(0)+'px');s.style.setProperty('--sy',(Math.sin(a)*46).toFixed(0)+'px');ph.appendChild(s)}}
@@ -558,7 +562,7 @@ function recv(m){
   if(RP.on()&&['recenter','walk','hop','fit','city','cityView','cityReveal','focus'].includes(m.type))return;
   if(m.type==='recenter'&&you){follow=true;map.easeTo({center:[you.lng,you.lat],zoom:pickupZoom(you.lat,state.reach||100),pitch:40,bearing:0,duration:900,padding:cameraPadding})}
   if(m.type==='walk'&&you)walkTo({lat:m.lat,lng:m.lng});
-  if(m.type==='hop')hop({lat:m.lat,lng:m.lng},m.ms);
+  if(m.type==='hop')hop({lat:m.lat,lng:m.lng},m.ms,m.path);
   if(m.type==='ping')ping(m.id,m.kind);
   if(m.type==='runs')RP.start(m);
   if(m.type==='runsFit')RP.fit(m);
