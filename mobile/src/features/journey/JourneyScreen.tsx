@@ -810,7 +810,7 @@ export default function JourneyScreen() {
       // Back to the guide with a clean card; he starts the clock again.
       onAgain={canRunAgain(runOpen) ? () => { runAgain(); setRunOpen(null); if (exploring) toExplore(); void loadGame().then(() => { setGuideOpen(runOpen.id); map.current?.recenter(); }); } : undefined}
       onRemember={runMemory ? () => { setRunOpen(null); setRemembering(runMemory); } : undefined} />}
-    {replay && <ReplayScreen key={`${replay.run.kind}:${replay.run.id}`} run={replay.run} list={replay.list} zh={language === "zh"} avatar={profile?.avatar as Record<string, unknown> | null} map={map} onMap={setHuntMap}
+    {replay && <ReplayScreen key={`${replay.run.kind}:${replay.run.id}`} run={replay.run} list={replay.list} demo={replay.demo} zh={language === "zh"} avatar={profile?.avatar as Record<string, unknown> | null} map={map} onMap={setHuntMap}
       onClose={() => { setReplay(null); const city = exploring && !huntCity ? CITIES[cityIndex] : null; setTimeout(() => { if (city) flyTo(city); else map.current?.recenter(); }, 50); }} />}
     {remembering && me && <MemorySheet hunt={remembering} me={me} onClose={() => setRemembering(null)}
       onSaved={(group) => { setRemembering(null); setToast(e.added); void loadGame(); if (group) router.push({ pathname: "/together/[id]", params: { id: group } }); }} />}
