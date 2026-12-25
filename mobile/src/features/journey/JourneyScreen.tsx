@@ -87,6 +87,8 @@ import type { QuestAnswer } from "../../services/quests";
 const NO_GAME_STATE: GameState = { xp: 0, level: 1, xp_to_next: 0, wax_balls: 0, gold_balls: 0 };
 
 const FALLBACK = { lat: 22.19358, lng: 113.53917 };
+const NO_QUESTS: never[] = [];
+
 export default function JourneyScreen() {
   const insets = useSafeAreaInsets();
   const { session, profile } = useAuth();
@@ -157,6 +159,8 @@ export default function JourneyScreen() {
   const [pinQuest, setPinQuest] = useState<PinQuest | null>(null);
   const [linkCode, setLinkCode] = useState<string | null>(null);
   const [keeperOpen, setKeeperOpen] = useState(false);
+  // Whose Keeper is talking: with several City Hunts, Quests can show one that isn't the nearest.
+  const [keeperId, setKeeperId] = useState<string | null>(null);
   // The private hunt whose guide card is open, by id.
   const [guideOpen, setGuideOpen] = useState<string | null>(null);
   const [filter, setFilter] = useState<MapFilter>("all");
@@ -378,6 +382,9 @@ export default function JourneyScreen() {
   }, [fix?.lat, fix?.lng, walked, activeHunt]);
   const { pinQuestPins, findPinQuest, nextStop, refresh: refreshPinQuests, routeQuests, cityQuests } = usePinQuests(capsules, activeHunt, you);
   const { keeperMeters, questDot, huntPins } = useCityHuntPins(activeHunt, cityQuests, you);
+  const otherHunt = keeperOpen && keeperId !== activeHunt?.id ? huntList.find((x) => x.id === keeperId) ?? null : null;
+  const { keeperMeters: otherMeters, huntPins: otherPins } = useCityHuntPins(otherHunt, NO_QUESTS, you);
+  const keeperHunt = otherHunt ?? activeHunt;
   // An orienteering run is played on an orienteering map, like its replay.
   const courseNow = useMemo(() => {
     const ph = huntReach != null ? walked.find((x) => guideStage(x) === "playing" && isOrienteering(x)) : undefined;
@@ -410,7 +417,7 @@ export default function JourneyScreen() {
   };
   const allPins = useMemo<LivePin[]>(() => [...items.map<LivePin>((i) => i.kind === "publicCapsule"
     ? { id: i.id, lat: i.lat, lng: i.lng, kind: "publicCapsule", vessel: vesselUri("bottle"), portrait: portraitUri(i.publicCapsule.sender.avatar), near: i.meters <= PUBLIC_CAPSULE_PICKUP_RADIUS_M, far: i.meters > 600, selected: i.id === selectedId, tag: i.meters <= PUBLIC_CAPSULE_PICKUP_RADIUS_M ? undefined : distanceText(i.meters) }
-    : placePin(i)), ...gamePins, ...huntPins, ...questPins, ...guidePins, ...pinQuestPins], [items, selectedId, language, gamePins, huntPins, questPins, guidePins, pinQuestPins, senders, now]);
+    : placePin(i)), ...gamePins, ...huntPins, ...otherPins, ...questPins, ...guidePins, ...pinQuestPins], [items, selectedId, language, gamePins, huntPins, otherPins, questPins, guidePins, pinQuestPins, senders, now]);
   // Map builder R2: each nearby Landmark's own monument. Once the server sends them, a Landmark out of range draws
   // nothing rather than its old built-in shape (which would undo an admin's edit, e.g. HKUST's buildings).
   // Every playable city's Landmarks, by city rather than by distance: the city cards, Today's Hunt and Explore all draw
@@ -501,8 +508,9 @@ export default function JourneyScreen() {
   const onPin = (id: string) => {
     if (id === "you") { dismissYou(); return; }
     if (id.startsWith("keeper-")) {
-      setSelectedId(null); setGameCard(null); setGuideOpen(null); setKeeperOpen(true); void haptics.tick();
-      if (activeHunt) map.current?.focus(activeHunt.keeper.lat, activeHunt.keeper.lng);
+      setSelectedId(null); setGameCard(null); setGuideOpen(null); setKeeperId(id.slice("keeper-".length)); setKeeperOpen(true); void haptics.tick();
+      const tapped = huntList.find((x) => `keeper-${x.id}` === id);
+      if (tapped) map.current?.focus(tapped.keeper.lat, tapped.keeper.lng);
       return;
     }
     setKeeperOpen(false); setGuideOpen(null);
@@ -594,10 +602,12 @@ export default function JourneyScreen() {
     const took = (out as { hunt?: Hunt }).hunt?.today_s;
     setToast([r.gold_gained || r.xp_gained ? h.gotReward(UNLIMITED_BALLS ? 0 : r.gold_gained, r.xp_gained, !!r.pack) : h.gotStamp, took != null ? h.finishedIn(clockText(took)) : ""].filter(Boolean).join(" · "));
   });
+  // Hunts are walked on Explore, so opening one from Quests leaves Today's Hunt first.
   const showHunt = (x: Hunt) => {
-    setQuestOpen(false); setSelectedId(null); setGameCard(null);
+    setQuestOpen(false); setSelectedId(null); setGameCard(null); setGuideOpen(null);
+    if (exploring) toExplore();
     if (x.checked_in_at && !x.finished_at && keeperMark(x, HUNT_QUESTS ? (x.id === activeHunt?.id ? cityQuests : []) : null) !== "✓") map.current?.recenter();
-    else { map.current?.focus(x.keeper.lat, x.keeper.lng); setKeeperOpen(true); }
+    else { map.current?.focus(x.keeper.lat, x.keeper.lng); setKeeperId(x.id); setKeeperOpen(true); }
   };
 
   // ---- private hunts ----
@@ -679,6 +689,7 @@ export default function JourneyScreen() {
   const showQuests = (ph: PrivateHunt) => {
     if (fromHome(ph)) { openEvent(ph); return; }
     setQuestOpen(false); setSelectedId(null); setGameCard(null); setKeeperOpen(false);
+    if (exploring) toExplore();
     if (guideStage(ph) !== "playing") {
       const spot = guideSpot(ph, you);
       map.current?.focus(spot.lat, spot.lng); setGuideOpen(ph.id);
@@ -759,9 +770,9 @@ export default function JourneyScreen() {
         </View>
         {you && filterOpen && <MapFilterSheet value={filter} counts={counts} onChange={pickFilter} onClose={() => setFilterOpen(false)} />}
         {!!toast && <Text accessibilityRole="alert" style={{ alignSelf: "center", backgroundColor: C.ink, color: C.white, fontFamily: sans, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, overflow: "hidden" }}>{toast}</Text>}
-        {you && keeperOpen && activeHunt && <KeeperCard hunt={activeHunt} quests={cityQuests} meters={keeperMeters} busy={busy}
-          onJoin={() => void joinHunt(activeHunt)} onCheckIn={() => void huntAction(() => hunts.checkIn(activeHunt, at()), () => map.current?.recenter())}
-          onFinish={() => void finishHunt(activeHunt)} onClose={() => setKeeperOpen(false)} />}
+        {you && keeperOpen && keeperHunt && <KeeperCard hunt={keeperHunt} quests={otherHunt ? NO_QUESTS : cityQuests} meters={otherHunt ? otherMeters : keeperMeters} busy={busy}
+          onJoin={() => void joinHunt(keeperHunt)} onCheckIn={() => void huntAction(() => hunts.checkIn(keeperHunt, at()), () => map.current?.recenter())}
+          onFinish={() => void finishHunt(keeperHunt)} onClose={() => setKeeperOpen(false)} />}
         {you && openGuide && <GuideCard hunt={openGuide.hunt} near={atGuide(openGuide.hunt, at())} busy={busy}
           onStart={() => startPrivate(openGuide.hunt)} onCollect={() => collectPrivate(openGuide.hunt)} onClose={() => setGuideOpen(null)} />}
         {you && !selected && !keeperOpen && !openGuide && gameCard && <GameCard card={gameCard} busy={busy} g={g} language={language} onChallenge={startLandmark}
@@ -820,7 +831,7 @@ export default function JourneyScreen() {
       onReplay={(x) => { const r = replays.find((k) => k.run.kind === "city" && k.run.id === x.id); return r ? () => playReplay(r) : null; }}
       hunts={huntList} busy={busy} onClose={() => setQuestOpen(false)} onJoin={(x) => void joinHunt(x)} onShowOnMap={showHunt}
       located={activeHunt ? { huntId: activeHunt.id, quests: cityQuests } : undefined}
-      onOpenQuest={(x, quest) => { setQuestOpen(false); setSelectedId(null); setGameCard(null); map.current?.focus(quest.location_lat, quest.location_lng); setPinQuest({ kind: "city", hunt: x, quest }); }}
+      onOpenQuest={(x, quest) => { setQuestOpen(false); setSelectedId(null); setGameCard(null); if (exploring) toExplore(); map.current?.focus(quest.location_lat, quest.location_lng); setPinQuest({ kind: "city", hunt: x, quest }); }}
       onRun={ON_FOOT_HUNT ? { title: f.yourRun, open: (x) => { setQuestOpen(false); setRunOpen(cityRunOf(x)); } } : undefined}
       privateTab={{
         count: privateList.length,
@@ -831,7 +842,7 @@ export default function JourneyScreen() {
           onShowOnMap={showQuests} onCollect={collectPrivate} onLeaderboard={showLeaderboard} onReport={reportPrivate}
           onRun={ON_FOOT_HUNT && ph.finished_at && !fromHome(ph) ? () => { setQuestOpen(false); setRunOpen(privateRunOf(ph)); } : undefined}
           onRemember={canRemember(ph) ? () => { setQuestOpen(false); setRemembering(ph); } : undefined}
-          onOpenQuest={(x, w) => { if (fromHome(x)) { openEvent(x); return; } setQuestOpen(false); openPrivateQuest(x, w); if (placed(w)) map.current?.focus(w.location_lat, w.location_lng); }} />),
+          onOpenQuest={(x, w) => { if (fromHome(x)) { openEvent(x); return; } setQuestOpen(false); if (exploring) toExplore(); openPrivateQuest(x, w); if (placed(w)) map.current?.focus(w.location_lat, w.location_lng); }} />),
       }} />
     <JoinPrivateSheet visible={joinOpen} initialCode={linkCode} found={joinFound} busy={busy} error={joinError}
       onClose={() => setJoinOpen(false)} onFind={findCode} onJoin={joinPrivate} />
