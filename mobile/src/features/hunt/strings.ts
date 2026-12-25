@@ -10,7 +10,6 @@ const enCount = (n: number) => EN[n] ?? String(n);
 const strings = {
   zh: {
     quest: "任務",
-    cabinet: "櫥櫃",
     keeper: "守信人",
     huntKicker: "城市定向",
     staffOnly: "僅限工作人員",
@@ -170,7 +169,6 @@ const strings = {
   },
   en: {
     quest: "Quests",
-    cabinet: "Cabinet",
     keeper: "The Letter Keeper",
     huntKicker: "City Hunt",
     staffOnly: "Staff only",

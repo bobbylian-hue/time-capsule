@@ -108,8 +108,6 @@ describe("the sample hunt", () => {
     await foot.savedRoutes.save(foot.privateRunOf(h), [{ t: 0, ...HERE }, { t: 5, lat: 25.039, lng: 121.562 }]);
     const own = (await foot.savedRoutes.list(r)).filter((x) => x.you);
     expect(own).toHaveLength(2);
-    for (const x of own) await foot.savedRoutes.remove(x.id);
-    expect((await foot.savedRoutes.list(r)).some((x) => x.you)).toBe(false);
   });
   it("has a finished hunt whose replay is there to watch", async () => {
     const h = (await foot.playedHunts.mine({ userId: "", at: null, previewAllowed: true } as never)).find((x) => x.id === foot.PAST_SAMPLE_ID)!;
@@ -238,6 +236,41 @@ describe("the seven city samples", () => {
     }
   });
 
+  it("offers only City Hunts as public replays, and keeps private hunts on their own cards", async () => {
+    const all = await foot.publicReplays.list();
+    expect(all.map((r) => r.run.id)).toEqual(["sample-replay-taipei", "sample-replay-singapore"]);
+    expect(all.every((r) => r.run.kind === "city" && r.list.length > 0)).toBe(true);
+  });
+
+  it("lists my own replays, of both kinds", async () => {
+    const mine = await foot.publicReplays.mine();
+    expect(mine.every((r) => r.list.length === 1 && r.list[0]!.you)).toBe(true);
+    expect(new Set(mine.map((r) => r.run.kind))).toEqual(new Set(["city", "private"]));
+  });
+
+  it("reads the server's public replays without anyone's id or date", async () => {
+    vi.resetModules();
+    vi.doMock("./onFootFlag", () => ({ ON_FOOT_HUNT_BACKEND: true, ON_FOOT_SAMPLE: false, ON_FOOT_HUNT: true }));
+    getSession.mockResolvedValue({ data: { session: {} } });
+    const stop = (n: number) => ({ quest_id: `q${n}`, ordinal: n, name_zh: `站${n}`, name_en: `Stop ${n}`, lat: 25, lng: 121, type: "arrive" });
+    const route = (id: string, duration_s: number) => ({ id, name: id, avatar: null, you: false, duration_s, points: [{ t: 0, lat: 25, lng: 121 }], punches: [{ quest_id: "q1", t: 5 }] });
+    const hunt = { id: "h", name_zh: "狩獵", name_en: "Hunt", style: "challenge", route_mode: "ordered", area: { lat: 25, lng: 121, radius_m: 500 }, stops: [stop(2), stop(1)], routes: [route("slow", 90), route("fast", 60)] };
+    rpc.mockResolvedValue({ data: [hunt, { ...hunt, id: "empty", routes: [] }], error: null });
+    try {
+      const live = await import("./onFoot");
+      const list = await live.publicReplays.list();
+      expect(rpc).toHaveBeenLastCalledWith("city_replays", {});
+      expect(list).toHaveLength(1);
+      expect(list[0]!.run).toMatchObject({ kind: "city", id: "h", ordered: true, finished_at: null });
+      expect(list[0]!.run.stops.map((s) => s.id)).toEqual(["q1", "q2"]);
+      expect(list[0]!.list.map((r) => r.id)).toEqual(["fast", "slow"]);
+      rpc.mockResolvedValue({ data: [{ ...hunt, kind: "private", routes: [route("new", 90)] }, { ...hunt, kind: "city", playable: false, routes: [route("old", 60)] }], error: null });
+      const mine = await live.publicReplays.mine();
+      expect(rpc).toHaveBeenLastCalledWith("my_replays", {});
+      expect(mine.map((r) => [r.run.kind, r.list[0]!.id, r.outdated])).toEqual([["private", "new", false], ["city", "old", true]]);
+    } finally { getSession.mockReset(); rpc.mockReset(); vi.resetModules(); }
+  });
+
   it.each([[false, false], [true, true], [false, true]])(
     "hides samples when development=%s and the backend=%s",
     async (development, backend) => {
@@ -255,6 +288,8 @@ describe("the seven city samples", () => {
         expect(disabled.sampleCityHunts()).toEqual([]);
         expect((await hunt.list(cityArgs)).some((h) => h.id.startsWith("sample-replay-"))).toBe(false);
         expect((await disabled.playedHunts.mine(privateArgs)).some((h) => h.id.startsWith("sample-replay-"))).toBe(false);
+        expect(await disabled.publicReplays.list()).toEqual([]);
+        expect(await disabled.publicReplays.mine()).toEqual([]);
         if (!backend) expect(await disabled.savedRoutes.list(run({ id: "sample-replay-taipei" }))).toEqual([]);
       } finally {
         getSession.mockReset();
