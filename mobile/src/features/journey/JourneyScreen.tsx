@@ -24,11 +24,11 @@ import { useCapsules, usePlaces } from "../../services/hooks";
 import { clockText } from "../../services/huntClock";
 import { atGuide, guideSpot, guideStage, inOrder, onPrivateHuntChange, pickupRadius, placed, playsAtPin, PrivateHuntError, sharedQuest, type LeaderRow, type PrivateHunt, type Quest } from "../../services/privateHunt";
 import { canRemember, fromHome, GROUP_EVENT } from "../../services/groupEvent";
-import { canRunAgain, cityRunOf, runAgain, isOrienteering, ON_FOOT_HUNT, playedHunts as privateHunts, privateRunOf, runRecorder, type Run, type SavedRoute } from "../../services/onFoot";
+import { canRunAgain, cityRunOf, runAgain, isOrienteering, ON_FOOT_HUNT, playedHunts as privateHunts, privateRunOf, runRecorder, type Replay, type Run } from "../../services/onFoot";
 import { useOnFootText } from "../hunt/onFootStrings";
 import { PunchCard } from "../hunt/PunchCard";
 import { ReplayScreen } from "../hunt/ReplayScreen";
-import { ReplayList, useReplays } from "../hunt/ReplayList";
+import { PublicReplays, useReplays } from "../hunt/ReplayList";
 import { RunSheet } from "../hunt/RunSheet";
 import { EventScreen } from "../hunt/EventScreen";
 import { MemorySheet } from "../hunt/MemorySheet";
@@ -184,7 +184,8 @@ export default function JourneyScreen() {
   const f = useOnFootText();
   // A finished run on foot: its punch card, and the replays playing over the map.
   const [runOpen, setRunOpen] = useState<Run | null>(null);
-  const [replay, setReplay] = useState<{ run: Run; list: SavedRoute[] } | null>(null);
+  const [replay, setReplay] = useState<Replay | null>(null);
+  const [replaysOpen, setReplaysOpen] = useState(false);
   const me = useMe();
   // Your city is part of Today's Hunt: its map, its card and its result (features/city/useCityGame.tsx).
   const shownCity = exploring && !event && !replay && !playing ? huntCity ?? CITIES[cityIndex]?.id : null;
@@ -705,7 +706,7 @@ export default function JourneyScreen() {
 
   // The hunt behind the open run sheet, when its group capsule still takes my memory.
   const replays = useReplays([...privateList.filter((ph) => ph.finished_at && !fromHome(ph)).map(privateRunOf), ...huntList.filter((x) => x.finished_at && x.punches?.length).map(cityRunOf)], ON_FOOT_HUNT && questOpen);
-  const playReplay = (r: { run: Run; list: SavedRoute[] }) => { setQuestOpen(false); setRunOpen(null); setSelectedId(null); setGameCard(null); setReplay(r); };
+  const playReplay = (r: Replay) => { setQuestOpen(false); setReplaysOpen(false); setRunOpen(null); setSelectedId(null); setGameCard(null); setReplay(r); };
   const runMemory = runOpen?.kind === "private" ? privateList.find((ph) => ph.id === runOpen.id && canRemember(ph)) : undefined;
 
   if (mapPlace) {
@@ -718,7 +719,7 @@ export default function JourneyScreen() {
 
   const homeBar = <HomeBar mode={mode} onMode={pickMode} avatar={profile?.avatar}
     right={GAME_ENABLED && gameState && !UNLIMITED_BALLS ? <BallsChip balls={gameState.wax_balls} label={g("balls", gameState.wax_balls)} /> : exploring && cityPlay.coins != null ? <CoinChip coins={cityPlay.coins} onPress={cityPlay.oneMoreHunt} /> : null} />;
-  const homeDock = <HomeDock stickerBook={STICKERS} passportLabel={STICKERS ? stickerText.book : s("passport")} cabinetLabel={h.cabinet} ready={readyCount} capsuleDot={groupDot} onPassport={() => STICKERS ? router.push("/stickers") : setPassport(true)}
+  const homeDock = <HomeDock stickerBook={STICKERS} passportLabel={STICKERS ? stickerText.book : s("passport")} replayLabel={f.replays} onReplays={ON_FOOT_HUNT ? () => setReplaysOpen(true) : undefined} ready={readyCount} capsuleDot={groupDot} onPassport={() => STICKERS ? router.push("/stickers") : setPassport(true)}
     questLabel={h.quest} questDot={questDot} onQuest={GAME_ENABLED ? () => setQuestOpen(true) : undefined} />;
 
   return <JourneyViewport>
@@ -814,9 +815,9 @@ export default function JourneyScreen() {
       hunts={[...huntStamps, ...(__DEV__ && !userId ? hunts.previewStamps() : []).filter((p) => !huntStamps.some((x) => x.id === p.id))]}
       privateHunts={[...privateHuntStamps, ...(__DEV__ && !userId ? privateHunts.demoStamps() : [])]}
       landmarks={landmarkStamps.filter((s) => !s.place || !places.some((p) => p.id === s.place))} />
+    {replaysOpen && <PublicReplays zh={language === "zh"} avatar={profile?.avatar as Record<string, unknown> | null} onPlay={playReplay} onClose={() => setReplaysOpen(false)} />}
     <QuestSheet visible={questOpen}
       onReplay={(x) => { const r = replays.find((k) => k.run.kind === "city" && k.run.id === x.id); return r ? () => playReplay(r) : null; }}
-      replays={ON_FOOT_HUNT ? { count: replays.length, children: <ReplayList replays={replays} zh={language === "zh"} avatar={profile?.avatar as Record<string, unknown> | null} onPlay={playReplay} /> } : undefined}
       hunts={huntList} busy={busy} onClose={() => setQuestOpen(false)} onJoin={(x) => void joinHunt(x)} onShowOnMap={showHunt}
       located={activeHunt ? { huntId: activeHunt.id, quests: cityQuests } : undefined}
       onOpenQuest={(x, quest) => { setQuestOpen(false); setSelectedId(null); setGameCard(null); map.current?.focus(quest.location_lat, quest.location_lng); setPinQuest({ kind: "city", hunt: x, quest }); }}

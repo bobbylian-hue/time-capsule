@@ -82,7 +82,7 @@ export function SealHoldIcon({ size = 150, progress = 0 }: { size?: number; prog
   </Svg>;
 }
 
-// ---- The home dock (docs/design/hunt-first-home.md): Passport · Quests · Capsules · Cabinet, one family. ----
+// ---- The home dock (docs/design/hunt-first-home.md): Passport · Quests · Capsules · Replays, one family. The Cabinet's is on the Capsules screen. ----
 
 /** Passport: a little booklet with a brass stamp on its cover and a ribbon marker. */
 export function PassportIcon({ size = 30 }: { size?: number }) {
@@ -141,5 +141,17 @@ export function CapsulesIcon({ size = 30 }: { size?: number }) {
     {/* wax seal tucked on the base */}
     <Circle cx={23.8} cy={24.6} r={3.4} fill={C.wax} stroke={INK} strokeWidth={0.9} />
     <Circle cx={23.8} cy={24.6} r={1.9} stroke="#E07A93" strokeOpacity={0.6} strokeWidth={0.7} />
+  </Svg>;
+}
+
+/** Replays: a folded map with a runner's trail, and a play button over it. */
+export function ReplayIcon({ size = 30 }: { size?: number }) {
+  return <Svg width={size} height={size} viewBox="0 0 32 32" fill="none">
+    <Path d="M4 7.5 L11 4.5 L20 7.5 L28 4.5 V22 L20 25 L11 22 L4 25 Z" fill={PAPER} />
+    <Path d="M11 4.5 L20 7.5 V25 L11 22 Z" fill={PAPER_SHADE} />
+    <Path d="M6.5 19 C9 13 12 18 14 13 S18.5 10.5 24.5 9.5" stroke={C.blue} strokeWidth={1.3} strokeLinecap="round" strokeDasharray="0.2 2.4" />
+    <Path d="M4 7.5 L11 4.5 L20 7.5 L28 4.5 V22 L20 25 L11 22 L4 25 Z M11 4.5 V22 M20 7.5 V25" stroke={INK} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" />
+    <Circle cx={21.5} cy={21.5} r={7} fill={C.wax} stroke={INK} strokeWidth={1.3} />
+    <Path d="M19.4 18.1 V24.9 L25 21.5 Z" fill={PAPER} stroke={PAPER} strokeWidth={0.8} strokeLinejoin="round" />
   </Svg>;
 }

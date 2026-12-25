@@ -1,10 +1,10 @@
 // The home screen's top bar and dock (docs/design/hunt-first-home.md): one switch between Today's Hunt and
-// Explore, and one dock (Passport · Quests · Capsules · Cabinet) that stays the same in both modes.
+// Explore, and one dock (Passport · Quests · Capsules · Replays) that stays the same in both modes.
 import { router } from "expo-router";
 import React from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { gameArt } from "../../art/manifest";
-import { CabinetIcon, CapsulesIcon, PassportIcon, QuestIcon } from "../../components/DockIcons";
+import { CapsulesIcon, PassportIcon, QuestIcon, ReplayIcon } from "../../components/DockIcons";
 import { Sticker } from "../stickers/Sticker";
 import { Avatar } from "../../components/Avatar";
 import { haptics } from "../../components/haptics";
@@ -45,11 +45,11 @@ export function BallsChip({ balls, label }: { balls: number; label: string }) {
   </View>;
 }
 
-/** Passport (or the Sticker book when stickers are on) and Quests on the left; time capsules (with how many are ready) and Cabinet on the right. */
-export function HomeDock({ passportLabel, questLabel, cabinetLabel, questDot, ready, capsuleDot, onPassport, onQuest, stickerBook }: {
+/** Passport (or the Sticker book when stickers are on) and Quests on the left; time capsules (with how many are ready) and the public replays on the right. The Cabinet is inside Capsules. */
+export function HomeDock({ passportLabel, questLabel, replayLabel, questDot, ready, capsuleDot, onPassport, onQuest, onReplays, stickerBook }: {
   /** Stickers on: the first button is the Sticker book, drawn as a sticker. */ stickerBook?: boolean;
-  passportLabel: string; questLabel?: string; cabinetLabel: string; questDot?: boolean; ready: number; capsuleDot?: boolean;
-  onPassport: () => void; onQuest?: () => void;
+  passportLabel: string; questLabel?: string; replayLabel: string; questDot?: boolean; ready: number; capsuleDot?: boolean;
+  onPassport: () => void; onQuest?: () => void; /** Given when hunts on foot are on. */ onReplays?: () => void;
 }) {
   const x = useExplorerText();
   return <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -65,7 +65,7 @@ export function HomeDock({ passportLabel, questLabel, cabinetLabel, questDot, re
           <Text style={{ fontFamily: sans, fontSize: 11, lineHeight: 14, color: C.white }}>{ready > 9 ? "9+" : ready}</Text>
         </View>}
       </View>
-      <RoundButton label={cabinetLabel} onPress={() => router.push("/cabinet")}><CabinetIcon size={32} /></RoundButton>
+      {onReplays && <RoundButton label={replayLabel} onPress={onReplays}><ReplayIcon size={32} /></RoundButton>}
     </View>
   </View>;
 }

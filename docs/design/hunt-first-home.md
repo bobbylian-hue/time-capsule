@@ -8,7 +8,7 @@ Roy approved this on 2026-11-21 after playing the demo (a scratch HTML demo that
 - A switch at the top (`今日尋寶 | 探索` / `Today's Hunt | Explore`) moves to **Explore**, the live map around you. Your profile picture sits beside it and leads to Me. Your wax-ball count is on the right.
 - **Without location, you stay on Today's Hunt.** The app never switches to Explore on its own. If you tap Explore without a location, it asks for one and offers a way back to Today's Hunt.
 - A route link (`/?route=…`) or a hunt link (`/hunt/CODE`) opens on Explore, where it is shown. The old `/journey` links redirect to `/` with their parameters.
-- **One dock for both modes:** Passport · Quests on the left, **Capsules** · Cabinet on the right. The four icons are drawn in code, in the same family as the folded-map and wax-seal icons (`components/DockIcons.tsx`).
+- **One dock for both modes:** Passport · Quests on the left, **Capsules** · Replays on the right (since 2026-12-25; the Cabinet opens from Capsules). The four icons are drawn in code, in the same family as the folded-map and wax-seal icons (`components/DockIcons.tsx`).
 - **Capsules** opens the time-capsule card stack (Inbox / Sent, ＋ to send) as a modal at `/capsules`. A wax-red badge counts the capsules you can open right now (time passed, and place reached if it has one).
 
 ## 2. Common Waypost: spin first, then its rack

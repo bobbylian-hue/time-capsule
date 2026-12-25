@@ -8,8 +8,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PagerDots } from "../../components/PagerControls";
 import { Avatar } from "../../components/Avatar";
 import { ArtIcon, type IconName } from "../../components/ArtIcon";
-import { SealPlusIcon } from "../../components/DockIcons";
+import { CabinetIcon, SealPlusIcon } from "../../components/DockIcons";
 import { goBack } from "../../navigation";
+import { RoundButton } from "../journey/JourneyControls";
 import { scenes } from "../../art/manifest";
 import { Vessel } from "../../components/Vessel";
 import { haptics } from "../../components/haptics";
@@ -177,7 +178,7 @@ export default function HomeScreen() {
       }} /></View>
       <View style={{ alignItems: "center", gap: 2, paddingBottom: 6 }}><PagerDots count={items.length} index={index} position={dotPosition} onSelect={i => list.current?.scrollToIndex({ index: i, animated: !reduced })} label={n => t("capsule.page", n)} /><Text style={{ color: C.muted, fontFamily: sans, fontSize: 12 }}>{side === "inbox" ? t("home.summaryIn", items.length, ready) : t("home.summaryOut", items.length, rows.filter(c => !c.opened_at).length + items.filter(({ group }) => group && !group.opened_at).length)}</Text></View>
     </> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 10 }}><Image source={side === 'inbox' ? scenes.emptyInbox : scenes.emptySent} style={{ width: '100%', height: 240 }} resizeMode="contain" /><Text style={{ fontFamily: serif, fontSize: 22, color: C.ink }}>{t(side === "inbox" ? "home.emptyIn" : "home.emptyOut")}</Text><Text style={{ color: C.muted }}>{t("home.emptyHint")}</Text></View>}
-    <View style={{ alignItems: "center", paddingBottom: 14 }}><Pressable onPress={() => router.push("/create")} accessibilityRole="button" accessibilityLabel={t("home.new")} style={({ pressed }) => ({ width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.95 : 1 }], ...shadows.card })}><SealPlusIcon /></Pressable></View>
+    <View style={{ alignItems: "center", justifyContent: "center", paddingBottom: 14 }}><View style={{ position: "absolute", left: 20, bottom: 23 }}><RoundButton label={t("home.cabinet")} onPress={() => router.push("/cabinet")}><CabinetIcon size={32} /></RoundButton></View><Pressable onPress={() => router.push("/create")} accessibilityRole="button" accessibilityLabel={t("home.new")} style={({ pressed }) => ({ width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.95 : 1 }], ...shadows.card })}><SealPlusIcon /></Pressable></View>
   </View></SafeAreaView>;
 }
 
