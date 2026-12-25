@@ -139,7 +139,7 @@ export const savedRoutes = {
 export type Replay = { run: Run; list: SavedRoute[] };
 /** One City Hunt with a few of its shared runs. Nobody is named by id, and nothing says which day they walked. */
 type PublicReplay = {
-  id: string; name_zh: string; name_en: string; style: HuntStyle; route_mode: "ordered" | "any"; area: Run["area"];
+  /** Only on my own list; every public one is a City Hunt. */ kind?: RunKind; id: string; name_zh: string; name_en: string; style: HuntStyle; route_mode: "ordered" | "any"; area: Run["area"];
   stops: { quest_id: string; ordinal: number; name_zh: string; name_en: string; lat: number; lng: number; type?: Quest["quest_type"] }[];
   routes: Omit<SavedRoute, "user" | "started_at">[];
 };
@@ -147,16 +147,26 @@ export const publicReplays = {
   /** Not every run: the server picks some at random from the City Hunt runs people shared. Private hunts are never here. */
   async list(): Promise<Replay[]> {
     if (!ON_FOOT_HUNT_BACKEND) return PASTS.flatMap((p) => p.city ? [{ run: cityRunOf(pastCityHunt(p)), list: byTime(p.routes) }] : []);
-    return (await rpc<PublicReplay[]>("city_replays", {})).filter((h) => h.routes.length).map((h) => ({
-      run: {
-        kind: "city", id: h.id, style: h.style, ordered: h.route_mode === "ordered", name_zh: h.name_zh, name_en: h.name_en,
-        started_at: null, ends_at: null, finished_at: null, area: h.area,
-        stops: [...h.stops].sort((a, b) => a.ordinal - b.ordinal).map((s) => ({ id: s.quest_id, n: s.ordinal, name_zh: s.name_zh, name_en: s.name_en, lat: s.lat, lng: s.lng, at: null, type: s.type })),
-      },
-      list: byTime(h.routes.map((r) => ({ ...r, user: r.id }))),
-    }));
+    return (await rpc<PublicReplay[]>("city_replays", {})).filter((h) => h.routes.length).map(replayOf);
+  },
+  /** Every replay I share, one run each and newest first, even of a hunt that has closed: so I can always take one down. */
+  async mine(): Promise<Replay[]> {
+    if (ON_FOOT_HUNT_BACKEND) return (await rpc<PublicReplay[]>("my_replays", {})).filter((h) => h.routes.length).map(replayOf);
+    if (!ON_FOOT_SAMPLE) return [];
+    return [
+      ...sample.routes.map((r) => ({ run: privateRunOf(sampleHunt()), list: [r] })).reverse(),
+      ...[...PASTS].sort((a, b) => a.hoursAgo - b.hoursAgo).flatMap((p) => p.routes.filter((r) => r.you).map((r) => ({ run: p.city ? cityRunOf(pastCityHunt(p)) : privateRunOf(pastHunt(p)), list: [r] }))),
+    ];
   },
 };
+const replayOf = (h: PublicReplay): Replay => ({
+  run: {
+    kind: h.kind ?? "city", id: h.id, style: h.style, ordered: h.route_mode === "ordered", name_zh: h.name_zh, name_en: h.name_en,
+    started_at: null, ends_at: null, finished_at: null, area: h.area,
+    stops: [...h.stops].sort((a, b) => a.ordinal - b.ordinal).map((s) => ({ id: s.quest_id, n: s.ordinal, name_zh: s.name_zh, name_en: s.name_en, lat: s.lat, lng: s.lng, at: null, type: s.type })),
+  },
+  list: byTime(h.routes.map((r) => ({ ...r, user: r.id }))),
+});
 
 // ---------- development sample: orienteering around Taipei's Civic Square ----------
 export const FOOT_SAMPLE_ID = "sample-on-foot";

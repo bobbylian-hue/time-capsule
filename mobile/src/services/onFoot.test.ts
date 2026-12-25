@@ -244,6 +244,16 @@ describe("the seven city samples", () => {
     expect(all.every((r) => r.run.kind === "city" && r.list.length > 0)).toBe(true);
   });
 
+  it("lists every replay I share, of both kinds, and a deleted one leaves both lists", async () => {
+    const mine = await foot.publicReplays.mine();
+    expect(mine.every((r) => r.list.length === 1 && r.list[0]!.you)).toBe(true);
+    expect(new Set(mine.map((r) => r.run.kind))).toEqual(new Set(["city", "private"]));
+    const gone = mine.find((r) => r.run.id === "sample-replay-singapore")!.list[0]!.id;
+    await foot.savedRoutes.remove(gone);
+    const left = [...await foot.publicReplays.mine(), ...await foot.publicReplays.list()].flatMap((r) => r.list.map((x) => x.id));
+    expect(left).not.toContain(gone);
+  });
+
   it("reads the server's public replays without anyone's id or date", async () => {
     vi.resetModules();
     vi.doMock("./onFootFlag", () => ({ ON_FOOT_HUNT_BACKEND: true, ON_FOOT_SAMPLE: false, ON_FOOT_HUNT: true }));
@@ -260,6 +270,10 @@ describe("the seven city samples", () => {
       expect(list[0]!.run).toMatchObject({ kind: "city", id: "h", ordered: true, finished_at: null });
       expect(list[0]!.run.stops.map((s) => s.id)).toEqual(["q1", "q2"]);
       expect(list[0]!.list.map((r) => r.id)).toEqual(["fast", "slow"]);
+      rpc.mockResolvedValue({ data: [{ ...hunt, kind: "private", routes: [route("new", 90)] }, { ...hunt, kind: "private", routes: [route("old", 60)] }], error: null });
+      const mine = await live.publicReplays.mine();
+      expect(rpc).toHaveBeenLastCalledWith("my_replays", {});
+      expect(mine.map((r) => [r.run.kind, r.list[0]!.id])).toEqual([["private", "new"], ["private", "old"]]);
     } finally { getSession.mockReset(); rpc.mockReset(); vi.resetModules(); }
   });
 
@@ -281,6 +295,7 @@ describe("the seven city samples", () => {
         expect((await hunt.list(cityArgs)).some((h) => h.id.startsWith("sample-replay-"))).toBe(false);
         expect((await disabled.playedHunts.mine(privateArgs)).some((h) => h.id.startsWith("sample-replay-"))).toBe(false);
         expect(await disabled.publicReplays.list()).toEqual([]);
+        expect(await disabled.publicReplays.mine()).toEqual([]);
         if (!backend) expect(await disabled.savedRoutes.list(run({ id: "sample-replay-taipei" }))).toEqual([]);
       } finally {
         getSession.mockReset();

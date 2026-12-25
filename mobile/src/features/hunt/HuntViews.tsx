@@ -289,7 +289,7 @@ export function QuestSheet({ visible, hunts, busy, onClose, onJoin, onShowOnMap,
   </Modal>;
 }
 
-function Tab({ title, count, active, onPress }: { title: string; count: number; active: boolean; onPress: () => void }) {
+export function Tab({ title, count, active, onPress }: { title: string; count: number; active: boolean; onPress: () => void }) {
   return <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={onPress}
     style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 8, paddingHorizontal: 11, borderRadius: radii.pill, backgroundColor: active ? C.blue : C.white, borderWidth: 1.5, borderColor: active ? C.blue : C.line }}>
     <Text style={{ fontFamily: serif, fontSize: 14, color: active ? C.white : C.muted }}>{title}</Text>
