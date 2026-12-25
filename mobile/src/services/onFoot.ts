@@ -117,7 +117,7 @@ const rpc = async <T>(fn: string, args: object): Promise<T> => {
   if (error) throw new Error(error.message);
   return data as T;
 };
-/** A shared replay can't be deleted. The server drops it 7 days after it was shared. */
+/** A shared replay can't be deleted. The server keeps each player's latest 10; others see a City Hunt's for 30 days. */
 export const savedRoutes = {
   /** The routes on a finished hunt's own card: a private hunt's members', or for a City Hunt mine and my friends'. */
   async list(run: Run): Promise<SavedRoute[]> {
@@ -146,14 +146,14 @@ export const publicReplays = {
     if (!ON_FOOT_HUNT_BACKEND) return PASTS.flatMap((p) => p.city ? [{ run: cityRunOf(pastCityHunt(p)), list: byTime(p.routes) }] : []);
     return (await rpc<PublicReplay[]>("city_replays", {})).filter((h) => h.routes.length).map(replayOf);
   },
-  /** My own replays from the last 7 days, one run each and newest first. */
+  /** The latest 10 replays I shared, one run each and newest first. */
   async mine(): Promise<Replay[]> {
     if (ON_FOOT_HUNT_BACKEND) return (await rpc<PublicReplay[]>("my_replays", {})).filter((h) => h.routes.length).map(replayOf);
     if (!ON_FOOT_SAMPLE) return [];
     return [
       ...sample.routes.map((r) => ({ run: privateRunOf(sampleHunt()), list: [r] })).reverse(),
       ...[...PASTS].sort((a, b) => a.hoursAgo - b.hoursAgo).flatMap((p) => p.routes.filter((r) => r.you).map((r) => ({ run: p.city ? cityRunOf(pastCityHunt(p)) : privateRunOf(pastHunt(p)), list: [r] }))),
-    ];
+    ].slice(0, 10);
   },
 };
 const replayOf = (h: PublicReplay): Replay => ({

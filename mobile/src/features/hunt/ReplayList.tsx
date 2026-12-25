@@ -32,7 +32,7 @@ export function useReplays(runs: Run[], on: boolean): Replay[] {
 }
 
 /** The Replays button on the home screen. Everyone: a few City Hunt replays, picked at random by the server from the ones
- *  people shared. Mine: my own from the last 7 days, of any hunt. */
+ *  people shared. Mine: the latest 10 I shared, of any hunt. */
 export function PublicReplays({ zh, avatar, onPlay, onClose }: { zh: boolean; avatar?: Record<string, unknown> | null; onPlay: (r: Replay) => void; onClose: () => void }) {
   const t = useOnFootText();
   const [tab, setTab] = useState<"everyone" | "mine">("everyone");
