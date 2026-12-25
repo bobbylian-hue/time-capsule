@@ -12,6 +12,7 @@ import {
 } from "./privateHunt";
 import { supabase } from "./supabase";
 import { ON_FOOT_HUNT, ON_FOOT_HUNT_BACKEND, ON_FOOT_SAMPLE } from "./onFootFlag";
+import demoRuns from "./samples/demoRuns.json";
 export { ON_FOOT_HUNT, ON_FOOT_HUNT_BACKEND, ON_FOOT_SAMPLE };
 
 /** challenge: reach the place and do its quest. orienteering: reach the flag, punch, move on. */
@@ -133,7 +134,7 @@ export const savedRoutes = {
 };
 
 // ---------- public replays ----------
-export type Replay = { run: Run; list: SavedRoute[]; /** The hunt's course has changed since, so it can't be watched any more. */ outdated?: boolean };
+export type Replay = { run: Run; list: SavedRoute[]; /** The hunt's course has changed since, so it can't be watched any more. */ outdated?: boolean; /** Made up by us to show what a replay is, and always labelled. */ demo?: boolean };
 /** One City Hunt with a few of its shared runs. Nobody is named by id, and nothing says which day they walked. */
 type PublicReplay = {
   /** Only on my own list; every public one is a City Hunt. */ kind?: RunKind; /** Only on my own list: false once the course has changed. */ playable?: boolean; id: string; name_zh: string; name_en: string; style: HuntStyle; route_mode: "ordered" | "any"; area: Run["area"];
@@ -144,7 +145,8 @@ export const publicReplays = {
   /** Not every run: the server picks some at random from the City Hunt runs people shared. Private hunts are never here. */
   async list(): Promise<Replay[]> {
     if (!ON_FOOT_HUNT_BACKEND) return PASTS.flatMap((p) => p.city ? [{ run: cityRunOf(pastCityHunt(p)), list: byTime(p.routes) }] : []);
-    return (await rpc<PublicReplay[]>("city_replays", {})).filter((h) => h.routes.length).map(replayOf);
+    const shared = (await rpc<PublicReplay[]>("city_replays", {})).filter((h) => h.routes.length).map(replayOf);
+    return shared.length < DEMOS_UNTIL ? [...shared, ...demoReplays()] : shared;
   },
   /** The latest 10 replays I shared, one run each and newest first. */
   async mine(): Promise<Replay[]> {
@@ -173,7 +175,7 @@ type Flag = { name: string; nameZh?: string; lat: number; lng: number };
 type FlagName = string | [zh: string, en: string];
 /** Made-up runners on real ground: every route follows OpenStreetMap paths and squares and stays out of the buildings. */
 type Course = { start: number[]; flags: number[][]; runs: { user: string; points: number[]; punches: number[][] }[] };
-const COURSES: Record<string, Course> = typeof __DEV__ !== "undefined" && __DEV__ && ON_FOOT_SAMPLE ? require("./samples/footRuns.json") : {};
+const COURSES: Record<string, Course> = typeof __DEV__ !== "undefined" && __DEV__ && ON_FOOT_SAMPLE ? { ...require("./samples/footRuns.json"), ...demoRuns } : {};
 const flagsOf = (c: Course, names: FlagName[]): Flag[] => c.flags.map(([lat, lng], i) => {
   const label = names[i]!;
   return { lat: lat!, lng: lng!, name: typeof label === "string" ? label : label[1], nameZh: typeof label === "string" ? undefined : label[0] };
@@ -188,6 +190,47 @@ const runsOf = (c: Course, hunt: string): SavedRoute[] => c.runs.map((r) => {
   const duration_s = Math.round(Math.max(points.at(-1)!.t, punches.at(-1)?.t ?? 0));
   return { id: `${hunt}-route-${r.user}`, user: r.user, name, avatar: { set: "illus", id: pic }, you: r.user === "me", duration_s, points, punches };
 });
+// ---------- demo replays: what a replay is, until enough real ones are shared ----------
+/** With this many real City Hunts to watch, the demos step aside. */
+export const DEMOS_UNTIL = 3;
+type Demo = { hunt: { name: string; nameZh: string; area: { lat: number; lng: number; radius_m: number }; routeMode?: "ordered" | "any" }; flags: FlagName[]; quests?: QuestKind[] };
+const DEMOS: Record<keyof typeof demoRuns, Demo> = {
+  taipei: {
+    hunt: { name: "Songshan City Challenge", nameZh: "松山城市挑戰", area: { lat: 25.0441, lng: 121.5604, radius_m: 390 } },
+    flags: [
+      ["北側街角", "North corner"], ["北側步道", "North walkway"], ["生態池東側", "East of the pond"],
+      ["生態池南側", "South of the pond"], ["棕櫚大道", "Palm Tree Avenue"], ["楓香大道", "Maple Tree Avenue"],
+    ], quests: ["arrive", "question", "price", "arrive", "catch", "question"],
+  },
+  hongkong: {
+    hunt: { name: "Kowloon Park Orienteering", nameZh: "九龍公園定向", routeMode: "any", area: { lat: 22.3006, lng: 114.1701, radius_m: 370 } },
+    flags: [
+      ["西南步道", "Southwest path"], ["西側步道", "West path"], ["北側轉角", "North bend"],
+      ["北側小廣場", "North plaza"], ["東側步道", "East path"], ["南側花園步道", "South garden path"],
+    ],
+  },
+  singapore: {
+    hunt: { name: "Gardens by the Bay Orienteering", nameZh: "濱海灣花園定向", area: { lat: 1.2816, lng: 103.8632, radius_m: 460 } },
+    flags: [
+      ["南側步道", "South walkway"], ["西南花園", "Southwest garden"], ["巨樹林西側", "West of Supertree Grove"],
+      ["湖畔花園", "Lakeside garden"], ["北側岔路", "North fork"], ["北側花園", "North garden"],
+    ],
+  },
+};
+/** Nobody in a demo is the player, so the sample's own runner gets a name too. */
+export const demoReplays = (): Replay[] => (Object.keys(DEMOS) as (keyof typeof DEMOS)[]).map((key) => {
+  const { hunt: h, flags, quests } = DEMOS[key], id = `demo-${key}`, course: Course = demoRuns[key];
+  return {
+    demo: true,
+    run: {
+      kind: "city", id, name_zh: h.nameZh, name_en: h.name, started_at: null, ends_at: null, finished_at: null, area: h.area,
+      style: quests ? "challenge" : "orienteering", ordered: h.routeMode !== "any",
+      stops: flagsOf(course, flags).map((f, i) => ({ id: `${id}-${i + 1}`, n: i + 1, name_zh: f.nameZh ?? f.name, name_en: f.name, lat: f.lat, lng: f.lng, at: null, type: quests?.[i] })),
+    },
+    list: byTime(runsOf(course, id).map((r) => r.you ? { ...r, you: false, name: "Sam", avatar: { set: "illus", id: "08" } } : r)),
+  };
+});
+
 const FLAGS = ON_FOOT_SAMPLE ? flagsOf(COURSES.civic!, ["北側路口 North junction", "西北角 North-west corner", "西側路口 West junction", "南側花園 South garden"]) : [];
 const sample: { joined: string | null; started: string | null; finished: string | null; collected: string | null; done: Record<string, string>; routes: SavedRoute[] } =
   { joined: null, started: null, finished: null, collected: null, done: {}, routes: [] };
@@ -234,21 +277,8 @@ const PASTS: Past[] = ON_FOOT_SAMPLE && __DEV__ ? [
     ["廣場東側 East of the square", "北側步道 North path", "紀念堂北側 North of the hall", "紀念堂東側 East of the hall", "南側步道 South path", "戲劇院旁 By the theater"]),
   finishedSample({ id: `${PAST_SAMPLE_ID}-3`, name: "Yongkang Street City Challenge", code: "TPE043", hoursAgo: 50, area: { lat: 25.0308, lng: 121.5297 } }, COURSES.yongkang!,
     ["永康街 Yongkang Street", "永康街37巷 Lane 37", "永康街61巷 Lane 61", "麗水街 Lishui Street", "金華街 Jinhua Street"], ["arrive", "question", "price", "arrive", "question"]),
-  finishedSample({
-    id: "sample-replay-taipei", name: "Songshan City Challenge", nameZh: "松山城市挑戰", hoursAgo: 32,
-    area: { lat: 25.0441, lng: 121.5604, radius_m: 390 },
-    city: { zh: "台北", en: "Taipei", landmark: "Taipei 101" },
-  }, COURSES.taipei!, [
-    ["北側街角", "North corner"], ["北側步道", "North walkway"], ["生態池東側", "East of the pond"],
-    ["生態池南側", "South of the pond"], ["棕櫚大道", "Palm Tree Avenue"], ["楓香大道", "Maple Tree Avenue"],
-  ], ["arrive", "question", "price", "arrive", "catch", "question"]),
-  finishedSample({
-    id: "sample-replay-hong-kong", name: "Kowloon Park Orienteering", nameZh: "九龍公園定向", code: "HKG041",
-    hoursAgo: 35, routeMode: "any", area: { lat: 22.3006, lng: 114.1701, radius_m: 370 },
-  }, COURSES.hongkong!, [
-    ["西南步道", "Southwest path"], ["西側步道", "West path"], ["北側轉角", "North bend"],
-    ["北側小廣場", "North plaza"], ["東側步道", "East path"], ["南側花園步道", "South garden path"],
-  ]),
+  finishedSample({ id: "sample-replay-taipei", hoursAgo: 32, city: { zh: "台北", en: "Taipei", landmark: "Taipei 101" }, ...DEMOS.taipei.hunt }, COURSES.taipei!, DEMOS.taipei.flags, DEMOS.taipei.quests),
+  finishedSample({ id: "sample-replay-hong-kong", hoursAgo: 35, code: "HKG041", ...DEMOS.hongkong.hunt }, COURSES.hongkong!, DEMOS.hongkong.flags, DEMOS.hongkong.quests),
   finishedSample({
     id: "sample-replay-macau", name: "Macau Old Town City Challenge", nameZh: "澳門舊城城市挑戰", code: "MAC041",
     hoursAgo: 38, routeMode: "any", area: { lat: 22.1950, lng: 113.5411, radius_m: 420 },
@@ -256,14 +286,7 @@ const PASTS: Past[] = ON_FOOT_SAMPLE && __DEV__ ? [
     ["門官圍", "Pátio do Mercado"], ["大三巴街", "Rua de S. Paulo"], ["德香里", "Beco da Romã"],
     ["老饕巷", "Travessa de Sancho Pança"], ["斜巷北段", "Upper lane"], ["美麗街", "Rua Formosa"],
   ], ["arrive", "question", "price", "catch", "arrive", "question"]),
-  finishedSample({
-    id: "sample-replay-singapore", name: "Gardens by the Bay Orienteering", nameZh: "濱海灣花園定向", hoursAgo: 41,
-    area: { lat: 1.2816, lng: 103.8632, radius_m: 460 },
-    city: { zh: "新加坡", en: "Singapore", landmark: "Merlion" },
-  }, COURSES.singapore!, [
-    ["南側步道", "South walkway"], ["西南花園", "Southwest garden"], ["巨樹林西側", "West of Supertree Grove"],
-    ["湖畔花園", "Lakeside garden"], ["北側岔路", "North fork"], ["北側花園", "North garden"],
-  ]),
+  finishedSample({ id: "sample-replay-singapore", hoursAgo: 41, city: { zh: "新加坡", en: "Singapore", landmark: "Merlion" }, ...DEMOS.singapore.hunt }, COURSES.singapore!, DEMOS.singapore.flags, DEMOS.singapore.quests),
   finishedSample({
     id: "sample-replay-tokyo", name: "Ueno Park Orienteering", nameZh: "上野公園定向", code: "TYO041",
     hoursAgo: 44, area: { lat: 35.7161, lng: 139.7744, radius_m: 430 },

@@ -17,6 +17,7 @@ import { assetUri, type LiveMapHandle } from "../journey/live/types";
 import { questPinFace } from "../quests/questArt";
 import type { HuntMap } from "../todaysHunt/TodaysHuntScreen";
 import { useOnFootText } from "./onFootStrings";
+import { DemoTag } from "./ReplayList";
 
 const COLORS = [C.blue, C.wax, "#2E7D6B", "#8A6420"];
 const SPEEDS = [4, 8, 16];
@@ -24,8 +25,8 @@ const SPEEDS = [4, 8, 16];
 const AT_FLAG = 3;
 const THUMB = 24;
 
-export function ReplayScreen({ run, list, zh, avatar, map, onMap, onClose }: {
-  run: Run; list: SavedRoute[]; zh: boolean; avatar?: Record<string, unknown> | null;
+export function ReplayScreen({ run, list, demo, zh, avatar, map, onMap, onClose }: {
+  run: Run; list: SavedRoute[]; demo?: boolean; zh: boolean; avatar?: Record<string, unknown> | null;
   map: React.RefObject<LiveMapHandle | null>; onMap: (m: HuntMap | null) => void; onClose: () => void;
 }) {
   const t = useOnFootText();
@@ -100,8 +101,9 @@ export function ReplayScreen({ run, list, zh, avatar, map, onMap, onClose }: {
     <SafeAreaView edges={["top", "left", "right"]} pointerEvents="box-none">
       <View pointerEvents="box-none" style={{ flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>
         <Chip onPress={onClose} label={t.close}><ArtIcon name="close" size={20} /></Chip>
-        <View accessibilityRole="header" style={{ flexShrink: 1, height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: "rgba(246,248,251,.94)", justifyContent: "center", ...shadows.card }}>
-          <Text numberOfLines={1} style={{ fontFamily: serif, fontSize: 16, color: C.ink }}>{zh ? run.name_zh : run.name_en}</Text>
+        <View accessibilityRole="header" style={{ flexShrink: 1, height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: "rgba(246,248,251,.94)", flexDirection: "row", alignItems: "center", gap: 8, ...shadows.card }}>
+          <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: serif, fontSize: 16, color: C.ink }}>{zh ? run.name_zh : run.name_en}</Text>
+          {demo && <DemoTag label={t.demo} />}
         </View>
       </View>
     </SafeAreaView>
