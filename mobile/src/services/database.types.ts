@@ -1892,6 +1892,7 @@ export type Database = {
         Returns: Json
       }
       city_puzzle_today: { Args: Record<PropertyKey, never>; Returns: Json }
+      city_replays: { Args: Record<PropertyKey, never>; Returns: Json }
       corrupted_capsule_throw: {
         Args: {
           p_accuracy: number
@@ -2175,6 +2176,7 @@ export type Database = {
           stamp: string
         }[]
       }
+      my_replays: { Args: Record<PropertyKey, never>; Returns: Json }
       my_test_walk: { Args: Record<PropertyKey, never>; Returns: boolean }
       open_capsule: {
         Args: {
