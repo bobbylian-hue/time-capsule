@@ -117,6 +117,7 @@ const rpc = async <T>(fn: string, args: object): Promise<T> => {
   if (error) throw new Error(error.message);
   return data as T;
 };
+/** A shared replay can't be deleted. The server drops it 7 days after it was shared. */
 export const savedRoutes = {
   /** The routes on a finished hunt's own card: a private hunt's members', or for a City Hunt mine and my friends'. */
   async list(run: Run): Promise<SavedRoute[]> {
@@ -129,17 +130,13 @@ export const savedRoutes = {
     else sample.routes.push({ id: `sample-route-me-${Date.now()}-${sample.routes.length}`, user: "me", name: "", you: true, started_at: run.started_at, points,
       duration_s: totalTime(run) ?? points[points.length - 1]!.t, punches: run.stops.flatMap((s) => { const t = punchTime(run, s); return t == null ? [] : [{ quest_id: s.id, t }]; }) });
   },
-  async remove(id: string): Promise<void> {
-    if (ON_FOOT_HUNT_BACKEND) await rpc("hunt_route_delete", { p_id: id });
-    else for (const l of [sample, ...PASTS]) l.routes = l.routes.filter((r) => r.id !== id);
-  },
 };
 
 // ---------- public replays ----------
-export type Replay = { run: Run; list: SavedRoute[] };
+export type Replay = { run: Run; list: SavedRoute[]; /** The hunt's course has changed since, so it can't be watched any more. */ outdated?: boolean };
 /** One City Hunt with a few of its shared runs. Nobody is named by id, and nothing says which day they walked. */
 type PublicReplay = {
-  /** Only on my own list; every public one is a City Hunt. */ kind?: RunKind; id: string; name_zh: string; name_en: string; style: HuntStyle; route_mode: "ordered" | "any"; area: Run["area"];
+  /** Only on my own list; every public one is a City Hunt. */ kind?: RunKind; /** Only on my own list: false once the course has changed. */ playable?: boolean; id: string; name_zh: string; name_en: string; style: HuntStyle; route_mode: "ordered" | "any"; area: Run["area"];
   stops: { quest_id: string; ordinal: number; name_zh: string; name_en: string; lat: number; lng: number; type?: Quest["quest_type"] }[];
   routes: Omit<SavedRoute, "user" | "started_at">[];
 };
@@ -149,7 +146,7 @@ export const publicReplays = {
     if (!ON_FOOT_HUNT_BACKEND) return PASTS.flatMap((p) => p.city ? [{ run: cityRunOf(pastCityHunt(p)), list: byTime(p.routes) }] : []);
     return (await rpc<PublicReplay[]>("city_replays", {})).filter((h) => h.routes.length).map(replayOf);
   },
-  /** Every replay I share, one run each and newest first, even of a hunt that has closed: so I can always take one down. */
+  /** My own replays from the last 7 days, one run each and newest first. */
   async mine(): Promise<Replay[]> {
     if (ON_FOOT_HUNT_BACKEND) return (await rpc<PublicReplay[]>("my_replays", {})).filter((h) => h.routes.length).map(replayOf);
     if (!ON_FOOT_SAMPLE) return [];
@@ -166,6 +163,7 @@ const replayOf = (h: PublicReplay): Replay => ({
     stops: [...h.stops].sort((a, b) => a.ordinal - b.ordinal).map((s) => ({ id: s.quest_id, n: s.ordinal, name_zh: s.name_zh, name_en: s.name_en, lat: s.lat, lng: s.lng, at: null, type: s.type })),
   },
   list: byTime(h.routes.map((r) => ({ ...r, user: r.id }))),
+  outdated: h.playable === false,
 });
 
 // ---------- development sample: orienteering around Taipei's Civic Square ----------

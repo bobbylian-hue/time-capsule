@@ -108,8 +108,6 @@ describe("the sample hunt", () => {
     await foot.savedRoutes.save(foot.privateRunOf(h), [{ t: 0, ...HERE }, { t: 5, lat: 25.039, lng: 121.562 }]);
     const own = (await foot.savedRoutes.list(r)).filter((x) => x.you);
     expect(own).toHaveLength(2);
-    for (const x of own) await foot.savedRoutes.remove(x.id);
-    expect((await foot.savedRoutes.list(r)).some((x) => x.you)).toBe(false);
   });
   it("has a finished hunt whose replay is there to watch", async () => {
     const h = (await foot.playedHunts.mine({ userId: "", at: null, previewAllowed: true } as never)).find((x) => x.id === foot.PAST_SAMPLE_ID)!;
@@ -244,14 +242,10 @@ describe("the seven city samples", () => {
     expect(all.every((r) => r.run.kind === "city" && r.list.length > 0)).toBe(true);
   });
 
-  it("lists every replay I share, of both kinds, and a deleted one leaves both lists", async () => {
+  it("lists my own replays, of both kinds", async () => {
     const mine = await foot.publicReplays.mine();
     expect(mine.every((r) => r.list.length === 1 && r.list[0]!.you)).toBe(true);
     expect(new Set(mine.map((r) => r.run.kind))).toEqual(new Set(["city", "private"]));
-    const gone = mine.find((r) => r.run.id === "sample-replay-singapore")!.list[0]!.id;
-    await foot.savedRoutes.remove(gone);
-    const left = [...await foot.publicReplays.mine(), ...await foot.publicReplays.list()].flatMap((r) => r.list.map((x) => x.id));
-    expect(left).not.toContain(gone);
   });
 
   it("reads the server's public replays without anyone's id or date", async () => {
@@ -270,10 +264,10 @@ describe("the seven city samples", () => {
       expect(list[0]!.run).toMatchObject({ kind: "city", id: "h", ordered: true, finished_at: null });
       expect(list[0]!.run.stops.map((s) => s.id)).toEqual(["q1", "q2"]);
       expect(list[0]!.list.map((r) => r.id)).toEqual(["fast", "slow"]);
-      rpc.mockResolvedValue({ data: [{ ...hunt, kind: "private", routes: [route("new", 90)] }, { ...hunt, kind: "private", routes: [route("old", 60)] }], error: null });
+      rpc.mockResolvedValue({ data: [{ ...hunt, kind: "private", routes: [route("new", 90)] }, { ...hunt, kind: "city", playable: false, routes: [route("old", 60)] }], error: null });
       const mine = await live.publicReplays.mine();
       expect(rpc).toHaveBeenLastCalledWith("my_replays", {});
-      expect(mine.map((r) => [r.run.kind, r.list[0]!.id])).toEqual([["private", "new"], ["private", "old"]]);
+      expect(mine.map((r) => [r.run.kind, r.list[0]!.id, r.outdated])).toEqual([["private", "new", false], ["city", "old", true]]);
     } finally { getSession.mockReset(); rpc.mockReset(); vi.resetModules(); }
   });
 

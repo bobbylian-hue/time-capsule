@@ -1,6 +1,6 @@
 // A finished run on foot: the total time, the punch card, and the choice to share the route you walked.
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { haptics } from "../../components/haptics";
 import { clockText } from "../../services/huntClock";
 import { runRecorder, savedFrom, savedRoutes, totalTime, type RoutePoint, type Run, type SavedRoute } from "../../services/onFoot";
@@ -35,7 +35,6 @@ export function RunSheet({ run, zh, onReplay, onAgain, onRemember, onClose }: {
     finally { setBusy(false); }
   };
   const share = () => act(async () => { await savedRoutes.save(run, route); runRecorder.forget(run); setRoute([]); }, t.shared);
-  const remove = () => act(() => savedRoutes.remove(saved!.id), t.removed);
 
   return <Sheet visible title={zh ? run.name_zh : run.name_en} onClose={onClose}>
     <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md }}>
@@ -52,9 +51,6 @@ export function RunSheet({ run, zh, onReplay, onAgain, onRemember, onClose }: {
         <Text style={{ fontFamily: sans, fontSize: 12, color: C.muted, textAlign: "center" }}>{t.seenBy[run.kind]}</Text>
       </View>}
       {!!note && <Text accessibilityRole="alert" style={{ fontFamily: sans, fontSize: 13, color: note === t.failed ? C.wax : C.blue, textAlign: "center" }}>{note}</Text>}
-      {!!saved && <Pressable accessibilityRole="button" disabled={busy} onPress={() => void remove()} hitSlop={10} style={{ alignSelf: "center", paddingVertical: 8 }}>
-        <Text style={{ fontFamily: sans, fontSize: 13, color: C.wax, textDecorationLine: "underline" }}>{t.remove}</Text>
-      </Pressable>}
     </ScrollView>
   </Sheet>;
 }
