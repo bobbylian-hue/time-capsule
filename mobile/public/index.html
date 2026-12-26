@@ -63,14 +63,14 @@
         var splash = document.getElementById("splash"), en = false;
         try { en = localStorage.getItem("tc-lang") === "en"; } catch (e) {}
         if (en) { var b = splash.querySelector("b"); b.className = "en"; b.textContent = "Time Capsule"; }
-        // The app's code never arrived: offer to try again.
+        // Some of the app's code never arrived: offer to try again.
         setTimeout(function () {
-          if (!splash.isConnected || document.getElementById("root").childElementCount) return;
+          if (!splash.isConnected) return;
           var again = document.createElement("button");
           again.textContent = en ? "Try again" : "重試";
           again.onclick = function () { location.reload(); };
           splash.appendChild(again);
-        }, 15000);
+        }, 20000);
       })();
     </script>
   </body>
