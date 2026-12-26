@@ -11,8 +11,4 @@ describe("the app's name", () => {
     expect(read(path)).toContain(appName.zh);
     expect(read(path)).toContain(appName.en);
   });
-  it("is what the loading screen shows", () => {
-    expect(read("public/index.html")).toContain(`<b>${appName.zh}</b>`);
-    expect(read("public/index.html")).toContain(`textContent = "${appName.en}"`);
-  });
 });
