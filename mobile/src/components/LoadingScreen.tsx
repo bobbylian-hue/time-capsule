@@ -1,10 +1,9 @@
 import React, { useEffect, useRef } from "react";
-import { Animated, Easing, Text, View } from "react-native";
+import { Animated, Easing, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { characters } from "../art/manifest";
-import appName from "../appName.json";
 import { useLanguage } from "../i18n";
-import { C, serif } from "../theme";
+import { C } from "../theme";
 import { useReducedMotion } from "../useReducedMotion";
 
 // The phone app's loading screen. The website's twin is in public/index.html: change both together.
@@ -15,9 +14,9 @@ const Pin = ({ done }: { done: boolean }) => <Svg width={32} height={42} viewBox
     : <Circle cx={13} cy={12.5} r={4.5} fill={C.white} />}
 </Svg>;
 
-/** `over` covers a screen that is still drawing behind it; `plain` leaves the name out while the fonts load. */
-export function LoadingScreen({ over = false, plain = false }: { over?: boolean; plain?: boolean }) {
-  const { language, t } = useLanguage(), still = useReducedMotion();
+/** `over` covers a screen that is still drawing behind it. */
+export function LoadingScreen({ over = false }: { over?: boolean }) {
+  const { t } = useLanguage(), still = useReducedMotion();
   const way = useRef(new Animated.Value(0)).current, step = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (still) { way.setValue(.5); step.setValue(0); return; }
@@ -28,7 +27,7 @@ export function LoadingScreen({ over = false, plain = false }: { over?: boolean;
     return () => { go.stop(); legs.stop(); };
   }, [still, step, way]);
   const at = (x: number) => (x + 8) / WIDE;
-  return <View accessibilityRole="progressbar" accessibilityLabel={t("loading")} style={[{ flex: 1, alignItems: "center", justifyContent: "center", gap: 28, backgroundColor: C.paper },
+  return <View accessibilityRole="progressbar" accessibilityLabel={t("loading")} style={[{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.paper },
     over && { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, zIndex: 200 }]}>
     <View style={{ width: WIDE, height: 132 }}>
       <View style={{ position: "absolute", left: 0, right: 0, bottom: 5, borderTopWidth: 3, borderStyle: "dashed", borderColor: C.blue, opacity: .35 }} />
@@ -40,7 +39,6 @@ export function LoadingScreen({ over = false, plain = false }: { over?: boolean;
         <Animated.Image source={characters.walks["01"]} style={{ width: SIZE * 4, height: SIZE, transform: [{ translateX: step.interpolate({ inputRange: [0, 1, 1.001, 2, 2.001, 3, 3.001, 4], outputRange: [0, 0, -SIZE, -SIZE, -2 * SIZE, -2 * SIZE, -3 * SIZE, -3 * SIZE] }) }] }} />
       </Animated.View>
     </View>
-    <Text style={{ fontFamily: plain ? undefined : serif, fontSize: 28, letterSpacing: language === "zh" ? 4 : 0, color: C.ink, opacity: plain ? 0 : 1 }}>{appName[language]}</Text>
   </View>;
 }
 export function useLoadingDone() {}
