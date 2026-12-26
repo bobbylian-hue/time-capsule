@@ -248,6 +248,19 @@ describe("the seven city samples", () => {
     expect(new Set(mine.map((r) => r.run.kind))).toEqual(new Set(["city", "private"]));
   });
 
+  it("has whole demo runs in which nobody is the player", () => {
+    const demos = foot.demoReplays();
+    expect(demos.map((r) => [r.run.style, r.list.length])).toEqual([["challenge", 3], ["orienteering", 4], ["orienteering", 2]]);
+    for (const { run: r, list } of demos) {
+      expect(r.name_zh).not.toBe(r.name_en);
+      for (const x of list) {
+        expect(x.you).toBe(false); expect(x.name).not.toBe("");
+        expect(new Set(x.punches.map((p) => p.quest_id))).toEqual(new Set(r.stops.map((s) => s.id)));
+      }
+      expect(new Set(list.map((x) => x.avatar!.id)).size).toBe(list.length);
+    }
+  });
+
   it("reads the server's public replays without anyone's id or date", async () => {
     vi.resetModules();
     vi.doMock("./onFootFlag", () => ({ ON_FOOT_HUNT_BACKEND: true, ON_FOOT_SAMPLE: false, ON_FOOT_HUNT: true }));
@@ -260,10 +273,12 @@ describe("the seven city samples", () => {
       const live = await import("./onFoot");
       const list = await live.publicReplays.list();
       expect(rpc).toHaveBeenLastCalledWith("city_replays", {});
-      expect(list).toHaveLength(1);
+      expect(list.map((r) => [r.run.id, !!r.demo])).toEqual([["h", false], ["demo-taipei", true], ["demo-hongkong", true], ["demo-singapore", true]]);
       expect(list[0]!.run).toMatchObject({ kind: "city", id: "h", ordered: true, finished_at: null });
       expect(list[0]!.run.stops.map((s) => s.id)).toEqual(["q1", "q2"]);
       expect(list[0]!.list.map((r) => r.id)).toEqual(["fast", "slow"]);
+      rpc.mockResolvedValue({ data: ["a", "b", "c"].map((id) => ({ ...hunt, id })), error: null });
+      expect((await live.publicReplays.list()).map((r) => r.run.id)).toEqual(["a", "b", "c"]);
       rpc.mockResolvedValue({ data: [{ ...hunt, kind: "private", routes: [route("new", 90)] }, { ...hunt, kind: "city", playable: false, routes: [route("old", 60)] }], error: null });
       const mine = await live.publicReplays.mine();
       expect(rpc).toHaveBeenLastCalledWith("my_replays", {});
@@ -288,7 +303,9 @@ describe("the seven city samples", () => {
         expect(disabled.sampleCityHunts()).toEqual([]);
         expect((await hunt.list(cityArgs)).some((h) => h.id.startsWith("sample-replay-"))).toBe(false);
         expect((await disabled.playedHunts.mine(privateArgs)).some((h) => h.id.startsWith("sample-replay-"))).toBe(false);
-        expect(await disabled.publicReplays.list()).toEqual([]);
+        // Demos are for everyone once hunts on foot are on; they are labelled, and never the samples.
+        expect((await disabled.publicReplays.list()).every((r) => r.demo && r.run.id.startsWith("demo-"))).toBe(true);
+        expect(await disabled.publicReplays.list()).toHaveLength(backend ? 3 : 0);
         expect(await disabled.publicReplays.mine()).toEqual([]);
         if (!backend) expect(await disabled.savedRoutes.list(run({ id: "sample-replay-taipei" }))).toEqual([]);
       } finally {

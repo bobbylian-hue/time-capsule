@@ -14,7 +14,7 @@ from shapely.ops import polygonize, unary_union
 from shapely.strtree import STRtree
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLES = ROOT / "mobile/src/services/samples/footRuns.json"
+SAMPLES = ROOT / "mobile/src/services/samples"
 BORDERS = ROOT / "scripts/data/city-borders"
 MAIN_ROADS = {
     "motorway", "trunk", "primary", "secondary", "tertiary",
@@ -143,7 +143,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("osm_cache", type=Path)
     args = parser.parse_args()
-    samples = json.loads(SAMPLES.read_text())
+    # The demos ship with the app; the rest are for development only.
+    samples = {key: course for name in ("footRuns", "demoRuns") for key, course in json.loads((SAMPLES / f"{name}.json").read_text()).items()}
     failed = False
     for key, (city, bounds) in COURSES.items():
         root = read_osm(args.osm_cache, key, bounds)
