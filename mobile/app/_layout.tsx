@@ -4,6 +4,7 @@ import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { StatusBar } from "expo-status-bar";
 import { useAppFonts } from "../src/appFonts";
+import { LoadingScreen, useLoadingDone } from "../src/components/LoadingScreen";
 import { VesselSettingsProvider } from "../src/components/Vessel";
 import { LanguageProvider } from "../src/i18n";
 import { AuthProvider } from "../src/services/auth";
@@ -11,7 +12,8 @@ import { MusicProvider } from "../src/services/music";
 import { RetireAlarms } from "../src/services/retireAlarms";
 export default function RootLayout() {
   const loaded = useAppFonts();
-  if (!loaded) return null;
+  useLoadingDone();
+  if (!loaded) return <LoadingScreen plain />;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <LanguageProvider>

@@ -76,6 +76,8 @@ export type LiveMapProps = {
   html: string;
   state: LiveState;
   onSelect: (id: string) => void;
+  /** The first view of the map is on screen. */
+  onDrawn?: () => void;
   onTap?: (lat: number, lng: number) => void;
   onFollowChange?: (follow: boolean) => void;
   /** Answers to builder commands. */
@@ -84,7 +86,7 @@ export type LiveMapProps = {
   onViewport?: (m: Extract<MapMessage, { type: "viewport" }>) => void;
   onBuilder?: (m: Extract<MapMessage, { type: "drag" | "box" | "namesMany" | "building" }>) => void;
 };
-export type MapMessage = { type: "ready" } | { type: "select"; id: string } | { type: "tap"; lat: number; lng: number } | { type: "follow"; follow: boolean } | { type: "error"; message: string }
+export type MapMessage = { type: "ready" } | { type: "drawn" } | { type: "select"; id: string } | { type: "tap"; lat: number; lng: number } | { type: "follow"; follow: boolean } | { type: "error"; message: string }
   | { type: "names"; seq: number; names: { zh: string; en: string; kind: string; meters: number }[]; area: string | null; habitat?: string | null; same: { id: string; meters: number }[] }
   | { type: "drag"; id: string; lat: number; lng: number }
   | { type: "viewport"; south: number; west: number; north: number; east: number }

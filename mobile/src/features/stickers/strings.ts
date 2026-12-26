@@ -1,3 +1,4 @@
+import appName from "../../appName.json";
 import { useLanguage } from "../../i18n";
 import type { Colour } from "../../services/stickers";
 
@@ -48,7 +49,7 @@ const strings = {
     series: (n: number) => `第 ${n} 彈`,
     romanisation: "讀音", meaning: "意思",
     packSize: (n: number) => `${n} 張`,
-    brand: "時光膠囊貼紙",
+    brand: `${appName.zh}貼紙`,
     buy: (n: number) => `${n} 買一包`,
     short: (n: number) => `還差 ${n} 金幣`,
     earn: "賺金幣",
@@ -129,7 +130,7 @@ const strings = {
     series: (n: number) => `Series ${n}`,
     romanisation: "Say it", meaning: "Meaning",
     packSize: (n: number) => `${n} stickers`,
-    brand: "Time Capsule",
+    brand: appName.en,
     buy: (n: number) => `Buy for ${n}`,
     short: (n: number) => `${n} more coins needed`,
     earn: "Earn coins",

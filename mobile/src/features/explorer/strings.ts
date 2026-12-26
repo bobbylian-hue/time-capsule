@@ -1,3 +1,4 @@
+import appName from "../../appName.json";
 import { useLanguage } from "../../i18n";
 import { MAX_GUESSES } from "../../services/cityPuzzle";
 
@@ -40,7 +41,7 @@ const strings = {
     share: "分享結果",
     done: "完成",
     copied: "已複製結果",
-    shareHead: "時光膠囊 猜價",
+    shareHead: `${appName.zh} 猜價`,
     error: "暫時沒有回應，請再試一次。",
     alreadyDone: "今天這一題已經玩過了。",
     badGuess: "請輸入一個金額，例如 1.5。",
@@ -91,7 +92,7 @@ const strings = {
     share: "Share result",
     done: "Done",
     copied: "Result copied",
-    shareHead: "Time Capsule · Guess the price",
+    shareHead: `${appName.en} · Guess the price`,
     error: "No response just now. Please try again.",
     alreadyDone: "You've already played this one today.",
     badGuess: "Enter an amount, for example 1.5.",

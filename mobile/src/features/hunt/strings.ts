@@ -1,3 +1,4 @@
+import appName from "../../appName.json";
 import { useLanguage } from "../../i18n";
 import type { HuntErrorCode, CityHuntQuestType } from "../../services/cityHunt";
 import type { PrivateHuntQuestType, PrivateHuntErrorCode } from "../../services/privateHunt";
@@ -267,7 +268,7 @@ const strings = {
     scanHint: "Fit the QR code at the spot inside the frame.",
     cameraWhy: "This quest needs the QR code the organizer left at the spot, so it uses the camera.",
     cameraAllow: "Allow the camera",
-    cameraDenied: "The camera is off for Time Capsule. Turn it on in Settings, or type the code printed under the QR below.",
+    cameraDenied: `The camera is off for ${appName.en}. Turn it on in Settings, or type the code printed under the QR below.`,
     typeQrCode: "Or type the code under the QR",
     useQrCode: "Send",
     spinHere: "Spin the Waypost",

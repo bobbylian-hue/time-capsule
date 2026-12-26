@@ -302,7 +302,12 @@ map.on('load',()=>{
   // Replays: one line per runner, drawn as far as they have walked.
   map.addSource('runs',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'runs',type:'line',source:'runs',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','c'],'line-width':4,'line-opacity':.85}});
-  ${builder ? "builderLayers();" : ""}loaded=true;send({type:'ready'});render();rescale();inbox.splice(0).forEach(recv);
+  ${builder ? "builderLayers();" : ""}loaded=true;send({type:'ready'});
+  // The first streets are on screen where the map is looking (not only an empty view before it moves to the city).
+  const vector=Object.values(map.getStyle().sources).some(q=>q.type==='vector');
+  const drawn=setInterval(()=>{const c=map.getContainer(),x=c.clientWidth/2,y=c.clientHeight/2;
+    if(map.areTilesLoaded()&&(!vector||map.queryRenderedFeatures([[x-80,y-80],[x+80,y+80]]).some(f=>f.sourceLayer))){clearInterval(drawn);send({type:'drawn'})}},150);
+  render();rescale();inbox.splice(0).forEach(recv);
 });
 map.on('dragstart',()=>{if(follow){follow=false;send({type:'follow',follow:false})}});
 // Pin size follows the zoom: full size at the pickup zoom (never bigger), half per level out, at least 40%;
