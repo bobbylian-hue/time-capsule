@@ -1,5 +1,4 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { strings } from "./strings";
 type Language = "zh" | "en";
@@ -10,7 +9,7 @@ type Value = {
   t: (key: string, ...args: any[]) => string;
 };
 // The website can read the choice at once, so English players never see a flash of Chinese. Phones read it a moment later.
-const saved = (): Language => { try { return Platform.OS === "web" && localStorage.getItem("tc-lang") === "en" ? "en" : "zh"; } catch { return "zh"; } };
+const saved = (): Language => { try { return localStorage.getItem("tc-lang") === "en" ? "en" : "zh"; } catch { return "zh"; } };
 const Context = createContext<Value>({
   language: "zh",
   setLanguage: () => {},
