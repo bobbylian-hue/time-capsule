@@ -33,8 +33,6 @@
       #splash svg { position: absolute; bottom: 30px; margin-left: -16px; }
       #splash .ok { opacity: 0; animation: splash-ok .25s ease-out forwards; }
       #splash .walker { position: absolute; left: -56px; bottom: -8px; width: 112px; height: 112px; background: url(/loading-walk.webp) 0 0 / 400% 100%; animation: splash-legs .4s steps(4) infinite, splash-go var(--go); }
-      #splash b { font: 400 28px NotoSerifTC, "Songti TC", serif; color: #16263F; letter-spacing: 4px; margin-right: -4px; z-index: 1; }
-      #splash b.en { letter-spacing: 0; margin-right: 0; }
       /* The full-screen picture takes over once it has arrived. Until then the walk above is what shows. */
       #splash picture { position: absolute; inset: 0; opacity: 0; transition: opacity .3s ease-out; }
       #splash img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -43,7 +41,7 @@
       #splash.art picture { opacity: 1; }
       #splash.art .road { visibility: hidden; }
       #splash.art .bar { display: block; }
-      #splash.art b { position: absolute; top: max(9%, 48px); font-size: clamp(38px, 11vw, 60px); font-weight: 700; text-shadow: 0 0 14px #F6F8FB, 0 0 14px #F6F8FB; }
+      #splash.art button { bottom: max(20%, 84px); }
       @keyframes splash-bar { from { transform: scaleX(.04); } to { transform: scaleX(.96); } }
       #splash button { position: absolute; bottom: 12%; padding: 12px 24px; border: 0; border-radius: 999px; background: #2F5D8A; color: #fff; font: 15px NotoSansTC, sans-serif; }
       @keyframes splash-legs { to { background-position: -448px 0; } }
@@ -72,14 +70,12 @@
         <svg width="32" height="42" viewBox="0 0 26 34" style="left:234px"><path d="M13 33C10 26 2 20 2 12.5a11 11 0 0 1 22 0C24 20 16 26 13 33Z" fill="#2F5D8A"/><circle cx="13" cy="12.5" r="4.5" fill="#fff"/><g class="ok" style="animation-delay:3.60s"><path d="M13 33C10 26 2 20 2 12.5a11 11 0 0 1 22 0C24 20 16 26 13 33Z" fill="#6E2B3F"/><path d="M8.5 12.8l3.2 3.2 6-6.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g></svg>
         <div class="walker"></div>
       </div>
-      <b>時光膠囊</b>
       <div class="bar"><i></i></div>
     </div>
     <script>
       (function () {
         var splash = document.getElementById("splash"), en = false;
         try { en = localStorage.getItem("tc-lang") === "en"; } catch (e) {}
-        if (en) { var b = splash.querySelector("b"); b.className = "en"; b.textContent = "Time Capsule"; }
         // Some of the app's code never arrived: offer to try again.
         setTimeout(function () {
           if (!splash.isConnected) return;

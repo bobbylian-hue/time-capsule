@@ -13,7 +13,7 @@ import { RetireAlarms } from "../src/services/retireAlarms";
 export default function RootLayout() {
   const loaded = useAppFonts();
   useLoadingDone();
-  if (!loaded) return <LoadingScreen plain />;
+  if (!loaded) return <LoadingScreen />;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <LanguageProvider>
