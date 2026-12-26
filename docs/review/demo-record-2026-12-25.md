@@ -11,7 +11,16 @@ Then open http://localhost:4000/demo. It needs no account and calls no server. R
 - The idea and the reasons: [weekly walk plan](../design/weekly-walk.md)
 - The improvements made before the demo: [agent swarm report](agent-swarm-2026-12-25.md)
 
-**How to read the tables.** *Ready*: works in the real app once this branch is merged. *Screen only*: the screen is done and needs a backend. *Demo only*: made for showing. Effort: S is under a day, M a few days, L a week or more.
+**How to read the tables.** ✅ *Built*: finished and in a pull request, live once Roy approves the release. *Screen only*: the screen is done and needs a backend. *Demo only*: made for showing. Effort: S is under a day, M a few days, L a week or more.
+
+## 0. First batch (2026-12-26)
+Everything marked ✅ below, plus these from the first swarm round and after:
+
+- ✅ Faster first load, more real-looking map and replay streets, three quest kinds, sticker colours grey, blue, yellow and orange.
+- ✅ A loading screen that stays until the map is drawn. A full-screen picture with the name and a progress bar is ready on branch `claude/loading-art` and waits for the art.
+- ✅ The app's name is kept in one place. To rename: `python3 scripts/rename-app.py "新名字" "New Name"`.
+
+The demo itself is not in the batch. It stays on `claude/swarm-improvements`.
 
 ## 1. At home: learn the city
 | Part | Status | To make it real | Who | Effort | My advice |
@@ -19,14 +28,14 @@ Then open http://localhost:4000/demo. It needs no account and calls no server. R
 | The figure walks along real streets between pins | Screen only | Save the walking path with each day's three pins | Codex | S | **Build** |
 | A themed week: Say hello, How much?, Order food, Bubble tea, Where is it? | Demo only | Let the day scheduler follow a week plan | Codex | M | Build after the first walk |
 | A word taught at the place that uses it (bubble tea at a tea shop) | Demo only | Attach a lesson to a place, not only to a day | Codex | S | **Build** |
-| A polite 你好 or 謝謝 is no longer marked wrong | Ready | Nothing | | | **Build** |
-| Lose a fight: Start picks up at the same stage | Ready | Nothing | | | **Build** |
-| **Skip the fight** beside Start (2 points instead of 10) | Ready | Roy decides: it makes the game stop optional | | | **Build** |
-| Fight cards say what they do | Ready | Nothing | | | **Build** |
-| A stage could start with no lives and never end | Ready (bug fix) | Nothing | | | **Build first: this bug is live** |
+| A polite 你好 or 謝謝 is no longer marked wrong | ✅ Built, first batch | Nothing | | | **Build** |
+| Lose a fight: Start picks up at the same stage | ✅ Built, first batch | Nothing | | | **Build** |
+| **Skip the fight** beside Start (2 points instead of 10) | ✅ Built, first batch | Roy decides: it makes the game stop optional | | | **Build** |
+| Fight cards say what they do | ✅ Built, first batch | Nothing | | | **Build** |
+| A stage could start with no lives and never end | ✅ Built, [PR 368](https://github.com/royai202600-cyber/time-capsule/pull/368) | Nothing | | | **Build first: this bug is live** |
 | List of words you know, tap to hear them | Screen only | Mandarin backend is there but switched off | Codex | S | **Build** |
 | Level up six capsules, the city turns to colour | Already live | Nothing | | | Keep, see "Open choices" |
-| Speed up works in the middle of a walk; the arrival stamp no longer covers the question | Ready | Nothing | | | **Build** |
+| Speed up works in the middle of a walk; the arrival stamp no longer covers the question | ✅ Built, first batch | Nothing | | | **Build** |
 
 ## 2. On foot: walk the city
 | Part | Status | To make it real | Who | Effort | My advice |
@@ -44,8 +53,8 @@ Then open http://localhost:4000/demo. It needs no account and calls no server. R
 ## 3. Replay and events
 | Part | Status | To make it real | Who | Effort | My advice |
 |---|---|---|---|---|---|
-| 20× by default on long runs, up to 40× | Ready | Nothing | | | **Build** |
-| Each runner's gap at the last stop, or "Leading" | Ready | Nothing | | | **Build** |
+| 20× by default on long runs, up to 40× | ✅ Built, first batch | Nothing | | | **Build** |
+| Each runner's gap at the last stop, or "Leading" | ✅ Built, first batch | Nothing | | | **Build** |
 | The Letter Keeper as someone to race | Screen only | One saved route per walk | Codex | S | Build |
 | Result board first, replay one tap away | Demo only | Read the week's finished runs | Codex | S | Build |
 | Share your time | Demo only | A picture instead of a line of text; the share picture exists | Claude | S | Build later |
@@ -104,4 +113,4 @@ The simplest setup is the tables and the Questions page we already have. Two gap
 ## 9. Open choices for Roy
 1. **Chinese players** get lessons that ask them to match 你好 with "hello". That teaches them nothing. Show lessons only in English, or give them something else to learn?
 2. **Levelling up** is six identical purchases before the city changes. Keep it, or let one button raise all six?
-3. **What to build first.** My pick: the fixes marked *Ready*, then one hand-made Taipei walk with real players.
+3. **What to build first.** My pick: the fixes marked ✅, then one hand-made Taipei walk with real players.

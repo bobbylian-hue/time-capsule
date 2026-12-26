@@ -168,7 +168,8 @@ export function PrivateHuntCard({ hunt, busy, onShowOnMap, onCollect, onOpenQues
 export function useQuestTypeName() {
   const t = useHuntText();
   const q = useQuestText();
-  return (type: Quest["quest_type"]) => type in t.questTypes ? t.questTypes[type as keyof HuntText["questTypes"]] : q.group[questKindOf(type)];
+  // A Spin stop from an older hunt is an arrival now.
+  return (type: Quest["quest_type"]) => type !== "spin" && type in t.questTypes ? t.questTypes[type as keyof HuntText["questTypes"]] : q.group[questKindOf(type)];
 }
 
 function privateTasks(hunt: PrivateHunt, t: HuntText, typeName: (type: Quest["quest_type"]) => string, onPress?: (w: Quest) => void): TaskRow[] {

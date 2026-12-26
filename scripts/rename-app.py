@@ -13,7 +13,7 @@ import json, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 NAME = ROOT / "mobile/src/appName.json"
 FILES = ["mobile/app.json", "mobile/public/index.html", "mobile/public/privacy/index.html", "mobile/public/terms/index.html",
-         "mobile/public/support/index.html", "supabase/templates/code.html"]
+         "mobile/public/support/index.html", "supabase/templates/code.html", "supabase/config.toml"]
 
 if len(sys.argv) != 3 or not all(a.strip() for a in sys.argv[1:]):
     sys.exit(__doc__)
