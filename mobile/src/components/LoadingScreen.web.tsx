@@ -29,5 +29,15 @@ export function LoadingScreen({ over = false }: { over?: boolean }) {
   if (first || over) return null;
   return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.paper }}><SealLoader label={t("loading")} /></View>;
 }
-/** Screens that don't hold it (a shared link straight to another page) let it go as soon as they are drawn. */
-export function useLoadingDone() { useEffect(letGo, []); }
+/** A shared link straight to another page: nothing there holds the loading screen, so it goes once that page is drawn.
+ * Each page's code arrives after the app itself, and on a slow connection that can take seconds. */
+export function useLoadingDone() {
+  useEffect(() => {
+    const look = setInterval(() => {
+      if (splash() && !holds && !document.getElementById("root")?.innerText.trim()) return;
+      clearInterval(look);
+      letGo();
+    }, 100);
+    return () => clearInterval(look);
+  }, []);
+}
