@@ -41,7 +41,8 @@
       #splash.art picture { opacity: 1; }
       #splash.art .road { visibility: hidden; }
       #splash.art .bar { display: block; }
-      #splash.art button { bottom: max(20%, 84px); }
+      #splash.art button { bottom: max(7%, 34px); }
+      #splash .bar:has(~ button) { visibility: hidden; }
       #splash button { position: absolute; bottom: 12%; padding: 12px 24px; border: 0; border-radius: 999px; background: #2F5D8A; color: #fff; font: 15px NotoSansTC, sans-serif; }
       @keyframes splash-legs { to { background-position: -448px 0; } }
       @keyframes splash-go { to { transform: translateX(288px); } }
